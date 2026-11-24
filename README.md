@@ -1,6 +1,6 @@
 # DevAcademy
 
-> Инженерная база знаний: тестирование, Python, Docker, Kubernetes, IaC и ИИ-агенты. Работает полностью офлайн, прогресс хранится локально на устройстве.
+> Инженерная база знаний: тестирование, Python, Docker, Kubernetes, IaC, ИИ-агенты и архитектура. Работает полностью офлайн, прогресс хранится локально на устройстве.
 
 [![CI](https://github.com/ignatyevnik/DevAcademy/actions/workflows/ci.yml/badge.svg)](https://github.com/ignatyevnik/DevAcademy/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org/)
@@ -27,33 +27,35 @@
 
 ## О проекте
 
-**DevAcademy** — открытая некоммерческая платформа для инженеров, которые хотят системно освоить базу: тестирование, Python, Docker, Kubernetes, IaC и ИИ-агенты. Курсы построены по принципу «теория → проверка»: короткие шаги, практика на реальных песочницах, вопросы на закрепление.
+**DevAcademy** — открытая некоммерческая платформа для инженеров, которые хотят системно освоить базу: тестирование, Python, Docker, Kubernetes, IaC, ИИ-агенты и архитектуру. Курсы построены по принципу «теория → проверка»: короткие шаги, практика на реальных песочницах, вопросы на закрепление.
 
 Особенности:
 
 - **Полностью офлайн.** PWA: приложение можно установить и использовать без интернета.
-- **Офлайн-песочницы.** SQL — через `sql.js` (SQLite в WebAssembly), Python — через `Pyodide` (CPython в WebAssembly). Прямо в браузере, без сервера.
+- **Офлайн-песочницы.** SQL — через `sql.js` (SQLite в WebAssembly), Python — через `Pyodide` (CPython в WebAssembly). Обе работают в отдельных Web Worker, чтобы не блокировать UI. Прямо в браузере, без сервера.
 - **Прогресс — локально.** Никаких аккаунтов и бэкенда: всё в `localStorage`. Экспорт/импорт в JSON для переноса между устройствами.
-- **Валидированный контент.** Zod-схемы гарантируют, что каждый урок корректен: уникальные `id`, правильные `correct` в квизах, валидные `pairs.right` и т.д.
-- **Встроенный редактор.** Можно создавать и редактировать курсы прямо в браузере (`/editor`) — с превью и автосохранением.
+- **Валидированный контент.** Zod-схемы гарантируют, что каждый урок корректен: уникальные `id`, правильные `correct` в квизах, валидные `pairs.right`, непустые заголовки таблиц и т.д.
+- **Встроенный редактор.** Можно создавать, редактировать, импортировать и экспортировать курсы прямо в браузере (`/editor`) — с превью, автосохранением и черновиками в `localStorage`.
 
 ## Возможности
 
-- 📚 **21 курс** в 9 категориях, **400 уроков**
+- 📚 **25 курсов** в 9 категориях, **450 уроков**
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
-- 🧪 **2 типа песочниц:** SQL (SQLite) и Python (Pyodide)
+- 🧪 **2 типа песочниц:** SQL (SQLite, Web Worker) и Python (Pyodide, Web Worker)
+- 🖥️ **Терминальные задачи** (`type: 'terminal'`) в практикумах: Linux, Git, Docker, K8s, Terraform, Ansible, Kafka, PostgreSQL, CI/CD, GitOps
 - 🧠 **Интервальное повторение** по алгоритму SM-2: квизы, которые пора повторить, показываются на главной
-- 📝 **Заметки** к каждому шагу + экспорт всех заметок в Markdown
-- 🔖 **Закладки** на уроки
+- 📝 **Заметки** к каждому шагу + отдельная страница `/notes` с редактурой и экспортом всех заметок в Markdown
+- 🔖 **Закладки** на уроки с сортировкой по недавним
 - 🏆 **Экзамен** по курсу (случайные 20 квизов из всех уроков)
 - 🔥 **Стрик** (дней подряд) + цель 15 минут в день
 - 🌙 **Тёмная и светлая темы**, регулировка размера шрифта
-- 📴 **Экспорт/импорт** прогресса в JSON
+- 📴 **Экспорт/импорт** прогресса в JSON с санитизацией `lastVisited`
+- 🖊️ **Импорт/экспорт курсов** в редакторе (`course-template.json` + Zod-валидация)
 - ⚡ **Ленивая загрузка** тяжёлых виджетов (CodeMirror, Pyodide, sql.js) — страница открывается быстро
 
 ## Каталог курсов
 
-**21 курс, 400 уроков** в 9 категориях. Точное число и прогресс — в приложении (на главной).
+**25 курсов, 450 уроков** в 9 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -114,12 +116,16 @@
 | Курс | Уроков | О чём |
 |------|-------:|-------|
 | Настройка ИИ-агентов | 25 | Промпты, function calling, память, RAG, MCP, оценка, безопасность |
+| Практический ИИ: от чатов до локальных агентов и медиа | 11 | Выбор модели, промптинг, локальные LLM (LM Studio, Ollama, llama.cpp), MCP и Computer Use, мультимодальные ИИ |
 
 ### Архитектура
 
 | Курс | Уроков | О чём |
 |------|-------:|-------|
 | Проектирование и паттерны | 13 | SOLID, GoF, Repository, UoW, монолит vs микросервисы, CQRS |
+| System Design: высоконагруженные системы | 16 | SLA/SLO/SLI, балансировка, кэш, CDN, репликация, шардирование, CAP, Saga/Outbox, кейсы URL Shortener и News Feed |
+| Observability: Prometheus, Grafana, Loki, OpenTelemetry | 9 | RED/USE, Four Golden Signals, PromQL, Alertmanager, Grafana, Loki, OTel |
+| Nginx, Envoy и балансировка трафика | 14 | Reverse proxy, TLS 1.2/1.3, HSTS, HTTP/2-3, кэш, gzip/brotli, rate limit, балансировка, Envoy + xDS, WAF/ModSecurity, ingress-nginx |
 
 ## Треки обучения
 
@@ -130,16 +136,16 @@
 | **QA: с нуля** | Git → Linux → Сети → SQL → SQL: продвинуто → QA: основы |
 | **QA Automation** | Git → Linux → Сети → SQL → SQL: продвинуто → Python: база → Python: продвинуто → QA: основы → QA: автоматизация |
 | **QA Senior** | QA: основы → QA: автоматизация → QA: сеньор |
-| **DevOps** | Git → Linux → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Docker → K8s: основы → K8s: продвинуто → Terraform → Ansible → Kafka → CI/CD: основы → GitOps |
-| **Backend Python** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Docker → Проектирование → Terraform → Kafka |
-| **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → AI-агенты |
+| **DevOps** | Git → Linux → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Docker → K8s: основы → K8s: продвинуто → Nginx/Envoy → Terraform → Ansible → Kafka → CI/CD: основы → GitOps → Observability |
+| **Backend Python** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Docker → Проектирование → System Design → Terraform → Kafka |
+| **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → AI-агенты → Практический ИИ |
 
 ## Технологический стек
 
 - **Frontend:** React 19, React Router 7, TypeScript 5.9, Vite 7
 - **UI:** Tailwind CSS 3.4, Radix UI, lucide-react, sonner (toasts)
 - **Контент:** Zod 4 — валидация схем курсов и уроков
-- **Песочницы:** `sql.js` (SQLite → WASM), `pyodide` (CPython → WASM)
+- **Песочницы:** `sql.js` (SQLite → WASM, Web Worker), `pyodide` (CPython → WASM, Web Worker)
 - **Редактор кода:** CodeMirror 6 (`@uiw/react-codemirror`)
 - **Подсветка:** prism-react-renderer, mermaid (диаграммы)
 - **Тесты:** Vitest 5, Testing Library
@@ -180,13 +186,16 @@ DevAcademy/
 ├── src/
 │   ├── components/           # переиспользуемые компоненты
 │   │   ├── ui/               # shadcn-компоненты (button, input, badge, ...)
-│   │   ├── editor/           # редактор курсов (BlockEditor, QuizEditor, ...)
+│   │   ├── editor/           # редактор курсов (BlockEditor, QuizEditor, SandboxEditor, PythonEditor, TerminalEditor)
 │   │   ├── StepContent.tsx   # рендер шага: теория + 9 типов квизов
-│   │   ├── SandboxView.tsx   # SQL-песочница
-│   │   ├── PythonView.tsx    # Python-песочница
-│   │   └── ...               # Header, CourseCard, TrackCard, Search, Theme, ...
+│   │   ├── SandboxView.tsx   # SQL-песочница (через sql.worker)
+│   │   ├── PythonView.tsx    # Python-песочница (через pyodide.worker)
+│   │   ├── TerminalView.tsx  # терминальные задачи
+│   │   ├── MermaidDiagram.tsx
+│   │   ├── CourseCard.tsx, TrackCard.tsx, Header.tsx, ProgressExport.tsx
+│   │   └── ...
 │   ├── data/
-│   │   ├── *.ts              # курсы (git.ts, linux.ts, docker.ts, ...)
+│   │   ├── *.ts              # курсы (git.ts, linux.ts, docker.ts, system-design.ts, observability.ts, nginx-envoy.ts, ai-practical.ts, ...)
 │   │   ├── index.ts          # сборка baseCourses + кастомные из localStorage
 │   │   ├── types.ts          # типы: Course, Module, Lesson, Step, Quiz, TextBlock
 │   │   ├── schemas.ts        # Zod-схемы для валидации контента
@@ -195,20 +204,29 @@ DevAcademy/
 │   │   └── tracks.ts         # 6 треков
 │   ├── lib/
 │   │   ├── progress.tsx      # прогресс, SRS, заметки, закладки
-│   │   ├── sql-sandbox.ts    # SQLite через sql.js
+│   │   ├── progress-io.ts    # экспорт/импорт прогресса (JSON)
+│   │   ├── sql-sandbox.ts    # клиент для sql.worker.ts
+│   │   ├── sql.worker.ts     # SQLite (sql.js) в Web Worker
 │   │   ├── pyodide-sandbox.ts
+│   │   ├── pyodide.worker.ts # CPython (Pyodide) в Web Worker
 │   │   ├── search.ts         # поиск по контенту
 │   │   ├── streak.ts         # стрик
 │   │   ├── theme.tsx         # тёмная/светлая тема
 │   │   ├── font-size.ts      # размер шрифта
 │   │   ├── exam-mode.tsx
 │   │   └── ...
-│   ├── pages/                # Home, CoursePage, LessonPage, ExamPage, ...
+│   ├── pages/                # Home, CoursePage, LessonPage, ExamPage, EditorPage, NotesPage, BookmarksPage, TrackPage, ReviewPage
 │   └── test/                 # тесты (vitest)
 ├── public/
 │   └── assets/pyodide/       # Pyodide WASM (копируется при сборке)
 ├── scripts/
 │   └── ...
+├── .github/
+│   ├── workflows/ci.yml
+│   ├── CONTRIBUTING.md
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   ├── ISSUE_TEMPLATE/bug_report.yml
+│   └── dependabot.yml
 ├── package.json
 ├── vite.config.ts
 ├── tailwind.config.ts
@@ -230,8 +248,8 @@ DevAcademy/
    - `matching`: `pairs.right` — уникальны.
    - `sorting`: `items.length === correct.length` и `items` = `correct` (те же элементы).
    - `cloze`: количество `____` в `text` = количеству `blanks`.
-   - `table`: `rows[i].correct` содержит только значения из `columns`.
-5. **Стиль:** на «вы», без воды, с примерами. В `code` — одинарные кавычки с `\n`, если внутри есть `${{ ... }}` (чтобы не ломался TypeScript template literal и не терялись данные).
+   - `table`: `rows[i].correct` содержит только значения из `columns`, все колонки в `head` — непустые.
+5. **Стиль:** на «вы», без воды, с примерами. В `code` — одинарные кавычки с `\n`, если внутри есть `${{ ... }}` (чтобы не ломался TypeScript template literal и не терялись данные). Для regex в Nginx-коде — **двойной слэш** `\\.` в исходнике (иначе ESLint `no-useless-escape`).
 6. **Заметки (`note`)** — для важных предупреждений и «на собеседовании спросят».
 
 ### Как добавить урок
@@ -294,7 +312,7 @@ export const myCourse: Course = {
   level: 'Средний',           // Новичок | Средний | Продвинутый
   tags: ['Custom'],
   accent: '#4a90d9',          // hex-цвет
-  icon: 'python',             // см. CourseIcon: flask, docker, python, sql, design, ...
+  icon: 'python',             // см. CourseIcon: flask, docker, python, sql, design, ai, proxy, system-design, observability, ...
   modules: [ /* ... */ ],
   outcomes: ['Чему научитесь 1', 'Чему научитесь 2'],
   requirements: ['Требование 1'],
@@ -315,9 +333,14 @@ const baseCourses: Course[] = [
 3. В `src/data/categories.ts` добавьте в `courseCategory`:
    `'my-course': 'languages',` (или другая категория из 9).
 
-4. (Опционально) В `src/data/tracks.ts` добавьте курс в трек.
+4. **(Опционально)** В `src/data/tracks.ts` добавьте курс в трек.
 
-5. Запустите `npm run dev` и `npm run test`.
+5. **Зарегистрируйте иконку** (если новая):
+   - `src/data/types.ts` — в union `CourseIcon`
+   - `src/data/schemas.ts` — в `z.enum([...])` для `icon`
+   - `src/components/CourseIcon.tsx` — новый `case` в `switch`
+
+6. Запустите `npm run dev` и `npm run test`.
 
 ### Как добавить новый блок или тип квиза
 
@@ -349,11 +372,15 @@ npm run build       # прод-сборка (проверит, что всё с�
 Что проверяют тесты:
 
 - `schemas.test.ts` — все курсы проходят Zod-валидацию.
-- `stats.test.ts` — `getCourse`, `courseStats`, `findLesson`.
+- `stats.test.ts` — каждый урок содержит ≥5 шагов, ≥10 шагов в практикумах; `getCourse`, `courseStats`, `findLesson`.
 - `tracks.test.ts` — все курсы в треках существуют, без дублей, ≥2 курса.
 - `progress.test.tsx` — прогресс, SRS, закладки, битый localStorage.
 - `progress-io.test.ts` — экспорт/импорт прогресса (roundtrip).
 - `pluralize.test.ts` — склонения («урок / урока / уроков»).
+- `search.test.ts` — полнотекстовый поиск по контенту (теория, квизы, заголовки).
+- `ExamPage.test.ts` — `pickQuestions`: выбор до 20 вопросов, перемешивание, фильтрация `theory`.
+- `EditorPage.test.tsx` — smoke-тест редактора.
+- `MermaidDiagram.test.tsx` — smoke-тест и рендер подписи.
 
 Если тест упал — в консоли будет точный путь (`course.slug` → `module.id` → `step.id`) и текст ошибки.
 
