@@ -2,6 +2,7 @@ export type CategoryId =
   | 'fundamentals'
   | 'data'
   | 'languages'
+  | 'frontend'
   | 'qa'
   | 'containers'
   | 'iac'
@@ -20,6 +21,7 @@ export const categories: Category[] = [
   { id: 'fundamentals', title: 'Фундамент', description: 'Git, Linux, сети — нужны везде' },
   { id: 'data', title: 'Данные', description: 'SQL и PostgreSQL' },
   { id: 'languages', title: 'Языки', description: 'Python от основ до продвинутого' },
+  { id: 'frontend', title: 'Frontend', description: 'HTML, CSS и TypeScript' },
   { id: 'qa', title: 'QA', description: 'Тестирование, автоматизация, senior' },
   { id: 'containers', title: 'Контейнеры', description: 'Docker и Kubernetes' },
   { id: 'iac', title: 'IaC и автоматизация', description: 'Terraform и Ansible' },
@@ -34,13 +36,24 @@ export const courseCategory: Record<string, CategoryId> = {
   'git-basics': 'fundamentals',
   'linux-basics': 'fundamentals',
   'networks-http': 'fundamentals',
+  'algorithms': 'fundamentals',
 
   'sql-basics': 'data',
   'sql-advanced': 'data',
   'postgresql-deep': 'data',
+  'redis': 'data',
+  'mongodb': 'data',
 
   'python-basics': 'languages',
   'python-advanced': 'languages',
+  'fastapi-backend': 'languages',
+  'go': 'languages',
+  'csharp-basics': 'languages',
+  'csharp-advanced': 'languages',
+
+  'html-css': 'frontend',
+  'javascript': 'frontend',
+  'typescript': 'frontend',
 
   'qa-fundamentals': 'qa',
   'qa-automation': 'qa',
@@ -58,10 +71,15 @@ export const courseCategory: Record<string, CategoryId> = {
   'observability': 'delivery',
   'nginx-envoy': 'delivery',
   'kafka-basics': 'delivery',
+  'sre': 'delivery',
+  'aws-cloud': 'delivery',
+  'rabbitmq-nats': 'delivery',
 
   'ai-agents': 'ai',
   'ai-practical': 'ai',
 
   'design-patterns': 'architecture',
   'system-design': 'architecture',
+  'api-design': 'architecture',
+  'capstone-project': 'architecture',
 };

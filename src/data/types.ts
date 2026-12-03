@@ -8,6 +8,7 @@ export type TextBlock =
   | { type: 'image'; src: string; alt: string; caption?: string }
   | { type: 'mermaid'; code: string; caption?: string }
   | { type: 'python'; python: PythonBlock }
+  | { type: 'runtime'; runtime: RuntimeBlock }
   | { type: 'sandbox'; sandbox: SandboxBlock }
   | { type: 'terminal'; terminal: TerminalBlock };
 
@@ -97,7 +98,21 @@ export type CourseIcon =
   | 'cs'
   | 'observability'
   | 'ai'
-  | 'proxy';
+  | 'proxy'
+  | 'fastapi'
+  | 'redis'
+  | 'api'
+  | 'sre'
+  | 'aws'
+  | 'go'
+  | 'broker'
+  | 'mongo'
+  | 'algo'
+  | 'html'
+  | 'js'
+  | 'ts'
+  | 'capstone'
+  | 'csharp';
 
 export interface Course {
   slug: string;
@@ -195,6 +210,28 @@ export interface PythonBlock {
   expected:
   | { type: 'stdout'; value: string; normalize?: 'trim' | 'lines' }
   | { type: 'variable'; name: string; value: string | number | boolean };
+  hint?: string;
+  forbidden?: string[];
+  caption?: string;
+}
+
+export interface RuntimeTest {
+  /** Необязательное имя проверки для UI. */
+  name?: string;
+  /** Аргументы, с которыми вызывается функция пользователя. */
+  args: unknown[];
+  /** Ожидаемое значение (сравнивается глубоко). */
+  expected: unknown;
+}
+
+export interface RuntimeBlock {
+  language: 'javascript' | 'typescript';
+  task: string;
+  starterCode?: string;
+  solution: string;
+  /** Имя функции, которую реализует пользователь. По умолчанию solve. */
+  functionName?: string;
+  tests: RuntimeTest[];
   hint?: string;
   forbidden?: string[];
   caption?: string;

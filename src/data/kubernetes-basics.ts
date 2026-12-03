@@ -70,6 +70,23 @@ export const k8sBasicsCourse: Course = {
                 { type: 'h3', text: 'Главная идея: декларативность' },
                 { type: 'p', text: 'Вы не говорите Kubernetes «запусти контейнер на сервере X». Вы описываете желаемое состояние: «должно быть 3 реплики приложения версии 1.4». Контроллеры сами следят, чтобы оно выполнялось: упал под — поднимут новый, умер узел — перенесут поды на живые.' },
                 { type: 'note', text: 'Это называется reconciliation loop: наблюдаем → сравниваем с желаемым → исправляем расхождение. Поняв этот цикл, вы поняли Kubernetes.' },
+                {
+                  type: 'h3',
+                  text: 'Путь запроса: от kubectl apply до работающего контейнера',
+                },
+                {
+                  type: 'p',
+                  text: 'kubectl — это HTTP-клиент, а не оркестратор. Он читает манифест, через discovery API проверяет, что такой ресурс и такая версия API существуют, сериализует объект в JSON и отправляет POST (создание) или PATCH (изменение) на /apis/apps/v1/namespaces/default/deployments/web. Дальше запрос идёт по конвейеру kube-apiserver: TLS и аутентификация (клиентский сертификат, OIDC-токен, токен ServiceAccount) → авторизация RBAC → mutating admission (подстановка ServiceAccount, дефолты LimitRange, инъекция sidecar-контейнеров) → validating admission (PodSecurity, ResourceQuota, вебхуки) → проверка схемы и валидация полей. Только после этого объект попадает в etcd, и только apiserver пишет туда напрямую: остальные компоненты ходят исключительно через API.',
+                },
+                {
+                  type: 'p',
+                  text: 'Дальше работает не опрос, а поток событий: каждый компонент открывает LIST+WATCH на нужный ресурс, держит кэш объектов в памяти (informer) и получает ADDED/MODIFIED/DELETED. kube-controller-manager видит новый Deployment и создаёт ReplicaSet, тот — поды. kube-scheduler замечает поды без поля nodeName, прогоняет их через фильтры и оценки и записывает выбранный узел в статус. kubelet на этом узле получает событие, через CRI (containerd, CRI-O) создаёт sandbox, через CNI выдаёт поду IP, тянет образ и запускает контейнеры. Никто не командует другим напрямую — все смотрят на apiserver и пишут в него, поэтому отказ apiserver не останавливает уже запущенные поды, но полностью останавливает управление. Каждая запись идёт с предусловием: resourceVersion — маркер ревизии etcd, и если объект успел измениться между GET и PUT, apiserver вернёт 409 Conflict. Именно поэтому правки через kubectl edit под активным контроллером часто «отменяются»: контроллер перезапишет поле на следующем reconcile.',
+                },
+                {
+                  type: 'mermaid',
+                  caption: 'Жизненный цикл запроса: кто и что пишет в API',
+                  code: 'sequenceDiagram\n  participant U as kubectl\n  participant A as kube-apiserver\n  participant E as etcd\n  participant C as controller-manager\n  participant S as kube-scheduler\n  participant K as kubelet\n  U->>A: POST Deployment (JSON)\n  A->>A: authn → RBAC → admission → валидация\n  A->>E: запись объекта (resourceVersion)\n  C->>A: watch → создаёт ReplicaSet и Pods\n  S->>A: watch → выбирает узел, пишет nodeName\n  K->>A: watch поды своего узла\n  K->>K: CRI sandbox → CNI → образ → контейнеры\n  K->>A: status: Running, Ready',
+                },
               ],
             },
             {
@@ -89,6 +106,22 @@ kubectl exec -it web-xxx -- sh      # shell внутри пода
 kubectl delete pod web-xxx          # удалить (деплоймент пересоздаст)`,
                 },
                 { type: 'p', text: 'Поды эфемерны: у каждого свой IP, при пересоздании IP меняется. Поэтому напрямую на поды никто не ссылается — для стабильного доступа есть сервисы.' },
+                {
+                  type: 'h3',
+                  text: 'Sandbox: почему у пода есть невидимый pause-контейнер',
+                },
+                {
+                  type: 'p',
+                  text: 'В Linux изоляция строится на namespaces, и объединить два процесса в одну сеть можно только через общий network namespace. Поэтому runtime сначала создаёт sandbox — минимальный контейнер (в containerd он называется pause), который держит namespace сети и IPC, а затем запускает контейнеры приложения так, чтобы они к этим namespace присоединялись. Отсюда все следствия: у контейнеров пода один IP и один MAC, они видят друг друга на 127.0.0.1, но и порты у них общие — второй контейнер не сможет занять уже занятый 8000. Пока sandbox жив, перезапуск одного контейнера (например, после падения) не меняет IP пода; если sandbox пересоздан, под получит новый IP. Файловая система у контейнеров своя, а volume — общий, если он смонтирован в оба контейнера. В cgroup v2 под — это отдельный уровень (pod slice), поэтому лимиты складываются на уровне пода, а не только контейнеров.',
+                },
+                {
+                  type: 'p',
+                  text: 'Статус пода — агрегат, а не состояние одного процесса. Pending: объект принят, но под ещё не размещён или контейнеры не созданы (сюда же попадает ожидание образа при ImagePullBackOff). Running: под привязан к узлу и хотя бы один контейнер запущен, запускается или перезапускается. Succeeded и Failed: все контейнеры завершились, с кодом 0 или хотя бы с ненулевым — для сервисного пода это авария, для Job норма. restartPolicy действует на весь под: Always перезапускает контейнер внутри того же пода (имя и IP сохраняются, растёт счётчик RESTARTS), OnFailure — только при ненулевом коде, Never не перезапускает вовсе. initContainers выполняются строго последовательно до старта приложения, каждый обязан завершиться успешно; при restartPolicy: Always упавший init-контейнер перезапускается, а не роняет под. С версии 1.29 init-контейнер с restartPolicy: Always — это нативный sidecar: он стартует до приложения, работает параллельно с ним и не блокирует завершение Job.',
+                },
+                {
+                  type: 'note',
+                  text: 'Не складывайте в один под разнородные сервисы «чтобы было компактно»: под масштабируется целиком, живёт на одном узле и делит одну квоту ресурсов. Второй контейнер оправдан, только если он делит с приложением сеть или файловую систему (прокси, сборщик логов, синхронизатор конфигурации) и должен масштабироваться вместе с ним. Всё остальное — отдельный под и отдельный Service.',
+                },
               ],
             },
             {
@@ -137,6 +170,36 @@ kubectl delete pod web-xxx          # удалить (деплоймент пе�
                   ],
                 },
                 { type: 'note', text: 'На собеседовании junior DevOps: «что произойдёт, если упадёт etcd?» — «кластер не сможет читать/писать состояние: kubectl не работает, новые поды не создаются; существующие поды работают, пока kubelet их не трогает». «Что делать?» — «восстановить из бэкапа etcd». Регулярный бэкап etcd — must-have в проде.' },
+                {
+                  type: 'h3',
+                  text: 'Что именно перестаёт работать при отказе компонента',
+                },
+                {
+                  type: 'table',
+                  caption: 'Диагностика отказов control plane',
+                  head: ['Компонент', 'Наблюдаемое поведение', 'Как проверить'],
+                  rows: [
+                    ['kube-apiserver', 'kubectl: connection refused или таймауты; новые объекты не создаются, kubelet не может отчитаться о статусах', 'kubectl get --raw=\'/readyz?verbose\' на каждом инстансе; /livez проверяет только сам процесс'],
+                    ['etcd', 'Любые изменения возвращают 5xx; при потере кворума кластер фактически только читает', 'etcdctl endpoint health --cluster; метрика etcd_server_has_leader'],
+                    ['kube-scheduler', 'Новые поды висят в Pending с событием FailedScheduling, работающие не затронуты', 'В событии указана причина: Insufficient cpu, node(s) had untolerated taint'],
+                    ['kube-controller-manager', 'Нет реакции на изменения: поды не пересоздаются, реплики не сходятся, узлы не помечаются NotReady', 'kubectl get lease -n kube-system (лидерство kube-controller-manager)'],
+                    ['kubelet на узле', 'Узел переходит в NotReady, поды на нём не перезапускаются, статусы устаревают', 'kubectl describe node <node> → Conditions и события NodeNotReady'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'etcd хранит всё состояние и требует кворума: кластер из трёх узлов переживает потерю одного, из пяти — двух, а чётное число выигрыша не даёт (два узла хуже одного: потеря любого останавливает запись). Каждая запись — это fsync на большинстве узлов, поэтому etcd чувствителен к диску: при fsync дольше десятков миллисекунд apiserver начинает отдавать таймауты, хотя формально жив. Историю ревизий нужно компактить (--auto-compaction-retention), а фрагментацию убирать defrag: без этого база растёт и замедляется, пока не упрётся в квоту. Scheduler работает в два прохода: Filter отбрасывает узлы, которые физически не подходят (не хватает requests, taint без toleration, не выполнены affinity, несовместимый topologySpread, PVC не в той зоне), Score ранжирует оставшиеся (баланс ресурсов, локальность образа, межподовые предпочтения), затем идёт Reserve и Bind. Если не подошёл ни один узел, под остаётся Pending до изменения кластера, а preemption может вытеснить поды с меньшим PriorityClass. kube-controller-manager — это набор из десятков независимых циклов, и каждый выбирает лидера через Lease, поэтому реплики controller-manager не конфликтуют.',
+                },
+                {
+                  type: 'p',
+                  text: 'Namespace — это область имён и граница прав, а не изолированная сеть. Объекты с одинаковым именем в разных namespace — разные объекты; RBAC-правила и ResourceQuota задаются в пределах namespace; DNS-имя включает namespace, поэтому backend в prod и backend в staging — разные адреса. При этом по умолчанию сеть между namespace открыта полностью, и изолирует её только NetworkPolicy. Служебные namespace стоит воспринимать как системные: kube-system (control plane, CoreDNS, CNI), kube-public (публичные ConfigMap вроде cluster-info), kube-node-lease (heartbeat узлов). Права чаще всего выдают именно на namespace: разработчик получает полный доступ в staging и read-only в prod, а cluster-scoped ресурсы (узлы, PV, CRD, ClusterRole) достаются платформенной команде — это и есть основная линия разграничения в многокомандном кластере.',
+                },
+                {
+                  type: 'code',
+                  caption: 'RBAC: кто решает, что запрос вообще дойдёт до admission',
+                  lang: 'bash',
+                  code: '# Что разрешено текущему пользователю\nkubectl auth can-i get pods -n prod\nkubectl auth can-i --list -n prod        # полный список правил\n\n# Проверка от имени другого субъекта (например, CI-бота)\nkubectl auth can-i delete secrets \\\n  --as=system:serviceaccount:ci:deployer -n prod\n\n# Разрешение = Role (в namespace) + RoleBinding\nkubectl create role pod-reader --verb=get,list,watch --resource=pods -n prod\nkubectl create rolebinding alice-read --role=pod-reader --user=alice -n prod\n\n# ClusterRole действует на весь кластер или на cluster-scoped ресурсы\nkubectl create clusterrole node-reader --verb=get,list --resource=nodes\nkubectl create clusterrolebinding bob-nodes --clusterrole=node-reader --user=bob\n\n# Аудит: кто и что запрашивал (если в кластере включён audit-log)\n# tail -f /var/log/kubernetes/audit.log | jq \'select(.verb=="delete")\'',
+                },
               ],
             },
             {
@@ -177,6 +240,28 @@ kubectl delete pod web-xxx          # удалить (деплоймент пе�
                 { type: 'p', text: 'Применяем манифест командой kubectl apply -f deployment.yaml. Kubernetes создаст 3 пода с меткой app: web. Selector связывает деплоймент с его подами по этим меткам.' },
                 { type: 'h3', text: 'Requests и limits — обязательны' },
                 { type: 'p', text: 'Requests — сколько ресурсов гарантированно зарезервировать поду (по ним scheduler выбирает узел). Limits — потолок: при превышении CPU контейнер душится (throttling), при превышении памяти — убивается (OOMKilled).' },
+                {
+                  type: 'h3',
+                  text: 'Deployment — владелец, а не сам под',
+                },
+                {
+                  type: 'p',
+                  text: 'Deployment не создаёт поды напрямую: он создаёт ReplicaSet с именем вида web-7d9f8c, а тот уже держит нужное число подов и добавляет им метку pod-template-hash с хешем шаблона. Два уровня нужны для выкатки и отката: новый ReplicaSet масштабируется вверх, старый — вниз до нуля, но не удаляется, поэтому откат — это не пересборка, а обратное масштабирование. Старые ReplicaSet хранятся в количестве revisionHistoryLimit (по умолчанию 10), и именно они образуют историю ревизий; нулевые ReplicaSet ничего не стоят, но засоряют kubectl get rs, если лимит завышен. Ключевое следствие владения: удаление Deployment каскадно удаляет ReplicaSet и поды, а kubectl delete --cascade=orphan оставляет поды жить без хозяина.',
+                },
+                {
+                  type: 'p',
+                  text: 'Ваш манифест почти никогда не содержит всех полей, которые увидит кластер: defaults подставляет apiserver при записи. Для Deployment это strategy: RollingUpdate с maxSurge и maxUnavailable по 25%, progressDeadlineSeconds: 600 и revisionHistoryLimit: 10; для пода — terminationGracePeriodSeconds: 30, restartPolicy: Always, dnsPolicy: ClusterFirst и imagePullPolicy: IfNotPresent (или Always, если тег latest либо тег не указан). Поэтому «apply не изменил ничего» обычно означает, что вы меняете поле, которое уже равно дефолту, либо поле неизменяемо (selector, имя, namespace) и требует пересоздания объекта. Серверный apply (--server-side) записывает владение полями в managedFields, и тогда конфликт двух инструментов, правящих одно поле, виден явно, а не затирается молча.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Увидеть дефолты и реальный дифф до применения',
+                  lang: 'bash',
+                  code: '# Что apiserver добавит к минимальному манифесту\nkubectl create deployment web --image=registry.example.com/web:1.4.0 \\\n  --replicas=3 --dry-run=client -o yaml\n\n# Справка по полям без похода в документацию\nkubectl explain deployment.spec.strategy --recursive\nkubectl explain pod.spec.containers.imagePullPolicy\n\n# Что изменится на кластере (dry-run на сервере + diff)\nkubectl diff -f deployment.yaml\nkubectl apply --server-side -f deployment.yaml\n\n# Кто владеет какими полями\nkubectl get deployment web -o yaml --show-managed-fields | grep -A20 managedFields',
+                },
+                {
+                  type: 'note',
+                  text: 'Самая дорогая привычка — тег latest вместе с imagePullPolicy: IfNotPresent по умолчанию: узел уже имеет этот образ локально и не пойдёт в registry, поэтому «новая версия не выкатилась». Тег latest включает Always, но лишает вас воспроизводимости: два пода одного ReplicaSet могут стартовать с разными образами. Правило продакшена — неизменяемый тег (версия или digest) плюс IfNotPresent.',
+                },
               ],
             },
             {
@@ -192,6 +277,36 @@ kubectl delete pod web-xxx          # удалить (деплоймент пе�
                   code: 'kubectl set image deployment/web web=registry.example.com/web:1.5.0\nkubectl rollout status deployment/web\nkubectl rollout history deployment/web\nkubectl rollout undo deployment/web        # откат на прошлую версию',
                 },
                 { type: 'note', text: 'Readiness probe говорит, готов ли под принимать трафик. Без неё запросы могут уйти в ещё не прогретый контейнер — классический источник ошибок при выкатке.' },
+                {
+                  type: 'h3',
+                  text: 'Арифметика maxSurge и maxUnavailable',
+                },
+                {
+                  type: 'table',
+                  caption: 'Выкатка 10 реплик при strategy.rollingUpdate 25% / 25%',
+                  head: ['Параметр', 'Правило округления', 'Значение', 'Что означает'],
+                  rows: [
+                    ['maxSurge', 'вверх (ceil)', '3', 'допустимо до 13 подов одновременно'],
+                    ['maxUnavailable', 'вниз (floor)', '2', 'минимум 8 подов должно быть готово'],
+                    ['Итог', '—', '8…13', 'ёмкость кластера должна выдержать +3 пода'],
+                    ['maxSurge: 0', '—', '0', 'ёмкость не растёт, но выкатка медленнее и требует запаса'],
+                    ['maxUnavailable: 0', '—', '0', 'полная доступность, но нужен запас ресурсов под surge'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Rolling update идёт порциями: контроллер добавляет поды нового ReplicaSet, ждёт, пока они станут Ready, и только затем уменьшает старый. Если новые поды не становятся готовыми, процесс встаёт, а через progressDeadlineSeconds (по умолчанию 600) Deployment получает условие ProgressDeadlineExceeded — но старые поды при этом живы, то есть сервис не падает, просто не обновляется. Обе крайности (maxSurge: 0 и maxUnavailable: 0 одновременно) запрещены: выкатка не сможет двигаться. Стратегия Recreate работает иначе — сначала гасит все поды, потом поднимает новые, что даёт гарантированно чистый старт (важно для миграций, несовместимых с двумя версиями одновременно) ценой полного простоя. Откат не «перезапускает» приложение: контроллер возвращает масштаб предыдущему ReplicaSet, поэтому откат занимает секунды, но образ на узле может быть не закеширован.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Корректное завершение: preStop + grace period',
+                  lang: 'yaml',
+                  code: 'spec:\n  strategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0\n  progressDeadlineSeconds: 300\n  template:\n    spec:\n      terminationGracePeriodSeconds: 45\n      containers:\n        - name: web\n          image: registry.example.com/web:1.5.0\n          lifecycle:\n            preStop:\n              exec:\n                # дать kube-proxy и балансировщику убрать под из endpoints\n                command: ["sh", "-c", "sleep 5"]\n          readinessProbe:\n            httpGet: { path: /ready, port: 8000 }',
+                },
+                {
+                  type: 'note',
+                  text: 'Удаление пода из endpoints и отправка SIGTERM происходят параллельно, а не последовательно: kube-proxy на других узлах ещё несколько секунд может слать трафик на умирающий под. Поэтому в preStop ставят короткий sleep или ждут закрытия соединений, а приложение должно перестать принимать новые запросы по SIGTERM и доработать текущие. Игнорирование этого даёт классические 502 в момент выкатки при полностью «зелёных» пробах.',
+                },
               ],
             },
             {
@@ -234,6 +349,28 @@ kubectl delete pod web-xxx          # удалить (деплоймент пе�
                   ],
                 },
                 { type: 'note', text: 'Классический инцидент: разработчик скопировал deployment.yaml, поменял только name (web → api), но забыл selector и labels. Теперь два Deployment претендуют на одни поды. Проявление: «поды исчезают и появляются», «replicas не сходится». На собеседовании junior DevOps: «как Deployment связан с подами?» — «через selector и labels, не по имени».' },
+                {
+                  type: 'h3',
+                  text: 'Labels, annotations и границы применимости селектора',
+                },
+                {
+                  type: 'p',
+                  text: 'Labels — это индексируемые пары ключ-значение, по которым работает выборка (селекторы сервисов, деплойментов, NetworkPolicy, kubectl -l). Имя метки ограничено 63 символами, опциональный префикс — DNS-именем до 253 символов, значение может быть пустым, но не может содержать произвольный текст. Annotations — наоборот, свободный текст до 256 КиБ суммарно, они не индексируются и не выбираются: там живут хеши конфигурации, адреса балансировщиков, параметры инъекции. Практическое правило: если по значению нужно фильтровать — это label, если нужно что-то сохранить или передать инструменту — annotation.',
+                },
+                {
+                  type: 'p',
+                  text: 'Кроме равенства (matchLabels) селекторы поддерживают множества: matchExpressions с операторами In, NotIn, Exists и DoesNotExist, а в kubectl — выражения вида -l \'app in (web,api),tier!=cache,!canary\'. Два важных ограничения. Первое: селектор действует только внутри своего namespace — Deployment в prod не увидит поды с теми же метками в staging. Второе: селектор ReplicaSet неизменяем после создания, потому что смена селектора означала бы «отпустить» существующие поды и подобрать чужие. Владение фиксируется в ownerReferences пода, и сборщик мусора удаляет объект, когда у него не остаётся владельцев — поэтому под, у которого пропал владелец (например, при --cascade=orphan), живёт сам по себе, но не пересоздаётся.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Работа с метками и селекторами',
+                  lang: 'bash',
+                  code: '# Показать метки и отфильтровать по множеству значений\nkubectl get pods --show-labels\nkubectl get pods -l \'app in (web,api),tier!=cache\'\nkubectl get pods -l \'canary\'                 # ключ существует\nkubectl get pods -l \'!canary\'                # ключа нет\n\n# Поставить/снять метку (осторожно: можно вывести под из-под селектора)\nkubectl label pod web-7d9f8c-x7k2p canary=true\nkubectl label pod web-7d9f8c-x7k2p canary-\n\n# Кто владелец пода (ownerReferences), а не «метки шаблона»\nkubectl get pod web-7d9f8c-x7k2p -o jsonpath=\'{.metadata.ownerReferences[0].name}{"\\n"}\'\n\n# Рекомендуемые метки (единый язык для всех инструментов)\n# app.kubernetes.io/name, /instance, /version, /component, /part-of, /managed-by',
+                },
+                {
+                  type: 'note',
+                  text: 'Снимите метку, которую использует селектор Deployment, — и контроллер немедленно создаст новый под вместо «осиротевшего», а старый продолжит работать и потреблять ресурсы. Обратная ошибка тоже дорога: если селектор одного Deployment пересекается с метками подов другого, оба контроллера начнут считать их своими, и число реплик будет плавать. Поэтому метку app ставят один раз в шаблоне и никогда не меняют вручную на живых подах.',
+                },
               ],
             },
             {
@@ -289,6 +426,24 @@ kubectl delete pod web-xxx          # удалить (деплоймент пе�
                     hint: 'Используйте kubectl apply -f, затем kubectl rollout status и kubectl rollout undo.',
                   },
                 },
+                {
+                  type: 'h3',
+                  text: 'Как читать состояние выкатки, а не только ждать её',
+                },
+                {
+                  type: 'p',
+                  text: 'У Deployment два счётчика поколений: metadata.generation увеличивается при каждом изменении спеки, а status.observedGeneration показывает, до какого поколения контроллер успел дойти. Если observedGeneration меньше generation — контроллер ещё не отреагировал, и любые выводы о статусе преждевременны. Условия Available и Progressing описывают разные вещи: первое — сколько реплик реально готовы, второе — двигается ли выкатка или застряла. ReplicaFailure появляется, когда контроллер не может создать под (например, из-за квоты или запрета admission). Полезные поля статуса: replicas (всего), updatedReplicas (новый шаблон), readyReplicas, availableReplicas (готовы и проработали minReadySeconds).',
+                },
+                {
+                  type: 'code',
+                  caption: 'Полный цикл наблюдения за выкаткой',
+                  lang: 'bash',
+                  code: '# 1. Запуск и живое ожидание (exit code 0 — успех, 1 — таймаут)\nkubectl set image deployment/web web=registry.example.com/web:1.5.0\nkubectl rollout status deployment/web --timeout=180s\n\n# 2. Поколения и условия\nkubectl get deployment web \\\n  -o jsonpath=\'{.metadata.generation} → {.status.observedGeneration}{"\\n"}\'\nkubectl get deployment web -o jsonpath=\'{range .status.conditions[*]}{.type}={.status} {.reason}{"\\n"}{end}\'\n\n# 3. Два ReplicaSet: старый гасится, новый набирает\nkubectl get rs -l app=web -o wide\n\n# 4. Поды нового шаблона и причины, по которым они не Ready\nkubectl get pods -l app=web --sort-by=.metadata.creationTimestamp\nkubectl describe pod <pod> | sed -n \'/Events/,$p\'\n\n# 5. Откат на конкретную ревизию\nkubectl rollout history deployment/web\nkubectl rollout undo deployment/web --to-revision=3',
+                },
+                {
+                  type: 'note',
+                  text: 'Если rollout status висит, смотрите не на поды, а на разницу между updatedReplicas и readyReplicas: она показывает, сколько новых подов создано, но не проходит readiness. Это почти всегда либо ошибка в пробе (неверный путь, порт, таймаут), либо зависимость, недоступная новой версии. Откат в такой ситуации безопасен и не требует разбора: старый ReplicaSet уже существует, поэтому возврат занимает секунды, а диагностику можно продолжить на копии манифеста.',
+                },
               ],
             },
           ],
@@ -337,6 +492,30 @@ spec:
                     'NodePort — открывает порт на каждом узле, пробрасывая его на сервис.',
                     'LoadBalancer — просит у облака внешний балансировщик с публичным IP.',
                   ],
+                },
+                {
+                  type: 'h3',
+                  text: 'Service — это набор правил, а не процесс',
+                },
+                {
+                  type: 'p',
+                  text: 'ClusterIP не принадлежит ни одному интерфейсу: в поде нет процесса, который слушает этот адрес, поэтому ping по нему не проходит и это нормально. Правила создаёт kube-proxy (или eBPF-агент Cilium, заменяющий его целиком): в режиме iptables — цепочки KUBE-SERVICES с DNAT на случайный под, в режиме IPVS — виртуальный сервер с алгоритмом round-robin и реальными бэкендами, в eBPF — карта соответствий в ядре без промежуточных правил. Набор бэкендов хранится не в Service, а в EndpointSlice: контроллер endpoints обновляет срезы по мере готовности подов, до 100 адресов на срез, а kubectl get endpoints показывает объединённый результат. Отсюда три следствия, которые объясняют большинство «странностей»: балансировка здесь статистическая и не учитывает загрузку подов; новый под появляется в балансировке с задержкой в секунды, а не мгновенно; под, не прошедший readiness, в балансировку не попадает вообще.',
+                },
+                {
+                  type: 'table',
+                  caption: 'Типы Service: что создаётся и кто это реализует',
+                  head: ['Тип', 'Что появляется', 'Кто реализует', 'Когда использовать'],
+                  rows: [
+                    ['ClusterIP', 'виртуальный IP внутри кластера', 'kube-proxy / eBPF', 'общение сервисов внутри кластера'],
+                    ['NodePort', 'порт 30000–32767 на каждом узле + ClusterIP', 'kube-proxy', 'отладка, свои балансировщики, on-premise'],
+                    ['LoadBalancer', 'внешний LB, проброшенный на NodePort', 'cloud-controller-manager + облако', 'публичный доступ в managed-облаке'],
+                    ['Headless', 'DNS-записи на каждый под, без ClusterIP', 'CoreDNS', 'StatefulSet, клиентское балансирование'],
+                    ['ExternalName', 'CNAME на внешнее имя, без прокси', 'CoreDNS', 'внешняя зависимость под кластерным именем'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Порты: port — то, что слушает сам Service, targetPort — порт контейнера (число или имя порта из пода, что спасает при смене номера), nodePort — внешний порт узла. sessionAffinity: ClientIP привязывает клиента к поду через хеш адреса: полезно для не-идемпотентных сессий, но ломает равномерность и мешает выкатке, потому что клиенты «прилипают» к старым подам. externalTrafficPolicy: Local у NodePort и LoadBalancer сохраняет исходный IP клиента и убирает лишний хоп, но требует, чтобы под был на каждом узле, иначе часть узлов будет отвечать отказом. Service без selector не создаёт endpoints автоматически — их ведут вручную, и это штатный способ дать приложению стабильное имя для внешней БД. Проверять связку нужно по endpoints, а не по статусу Service: kubectl get endpoints web покажет пустой список при живых подах, если метки не совпали, порт назван иначе или поды не Ready.',
                 },
               ],
             },
@@ -398,6 +577,28 @@ apk add bind-tools
 nslookup backend`,
                 },
                 { type: 'note', text: 'Классическая проблема: «сервис не пингуется». Это нормально — ClusterIP виртуальный, ICMP не работает. Проверяйте через nslookup (DNS) и curl/wget на порт (TCP). Если DNS не резолвится — проверьте CoreDNS и selector сервиса.' },
+                {
+                  type: 'h3',
+                  text: 'Что именно отвечает за имена внутри кластера',
+                },
+                {
+                  type: 'p',
+                  text: 'CoreDNS — обычное приложение в кластере: Deployment с двумя и более репликами в kube-system и Service с историческим именем kube-dns, адрес которого (типично 10.96.0.10) kubelet прописывает в resolv.conf каждого пода. CoreDNS смотрит на Services и EndpointSlices через watch и отвечает по зоне cluster.local; поведение задаётся Corefile в ConfigMap coredns — цепочкой плагинов: errors, health, ready, kubernetes (зона и обратные зоны), forward . /etc/resolv.conf (всё внешнее — на апстрим), cache 30, loop, reload, loadbalance. Отказ выглядит одинаково независимо от причины: приложение «висит» на connect или получает таймаут, а kubectl exec с nslookup показывает SERVFAIL или долгие ответы. Проверять надо в таком порядке: готовность подов CoreDNS, наличие endpoints у сервиса kube-dns, нагрузку на CoreDNS (лимиты CPU дают throttling и рост latency), затем уже приложение.',
+                },
+                {
+                  type: 'p',
+                  text: 'В /etc/resolv.conf пода kubelet пишет search-домены и options ndots:5. Это значит, что имя с менее чем пятью точками сначала трактуется как относительное: backend → backend.<ns>.svc.cluster.local → backend.svc.cluster.local → backend.cluster.local, и только потом как внешнее. Для коротких имён удобно, для внешних — дорого: api.stripe.com (две точки) получит несколько лишних запросов с NXDOMAIN, прежде чем уйдёт на апстрим. Отсюда практики: обращаться к внешним сервисам по FQDN с точкой в конце (она отключает поиск), понижать ndots через dnsConfig, ставить NodeLocal DNSCache на узлы с интенсивным DNS. dnsPolicy: ClusterFirst действует по умолчанию; Default наследует резолвер узла; None позволяет задать nameservers вручную; для подов с hostNetwork нужен ClusterFirstWithHostNet, иначе кластерные имена им не видны.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Corefile и resolv.conf пода',
+                  lang: 'text',
+                  code: '# ConfigMap coredns (kube-system), ключ Corefile\n.:53 {\n    errors\n    health\n    ready\n    kubernetes cluster.local in-addr.arpa ip6.arpa {\n        pods insecure\n        fallthrough in-addr.arpa ip6.arpa\n    }\n    forward . /etc/resolv.conf\n    cache 30\n    loop\n    reload\n    loadbalance\n}\n\n# /etc/resolv.conf внутри пода\nnameserver 10.96.0.10\nsearch default.svc.cluster.local svc.cluster.local cluster.local\noptions ndots:5\n\n# Короткое имя -> до 5 попыток; FQDN с точкой -> один запрос\ncurl http://backend:8000/            # резолвится через search\ncurl http://backend.default.svc.cluster.local./   # без поиска',
+                },
+                {
+                  type: 'note',
+                  text: 'Классический ложный след: «DNS не работает» на самом деле означает, что NetworkPolicy запрещает UDP/TCP 53 из namespace приложения — CoreDNS при этом здоров, а nslookup висит. И обратное: имя резолвится, но соединение не устанавливается, потому что политика разрешает DNS, но не порт 8000. Разделяйте эти два шага диагностики: сначала nslookup (имя → IP), потом curl по IP.',
+                },
               ],
             },
             {
@@ -466,6 +667,35 @@ nslookup backend`,
               key: password`,
                 },
                 { type: 'note', text: 'Secret в Kubernetes — это base64, а не шифрование: любой, кто может прочитать объект, видит значение. Для настоящей защиты включайте encryption at rest и настраивайте RBAC, либо используйте внешние хранилища секретов.' },
+                {
+                  type: 'h3',
+                  text: 'Что обновляется на лету, а что нет',
+                },
+                {
+                  type: 'table',
+                  caption: 'Способ подключения ConfigMap и реакция на изменение',
+                  head: ['Способ', 'Обновляется в работающем поде', 'Задержка / условие'],
+                  rows: [
+                    ['env / envFrom', 'нет', 'только пересоздание контейнера'],
+                    ['volume (обычное монтирование)', 'да', 'до ~1 минуты (sync kubelet + кэш)'],
+                    ['volume + subPath', 'нет', 'нужен перезапуск пода'],
+                    ['immutable: true', 'никогда', 'только удалить и создать заново'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'ConfigMap состоит из data (UTF-8) и binaryData (base64), а суммарный размер ограничен 1 МиБ, потому что объект целиком лежит в etcd и целиком же приходит в kubelet при каждом watch-событии. Флаг immutable: true запрещает любые изменения и снимает с apiserver необходимость рассылать объект при каждом watch — на кластерах с тысячами конфигураций это заметная экономия, но процесс меняется: обновление означает создание нового ConfigMap (часто с хешем версии в имени) и правку ссылки в шаблоне пода. Монтирование идёт через временный каталог: kubelet атомарно подменяет симлинк ..data, поэтому приложение никогда не увидит файл наполовину записанным, но увидит его только если само перечитывает. Файлы по умолчанию монтируются только на чтение с режимом 0644, а items позволяет переименовать ключи и задать отдельные пути и права.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Немутабельный ConfigMap и точечное монтирование',
+                  lang: 'yaml',
+                  code: 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: web-config-v7\nimmutable: true                 # изменения запрещены, нужен новый объект\ndata:\n  app.yaml: |\n    log_level: info\n    feature_x: true\n---\nspec:\n  template:\n    metadata:\n      annotations:\n        checksum/config: "7f3a9c"   # смена хеша = новая ревизия Deployment\n    spec:\n      containers:\n        - name: web\n          volumeMounts:\n            - name: cfg\n              mountPath: /etc/web\n      volumes:\n        - name: cfg\n          configMap:\n            name: web-config-v7\n            defaultMode: 0644\n            items:\n              - key: app.yaml\n                path: app.yaml',
+                },
+                {
+                  type: 'note',
+                  text: 'Правило, которое снимает половину инцидентов: конфигурация, влияющая на поведение процесса при старте, должна менять хеш в аннотации шаблона пода. Иначе ConfigMap обновился, файл на диске обновился, а приложение продолжает работать со старым значением в памяти — и «деплой прошёл», хотя ничего не изменилось. Обратная сторона: конфигурация, которую приложение умеет перечитывать по SIGHUP, не требует перезапуска, и это предпочтительнее для лимитов и таймаутов.',
+                },
               ],
             },
             {
@@ -526,6 +756,37 @@ echo -n 'secret123' | base64   # c2VjcmV0MTIz`,
                   ],
                 },
                 { type: 'note', text: 'На собеседовании junior DevOps: «Secret в Kubernetes шифрует данные?» — «нет, base64 — это кодирование, не шифрование; для шифрования — encryption at rest (EncryptionConfiguration) или внешние Vault/Sealed Secrets». Правильный ответ «base64 — не шифрование» — важный сигнал, что вы понимаете разницу.' },
+                {
+                  type: 'h3',
+                  text: 'Типы Secret и где на самом деле живёт защита',
+                },
+                {
+                  type: 'table',
+                  caption: 'Встроенные типы Secret',
+                  head: ['Тип', 'Обязательные ключи', 'Где используется'],
+                  rows: [
+                    ['Opaque', 'любые', 'пароли, токены, ключи приложения'],
+                    ['kubernetes.io/dockerconfigjson', '.dockerconfigjson', 'imagePullSecrets для приватного registry'],
+                    ['kubernetes.io/tls', 'tls.crt, tls.key', 'Ingress и TLS-терминация'],
+                    ['kubernetes.io/basic-auth', 'username, password', 'реестры и API с basic-auth'],
+                    ['kubernetes.io/ssh-auth', 'ssh-privatekey', 'git-ops, доступ по SSH'],
+                    ['kubernetes.io/service-account-token', 'token, ca.crt', 'legacy-токен SA (с 1.24 не создаётся автоматически)'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Secret не шифрует: base64 — это кодирование, и kubectl get secret -o jsonpath с decode вернёт открытый текст любому, у кого есть право чтения. Защита строится слоями. RBAC: право get/list на secrets в namespace равно доступу ко всем значениям сразу, причём list особенно опасен, потому что не требует знать имена. Encryption at rest: EncryptionConfiguration с провайдером aescbc или внешним KMS шифрует значения в etcd, но apiserver по-прежнему отдаёт их в открытом виде авторизованному клиенту — это защита диска и бэкапа, а не API. Внешние хранилища: External Secrets Operator синхронизирует значения из Vault или облачного секрет-менеджера в обычный Secret, Secrets Store CSI Driver монтирует их файлом вообще без объекта Secret в etcd. Токены ServiceAccount теперь выдаются через TokenRequest: короткоживущие (по умолчанию 1 час), привязанные к audience и автоматически ротируемые kubelet — legacy-секреты с бессрочным токеном остались только для совместимости.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Практика: создание, проверка прав, декодирование',
+                  lang: 'bash',
+                  code: '# Secret для приватного registry (тип задаётся сам)\nkubectl create secret docker-registry regcred \\\n  --docker-server=registry.example.com \\\n  --docker-username=ci --docker-password="$TOKEN"\n\n# TLS из файлов\nkubectl create secret tls web-tls --cert=tls.crt --key=tls.key\n\n# Из литералов (stringData принимает открытый текст)\nkubectl create secret generic db --from-literal=password=s3cr3t --dry-run=client -o yaml\n\n# Что реально лежит внутри\nkubectl get secret db -o jsonpath=\'{.data.password}\' | base64 -d; echo\n\n# Кто ещё может это прочитать\nkubectl auth can-i list secrets -n prod\nkubectl get rolebindings -n prod -o wide',
+                },
+                {
+                  type: 'note',
+                  text: 'Секрет в переменной окружения виден в /proc/<pid>/environ, попадает в дампы процессов, в логи паник и в kubectl describe pod; секрет в аргументах командной строки виден в ps. Поэтому значение монтируют файлом, а не передают через env, и не печатают в стартовых логах. И помните: удаление Secret не отзывает уже прочитанное значение — если токен утёк, его нужно ротировать, а не просто удалить объект.',
+                },
               ],
             },
             {
@@ -617,6 +878,34 @@ echo -n 'secret123' | base64   # c2VjcmV0MTIz`,
         periodSeconds: 10`,
                 },
                 { type: 'note', text: 'Классическая ошибка: liveness на тот же эндпоинт, что readiness. Если приложение перегружено и отвечает медленно — liveness начнёт его перезапускать, только усугубляя ситуацию. liveness должна проверять «не завис ли процесс», а не «справляется ли с нагрузкой».' },
+                {
+                  type: 'h3',
+                  text: 'Бюджет обнаружения: сколько времени K8s реально ждёт',
+                },
+                {
+                  type: 'table',
+                  caption: 'Дефолты probe и их вклад в задержку',
+                  head: ['Параметр', 'По умолчанию', 'На что влияет'],
+                  rows: [
+                    ['periodSeconds', '10', 'частота проверки'],
+                    ['timeoutSeconds', '1', 'ожидание ответа; частая причина ложных провалов'],
+                    ['failureThreshold', '3', 'провалов подряд до реакции → ~30 с'],
+                    ['successThreshold', '1', 'для readiness можно больше, чтобы не «мигать»'],
+                    ['initialDelaySeconds', '0', 'историческая замена startupProbe'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Пробы выполняет kubelet на узле, а не control plane: для httpGet он идёт запросом из сети узла в сеть пода, для exec запускает процесс внутри контейнера через CRI, для tcpSocket открывает соединение. Провал liveness означает не «медленно», а «не отвечает»: kubelet убивает контейнер (SIGTERM, затем SIGKILL по истечении grace period) и перезапускает его по restartPolicy — под и IP сохраняются, растёт RESTARTS. Провал readiness ничего не убивает: EndpointSlice помечает адрес неготовым, kube-proxy перестаёт слать на него трафик, но контейнер живёт и может восстановиться. Провал startup убивает контейнер только после исчерпания failureThreshold — и в этом его смысл: он не даёт недогретому процессу попасть под liveness. Наружу всё это видно через conditions пода: PodScheduled, Initialized, ContainersReady, Ready; kubectl wait --for=condition=Ready ждёт агрегат Ready, в который readiness и входит, поэтому wait может «висеть» при формально Running поде.',
+                },
+                {
+                  type: 'p',
+                  text: 'Три пробы решают три разные задачи, и подменять их друг другом нельзя. Liveness отвечает на вопрос «завис ли процесс» и обязана быть дешёвой и локальной: проверка внешней зависимости в liveness превращает падение БД в перезапуск всего парка приложений. Readiness отвечает «можно ли давать трафик» и может быть дороже: прогрев кэша, готовность пула соединений, миграции. Startup отвечает «закончился ли старт» и нужна ровно там, где время старта непредсказуемо. Ещё одна деталь: minReadySeconds задерживает попадание пода в Available после того, как readiness прошла, — это защита от пода, который «готов», но падает через две секунды.',
+                },
+                {
+                  type: 'note',
+                  text: 'Не привязывайте readiness к доступности чужих сервисов без защиты от каскада: если все поды одновременно решат, что они неготовы из-за упавшей БД, балансировка обнулится и отказ станет полным вместо частичного. Проверяйте в readiness собственные ресурсы (пул, кэш, прогретые индексы), а зависимость отражайте метрикой или флагом деградации, при котором сервис продолжает отвечать.',
+                },
               ],
             },
             {
@@ -681,6 +970,24 @@ livenessProbe:
     port: 9000`,
                 },
                 { type: 'note', text: 'httpGet — стандарт для веб/API. exec — для БД (pg_isready, mysqladmin ping). tcpSocket — «открыт ли порт» (не значит «сервис работает»). grpc — для gRPC-сервисов, с 1.24. На собеседовании junior DevOps: «какие типы probe знаете?» — 4 из этого списка.' },
+                {
+                  type: 'h3',
+                  text: 'Поля пробы, которые чаще всего забывают',
+                },
+                {
+                  type: 'p',
+                  text: 'У каждой пробы есть initialDelaySeconds (пауза до первой проверки), periodSeconds, timeoutSeconds, successThreshold и failureThreshold. Два ограничения, на которых спотыкаются почти все: timeoutSeconds по умолчанию равна одной секунде, поэтому эндпоинт, отвечающий за 1,2 с под нагрузкой, будет стабильно «падать», а liveness — перезапускать здоровое приложение; successThreshold для liveness и startup обязана быть 1 (Kubernetes не примет другое), больше единицы допустимо только для readiness. httpGet умеет scheme (HTTPS), host (по умолчанию IP пода — удобно проверять через 127.0.0.1), httpHeaders (например, Host для виртуальных хостов) и path (по умолчанию /); порт можно указывать по имени, тогда смена номера не потребует правки манифеста. gRPC-проба работает только если сервис реализует стандартный grpc.health.v1.Health, иначе она будет падать всегда — независимо от состояния приложения.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Все четыре типа с полным набором полей',
+                  lang: 'yaml',
+                  code: 'containers:\n  - name: web\n    ports:\n      - name: http\n        containerPort: 8000\n    startupProbe:\n      httpGet: { path: /healthz, port: http }\n      periodSeconds: 5\n      failureThreshold: 30\n    livenessProbe:\n      httpGet:\n        path: /healthz\n        port: http\n        httpHeaders:\n          - name: Host\n            value: internal.example.com\n      timeoutSeconds: 3        # по умолчанию 1 с — слишком мало\n      periodSeconds: 10\n      failureThreshold: 3\n    readinessProbe:\n      httpGet: { path: /ready, port: http }\n      successThreshold: 2      # антифлап: два успеха подряд\n      periodSeconds: 5\n\n# exec — когда HTTP-эндпоинта нет (пример для контейнера с БД)\n#   livenessProbe:\n#     exec:\n#       command: ["pg_isready", "-U", "app", "-d", "app"]\n#     periodSeconds: 10\n\n# tcpSocket — проверяет только, что порт открыт\n#   readinessProbe:\n#     tcpSocket: { port: 6379 }\n\n# grpc — сервис должен реализовывать grpc.health.v1.Health\n#   readinessProbe:\n#     grpc: { port: 9090 }',
+                },
+                {
+                  type: 'note',
+                  text: 'exec-проба запускает новый процесс внутри контейнера на каждом периоде: при periodSeconds: 5 это двенадцать форков в минуту, а если PID 1 не реагирует на SIGCHLD, в контейнере копятся зомби и исчерпывается PID namespace. Для HTTP-сервисов httpGet дешевле и точнее, для tcpSocket помните, что открытый порт означает лишь «процесс слушает», а не «сервис работает»: приложение может принимать соединения и отвечать ошибкой.',
+                },
               ],
             },
             {
@@ -718,6 +1025,24 @@ livenessProbe:
   failureThreshold: 3       # 3 провала = 30 сек → restart`,
                 },
                 { type: 'note', text: 'Правило: если приложение стартует > 30 сек — ставьте startupProbe. Иначе liveness будет убивать его на старте. Классический инцидент: «JVM в K8s перезапускается каждые 30 сек» — забыли startupProbe. На собеседовании middle DevOps это спрашивают.' },
+                {
+                  type: 'h3',
+                  text: 'Бюджет на старт и почему liveness его не заменяет',
+                },
+                {
+                  type: 'p',
+                  text: 'Время на старт задаётся произведением periodSeconds × failureThreshold: periodSeconds: 10 и failureThreshold: 18 дают три минуты, а periodSeconds: 5 с failureThreshold: 30 — две с половиной. Таймаут одной попытки (timeoutSeconds) входит внутрь периода и отдельного бюджета не добавляет, поэтому рассчитывать надо по периоду. Пока startupProbe не завершилась успешно, liveness не выполняется вообще — именно это защищает медленно стартующий процесс от перезапуска по кругу. После первого успеха startupProbe больше не запускается до перезапуска контейнера, а счётчик провалов liveness начинается с нуля. Исчерпание failureThreshold означает, что kubelet убивает контейнер и применяет restartPolicy: под уходит в CrashLoopBackOff с нарастающей паузой, а не «висит вечно» — что важно, потому что «вечный Pending» маскирует проблему. Пока startupProbe идёт, readiness тоже не проходит, поэтому трафик на недогретый под не пойдёт — отдельная настройка для этого не нужна.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Триада для JVM: старт до 120 с, дальше — обычный контроль',
+                  lang: 'yaml',
+                  code: 'startupProbe:\n  httpGet: { path: /actuator/health/liveness, port: 8080 }\n  periodSeconds: 5\n  failureThreshold: 24        # бюджет 120 с\n  timeoutSeconds: 2\n\nlivenessProbe:\n  httpGet: { path: /actuator/health/liveness, port: 8080 }\n  periodSeconds: 10\n  failureThreshold: 3         # реакция ~30 с\n  timeoutSeconds: 2\n\nreadinessProbe:\n  httpGet: { path: /actuator/health/readiness, port: 8080 }\n  periodSeconds: 5\n  failureThreshold: 2\n  timeoutSeconds: 2',
+                },
+                {
+                  type: 'note',
+                  text: 'Не пытайтесь решить ту же задачу большим initialDelaySeconds у liveness: вы либо даёте лишнее время каждому старту (и не замечаете зависание), либо всё равно убиваете медленный старт, потому что реальное время плавает. StartupProbe — единственный механизм, который отделяет «ещё не стартовал» от «стартовал и умер».',
+                },
               ],
             },
             {
@@ -782,6 +1107,28 @@ spec:
           averageUtilization: 70`,
                 },
                 { type: 'note', text: 'HPA масштабирует по среднему потреблению от requests. Если requests=cpu: 100m, а HPA target=70% — масштабирование начнётся, когда средний под потребляет 70m. Без requests HPA не работает вовсе.' },
+                {
+                  type: 'h3',
+                  text: 'Единицы, allocatable и арифметика HPA',
+                },
+                {
+                  type: 'p',
+                  text: 'CPU измеряется в ядрах и тысячных: 1 — это один vCPU, 100m — 0,1 ядра, и это не процент загрузки, а гарантированная доля процессорного времени. Память — целые байты с суффиксами: Ki/Mi/Gi двоичные (1 Mi = 1 048 576 байт), K/M/G десятичные (1 M = 1 000 000 байт), поэтому 400M ≈ 381Mi — расхождение, из-за которого «одинаковые» requests в разных манифестах не совпадают. Планировщик смотрит на allocatable узла, а не на capacity: из ёмкости вычтены kube-reserved, system-reserved и eviction-hard, так что «на узле 8 GiB» не означает «8 GiB для подов». LimitRange в namespace подставляет дефолтные requests и limits там, где их забыли (без этого и планирование, и HPA ведут себя непредсказуемо), а ResourceQuota ограничивает суммарные requests, limits и количество объектов — при её наличии под без requests может быть отклонён на admission.',
+                },
+                {
+                  type: 'p',
+                  text: 'HPA — контроллер, который периодически (по умолчанию каждые 15 секунд) читает метрики из metrics API (metrics-server, Prometheus Adapter, KEDA) и считает desiredReplicas = ceil(currentReplicas × currentMetric / desiredMetric). Отсюда два следствия. Первое: масштабирование идёт относительно requests, поэтому без requests HPA не работает, а при заниженных requests срабатывает слишком рано. Второе: цель в процентах — это не загрузка узла, а среднее потребление пода относительно его собственных requests. Поведение сглажено: вверх по умолчанию можно расти сразу, вниз действует окно стабилизации 300 секунд, чтобы не «дёргаться» на всплесках; точные правила задаются в behavior (stabilizationWindowSeconds, selectPolicy, policies). Память как метрика для HPA плоха: приложение не возвращает её операционной системе, поэтому после всплеска реплики не уменьшатся, а лимит останется занятым.',
+                },
+                {
+                  type: 'code',
+                  caption: 'HPA на autoscaling/v2 с поведением и resources',
+                  lang: 'yaml',
+                  code: 'spec:\n  containers:\n    - name: web\n      resources:\n        requests: { cpu: 200m, memory: 256Mi }\n        limits:   { memory: 512Mi }        # CPU-лимит не ставим: throttling не нужен\n---\napiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: web\nspec:\n  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: web }\n  minReplicas: 3\n  maxReplicas: 20\n  metrics:\n    - type: Resource\n      resource:\n        name: cpu\n        target: { type: Utilization, averageUtilization: 70 }\n  behavior:\n    scaleDown:\n      stabilizationWindowSeconds: 300\n      policies:\n        - { type: Percent, value: 50, periodSeconds: 60 }\n    scaleUp:\n      policies:\n        - { type: Pods, value: 4, periodSeconds: 30 }',
+                },
+                {
+                  type: 'note',
+                  text: 'HPA масштабирует только те контроллеры, у которых есть replicas: с DaemonSet он несовместим, а масштабирование до нуля требует внешнего компонента (KEDA). И помните про запаздывание: метрики приходят с задержкой в десятки секунд, под стартует ещё десятки, поэтому HPA реагирует на всплеск за минуты — трафиковые пики нужно встречать заранее заданным минимумом реплик, а не надеждой на автопилот.',
+                },
               ],
             },
             {
@@ -836,6 +1183,28 @@ resources:
 # (нет секции resources вообще)`,
                 },
                 { type: 'note', text: 'На собеседовании middle DevOps: «какие QoS-классы знаете?» — Guaranteed, Burstable, BestEffort. «Как защитить БД от OOMKilled при нехватке памяти на узле?» — «Guaranteed QoS: requests == limits». Это архитектурное решение, а не случайность.' },
+                {
+                  type: 'h3',
+                  text: 'Как kubelet выбирает жертву при нехватке памяти',
+                },
+                {
+                  type: 'p',
+                  text: 'Класс вычисляется по всем контейнерам пода сразу, и одного исключения достаточно, чтобы весь под потерял Guaranteed: если хотя бы у одного контейнера requests не равны limits по CPU или по памяти (или одно из значений не задано), под становится Burstable. Гарантированный класс требует, чтобы каждый контейнер имел и requests, и limits, и чтобы они совпадали — причём для CPU и для памяти одновременно. Если задан только limit, apiserver подставит requests равным limit, и под тоже окажется Guaranteed. При нехватке памяти kubelet сначала эвиктит поды с наибольшим превышением запроса: BestEffort первыми, затем Burstable, потребляющие больше своего requests, и только потом Guaranteed; внутри класса решает PriorityClass, затем величина превышения. Параллельно ядро при OOM выбирает процесс по oom_score_adj, который kubelet выставляет из QoS: около -997 для Guaranteed, промежуточные значения для Burstable пропорционально доле requests, 1000 для BestEffort.',
+                },
+                {
+                  type: 'table',
+                  caption: 'QoS-класс, oom_score_adj и порядок эвикции',
+                  head: ['Класс', 'Как получить', 'oom_score_adj', 'Порядок эвикции'],
+                  rows: [
+                    ['Guaranteed', 'requests = limits по cpu и memory во всех контейнерах', 'около −997', 'последним'],
+                    ['Burstable', 'задан хотя бы один request/limit, но они не равны', '2…999, зависит от доли requests', 'после BestEffort'],
+                    ['BestEffort', 'ни requests, ни limits не заданы', '1000', 'первым'],
+                  ],
+                },
+                {
+                  type: 'note',
+                  text: 'Guaranteed защищает от эвикции и от cgroup-OOM, но не от нехватки памяти на узле целиком: если сумма limits всех подов превышает физическую память, ядро всё равно выберет жертву и может убить даже Guaranteed-процесс. Поэтому overcommit нужно контролировать на уровне кластера (сумма requests по узлу, ResourceQuota), а Guaranteed держать для БД и критичных сервисов — это архитектурное решение, а не косметика манифеста.',
+                },
               ],
             },
             {
@@ -907,6 +1276,33 @@ Running, но не Ready  → readiness probe падает, смотри describ
 OOMKilled             → превышен memory limit, увеличь или оптимизируй`,
                 },
                 { type: 'note', text: 'Секция Events в describe pod почти всегда содержит прямую подсказку: "Insufficient cpu", "Failed to pull image", "Readiness probe failed: connection refused". Читайте снизу вверх — свежие события в конце.' },
+                {
+                  type: 'h3',
+                  text: 'Расшифровка статусов: где искать причину',
+                },
+                {
+                  type: 'table',
+                  caption: 'Статусы ожидания и их причины',
+                  head: ['Состояние', 'Что означает', 'Что смотреть'],
+                  rows: [
+                    ['ContainerCreating', 'sandbox создан, но не готовы CNI, том или образ', 'Events: FailedCreatePodSandBox (пул IP исчерпан), FailedMount'],
+                    ['ErrImagePull / ImagePullBackOff', 'образ недоступен или нет прав', 'Events: 401 Unauthorized (нет imagePullSecret), not found (опечатка)'],
+                    ['CreateContainerConfigError', 'нет ConfigMap или Secret, на которые ссылается под', 'Events: configmap "x" not found'],
+                    ['CrashLoopBackOff', 'контейнер падает при старте, пауза между попытками', 'logs --previous, exit code, Last State'],
+                    ['RunContainerError', 'процесс не удалось запустить: entrypoint, права, битый бинарник', 'describe → Events, логи до старта'],
+                    ['Evicted', 'под вытеснен kubelet из-за давления на узел', 'status.reason, conditions узла (MemoryPressure, DiskPressure)'],
+                    ['Terminating (застрял)', 'finalizer, недоступный узел или долгое завершение', 'finalizers в metadata, события узла'],
+                    ['Completed', 'все контейнеры завершились с кодом 0', 'норма для Job, авария для Deployment'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Код выхода — самый информативный сигнал, и его редко смотрят. 0 — успех; 1 (и прочие малые числа) — ошибка приложения; 126 и 127 — файл не исполняем или не найден, то есть опечатка в command или в PATH; 137 = 128 + 9, SIGKILL — либо OOMKilled, либо исчерпан terminationGracePeriodSeconds; 143 = 128 + 15, SIGTERM — штатное завершение по удалению пода или провалу liveness. Пауза между перезапусками растёт экспоненциально: 10, 20, 40 секунд и далее до 5 минут, сбрасываясь после 10 минут успешной работы — поэтому CrashLoopBackOff означает именно состояние паузы, а не отдельную ошибку. События в кластере живут около часа по умолчанию, и если под падал ночью, к утру останутся только статус и счётчик RESTARTS; события нужно собирать в централизованный лог заранее. Секцию Events в describe читайте снизу вверх: свежие записи в конце.',
+                },
+                {
+                  type: 'note',
+                  text: 'Не начинайте диагностику с kubectl logs: если контейнер не создан (ContainerCreating, CreateContainerConfigError, ImagePullBackOff), логов не будет вовсе. Рабочий порядок — get pods (статус) → describe pod (Events) → logs --previous (что сказало приложение до смерти) → exec или kubectl debug (что видно изнутри).',
+                },
               ],
             },
             {
@@ -965,6 +1361,24 @@ kubectl debug node/node1 -it --image=ubuntu`,
                   ],
                 },
                 { type: 'note', text: 'На собеседовании middle DevOps: «как отладить distroless-под без shell?» — «kubectl debug с ephemeral container, nicolaka/netshoot». Плохой ответ «kubectl exec sh» — sh там нет. Это критическое отличие в K8s 1.24+.' },
+                {
+                  type: 'h3',
+                  text: 'Ephemeral containers: правила и ограничения',
+                },
+                {
+                  type: 'p',
+                  text: 'Отладочный контейнер добавляется в работающий под через subresource ephemeralcontainers и попадает в spec.ephemeralContainers, а не в шаблон: он исчезает вместе с подом и не удаляется отдельно. Ограничения продиктованы тем, что под уже запущен: нельзя задать ports, resources, пробы, lifecycle и нельзя поменять образ существующего контейнера. Сеть приложения доступна автоматически (общий network namespace), а чтобы видеть его процессы, нужен --target=<container> (общий PID namespace цели) или --share-processes у копии пода. Если менять живой под нельзя или рискованно, kubectl debug --copy-to создаёт копию с другим образом или дополнительным контейнером, а --set-image подменяет образ, не трогая исходный манифест. Для узлов есть kubectl debug node/<node>: он поднимает под с hostPID, hostNetwork и корнем узла в /host — оттуда видны логи kubelet и containerd.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Три сценария отладки',
+                  lang: 'bash',
+                  code: '# 1. Дистрибутив без shell: инструменты в отдельном контейнере\nkubectl debug -it web-7d9f8c-x7k2p \\\n  --image=nicolaka/netshoot --target=web -- bash\n\n# внутри: curl, dig, ss, tcpdump, nslookup по сети основного контейнера\ncurl -sv http://postgres.default.svc.cluster.local:5432\ndig +short backend.default.svc.cluster.local\n\n# 2. Копия пода с другим образом (исходный не трогаем)\nkubectl debug web-7d9f8c-x7k2p --copy-to=web-debug \\\n  --image=busybox:1.36 --share-processes -- sleep 3600\n\n# 3. Отладка узла: корень смонтирован в /host\nkubectl debug node/worker-1 -it --image=busybox:1.36\n# chroot /host  -> journalctl -u kubelet, crictl ps',
+                },
+                {
+                  type: 'note',
+                  text: 'Копия пода наследует его метки, поэтому может попасть под selector Service и начать получать боевой трафик — на время отладки снимите метки или отлаживайте в отдельном namespace. И не оставляйте ephemeral-контейнеры в проде: они уходят только вместе с подом, а профиль sysadmin фактически даёт root на узле.',
+                },
               ],
             },
             {
@@ -1006,6 +1420,30 @@ kubectl top pod myapp-pod
                   ],
                 },
                 { type: 'note', text: 'OOMKilled ≠ «плохой K8s». Это K8s защищает узел: без лимита один под съел бы всю память — упали бы все. Правильный ответ: «найти причину утечки, а не просто поднять лимит». На собеседовании middle DevOps проверяют именно это.' },
+                {
+                  type: 'h3',
+                  text: 'Что именно считает memory limit',
+                },
+                {
+                  type: 'p',
+                  text: 'memory limit превращается в memory.max cgroup контейнера, и в эту величину входит не только RSS: ядро учитывает анонимную память, стеки, slab и page cache. Page cache под давлением освобождается, поэтому OOM наступает не от кэша, а от несбрасываемой анонимной памяти; но при жёстком лимите ядро может предпочесть убить процесс, а не ждать, пока оно само освободит страницы. Kubelet для эвикции и метрик использует working set = usage минус неактивный file cache, и именно эту величину показывают kubectl top pod и container_memory_working_set_bytes. Отсюда парадокс, ломающий ожидания: контейнер с лимитом 512Mi умирает при RSS 300Mi, если внутри интенсивно читается файловая система. Код 137 означает SIGKILL, но он же появляется при исчерпании terminationGracePeriodSeconds, когда контейнер не успел завершиться по SIGTERM. Поэтому смотреть надо Last State.Reason: OOMKilled или Error — лечение разное.',
+                },
+                {
+                  type: 'table',
+                  caption: 'Симптом → причина → действие',
+                  head: ['Симптом', 'Вероятная причина', 'Что делать'],
+                  rows: [
+                    ['OOMKilled сразу после старта', 'лимит меньше реального потребления при инициализации (JVM heap + metaspace)', 'поднять лимит, задать MaxRAMPercentage'],
+                    ['OOMKilled через часы или дни', 'утечка либо неограниченный кэш', 'профилировщик, heap dump, LRU-ограничение'],
+                    ['Код 137 без OOMKilled', 'не уложились в grace period', 'preStop короче grace, корректный SIGTERM-хендлер'],
+                    ['OOMKilled только на пиках', 'единичный тяжёлый запрос (сортировка, отчёт)', 'request ≈ limit, тяжёлое вынести в Job'],
+                    ['Массовые Evicted на узле', 'сумма limits больше памяти узла', 'контроль overcommit, requests по факту'],
+                  ],
+                },
+                {
+                  type: 'note',
+                  text: 'Различайте два разных OOM. Cgroup-OOM убивает процесс при превышении memory.max контейнера — это видно как OOMKilled. Node-OOM наступает, когда кончилась память узла: ядро выбирает жертву по oom_score_adj, а в dmesg появляется Out of memory: Killed process. Второе опаснее, потому что может убить и Guaranteed-под, и сам kubelet, поэтому sum(limits) по узлу должна осознанно превышать его память лишь на контролируемую величину.',
+                },
               ],
             },
             {
@@ -1101,6 +1539,24 @@ spec:
             storage: 10Gi`,
                 },
                 { type: 'note', text: 'serviceName: postgres-headless — обязателен. Без него поды не получат DNS-имена. Headless Service (clusterIP: None) создаёт DNS-записи postgres-0.postgres-headless, postgres-1.postgres-headless — по одной на каждый под. Это позволяет приложению обращаться к конкретному поду (например, master-ноде Postgres).' },
+                {
+                  type: 'h3',
+                  text: 'Обновления, масштабирование и судьба PVC',
+                },
+                {
+                  type: 'p',
+                  text: 'По умолчанию podManagementPolicy: OrderedReady — под i+1 создаётся только после того, как под i стал Ready, а при масштабировании вниз поды удаляются в обратном порядке, начиная с наибольшего номера. Это требование кворумных систем: второй узел не должен стартовать раньше первого. Parallel снимает ожидание и годится для систем без требований к порядку. Обновление тоже порядковое: контроллер идёт от наибольшего номера к наименьшему и останавливается, если очередной под не стал Ready. Параметр partition — штатный механизм канареечного обновления: обновляются только поды с ordinal >= partition, поэтому partition: 2 при трёх репликах оставляет два старых пода и один новый; снижая partition до нуля, вы докатываете остальные. С версии 1.27 доступна persistentVolumeClaimRetentionPolicy: она решает, удалять ли PVC при удалении StatefulSet (whenDeleted) и при масштабировании вниз (whenScaled); по умолчанию PVC не удаляются никогда, и именно это защищает данные.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Канареечное обновление через partition и политика хранения PVC',
+                  lang: 'yaml',
+                  code: 'spec:\n  serviceName: postgres-headless\n  replicas: 3\n  podManagementPolicy: OrderedReady\n  updateStrategy:\n    type: RollingUpdate\n    rollingUpdate:\n      partition: 2              # обновляются только pod-2, затем снижаем partition\n  persistentVolumeClaimRetentionPolicy:\n    whenDeleted: Retain         # StatefulSet удалён — данные остаются\n    whenScaled: Delete          # при scale-down PVC убирается (осознанное решение)\n  template:\n    spec:\n      containers:\n        - name: postgres\n          image: postgres:16\n          volumeMounts:\n            - { name: data, mountPath: /var/lib/postgresql/data }\n  volumeClaimTemplates:\n    - metadata: { name: data }\n      spec:\n        accessModes: ["ReadWriteOnce"]\n        resources: { requests: { storage: 20Gi } }',
+                },
+                {
+                  type: 'note',
+                  text: 'Порядковый номер — это идентичность, а не номер реплики на замену: удалённый pod-1 пересоздаётся с тем же PVC и тем же DNS-именем, поэтому приложение обязано уметь продолжить работу с существующими данными, а не ждать пустого диска. Перед масштабированием вниз с удалением PVC снимите снапшот тома: восстановление из бэкапа БД занимает часы, восстановление тома — минуты.',
+                },
               ],
             },
             {
@@ -1136,6 +1592,24 @@ postgres-headless                 → IP всех подов (SRV-запись)
   psql -h postgres-0.postgres-headless -U admin`,
                 },
                 { type: 'note', text: 'С Headless Service клиент получает IP всех подов (round-robin через DNS). Приложение само решает, к кому идти. Для stateless-сервисов это редко нужно — обычный ClusterIP балансирует трафик. Для StatefulSet — Headless обязателен.' },
+                {
+                  type: 'h3',
+                  text: 'Что реально отдают DNS-записи headless-сервиса',
+                },
+                {
+                  type: 'p',
+                  text: 'У headless-сервиса (clusterIP: None) нет виртуального IP, поэтому kube-proxy не создаёт для него правил вовсе, а DNS отдаёт набор A-записей — по одной на каждый готовый под. Именно это делает headless обязательным для StatefulSet: приложению нужны не «какие-то поды», а конкретные postgres-0, postgres-1, postgres-2, у каждого своя роль и свои данные. Резолвинг postgres-headless возвращает все адреса, и клиент выбирает сам; резолвинг postgres-0.postgres-headless возвращает ровно один адрес, и имя не меняется при пересоздании пода, хотя IP внутри может измениться. Для именованных портов CoreDNS публикует SRV-записи вида _http._tcp.postgres-headless.default.svc.cluster.local — ими пользуются драйверы MongoDB и клиенты Kafka. Флаг publishNotReadyAddresses: true включает в DNS и неготовые поды: это нужно на этапе бутстрапа, когда узлы ищут друг друга, но опасно для обычных сервисов, потому что трафик пойдёт на непрогретые процессы.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Проверка записей изнутри кластера',
+                  lang: 'bash',
+                  code: '# Все поды сервиса (клиентское балансирование)\nnslookup postgres-headless.default.svc.cluster.local\n# Name: postgres-headless.default.svc.cluster.local\n# Address: 10.244.1.7\n# Address: 10.244.2.9\n# Address: 10.244.3.4\n\n# Конкретный под (стабильное имя при меняющемся IP)\ndig +short postgres-1.postgres-headless.default.svc.cluster.local\n# 10.244.2.9\n\n# SRV для именованного порта: приоритет, вес, порт, цель\ndig SRV _http._tcp.postgres-headless.default.svc.cluster.local +short',
+                },
+                {
+                  type: 'note',
+                  text: 'Headless не балансирует: приложение, открывшее одно соединение по имени сервиса, попадёт на один конкретный под и останется на нём. Если нужна равномерность, держите поверх тех же подов второй, обычный ClusterIP-сервис (два Service на один набор подов — нормальная практика) либо реализуйте переподключение на клиенте.',
+                },
               ],
             },
             {
@@ -1196,6 +1670,35 @@ kubectl delete pvc data-postgres-0 data-postgres-1 data-postgres-2`,
                   ],
                 },
                 { type: 'note', text: 'Классический инцидент: «удалили StatefulSet с БД — данные пропали?» — «нет, PVC остались, но если удалите PVC — данные уйдут». На собеседовании middle DevOps: «как удалить StatefulSet с БД, не потеряв данные?» — «сначала бэкап, потом удалить StatefulSet (PVC остаются), проверить, что данные на месте, только потом — PVC».' },
+                {
+                  type: 'h3',
+                  text: 'PV, StorageClass и CSI: путь от заявки до диска',
+                },
+                {
+                  type: 'p',
+                  text: 'PVC — заявка, PV — ресурс, StorageClass — способ его создать. При динамическом провижининге StorageClass ссылается на драйвер CSI, и тот создаёт диск в облаке или локальный том. Провижининг бывает двух режимов: Immediate (том создаётся сразу) и WaitForFirstConsumer (только когда появился под) — второй критичен для зональных дисков, иначе том окажется в зоне, где нет узла с этим подом, и под навсегда останется Pending. После использования том попадает под reclaimPolicy: Delete удаляет физический диск вместе с PVC, Retain оставляет том в состоянии Released — данные целы, но новый PVC к нему автоматически не привяжется, нужна ручная перепривязка или новый PV с тем же handle. Расширение возможно только при allowVolumeExpansion, а файловая система дорастает при следующем старте пода. CSI-драйвер в кластере — это node-плагин (DaemonSet, монтирует том на узле) плюс контроллерные sidecar-контейнеры: provisioner, attacher, resizer, snapshotter, которые общаются с API и с облаком.',
+                },
+                {
+                  type: 'table',
+                  caption: 'Режимы доступа и их типичные заблуждения',
+                  head: ['Режим', 'Что разрешает', 'Нюанс'],
+                  rows: [
+                    ['ReadWriteOnce (RWO)', 'чтение-запись с одного узла', 'не «одним подом»: несколько подов на том же узле могут писать'],
+                    ['ReadOnlyMany (ROX)', 'чтение со многих узлов', 'требует поддержки драйвера, редко в облаках'],
+                    ['ReadWriteMany (RWX)', 'запись со многих узлов', 'только сетевые ФС (NFS, CephFS), не блочные диски'],
+                    ['ReadWriteOncePod (RWOP)', 'запись ровно одним подом', 'появился в 1.27 как beta, гарантия на уровне пода'],
+                  ],
+                },
+                {
+                  type: 'code',
+                  caption: 'StorageClass с отложенным провижинингом и PVC',
+                  lang: 'yaml',
+                  code: 'apiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  name: fast-ssd\nprovisioner: ebs.csi.aws.com\nparameters:\n  type: gp3\n  encrypted: "true"\nreclaimPolicy: Retain            # диск переживёт удаление PVC\nallowVolumeExpansion: true\nvolumeBindingMode: WaitForFirstConsumer\n---\napiVersion: v1\nkind: PVC\nmetadata:\n  name: data-postgres-0\nspec:\n  storageClassName: fast-ssd\n  accessModes: ["ReadWriteOnce"]\n  resources:\n    requests:\n      storage: 20Gi',
+                },
+                {
+                  type: 'note',
+                  text: 'Проверяйте не статус PVC, а события: Pending с событием provisioning failed означает проблему прав CSI-драйвера или отсутствие квоты в облаке, а Pending без событий — что PVC ждёт под (WaitForFirstConsumer). И помните, что StatefulSet при scale-down оставляет PVC: со временем они копят место и деньги, поэтому удаление осиротевших томов должно быть регламентной процедурой, а не ручной уборкой «когда заметим».',
+                },
               ],
             },
             {
@@ -1277,6 +1780,24 @@ spec:
             path: /proc`,
                 },
                 { type: 'note', text: 'tolerations с operator: Exists обязательны, если хотите, чтобы DaemonSet запускался и на master-нодах. По умолчанию master имеют taint node-role.kubernetes.io/control-plane:NoSchedule — обычные поды туда не попадают.' },
+                {
+                  type: 'h3',
+                  text: 'Как DaemonSet попадает на каждый узел',
+                },
+                {
+                  type: 'p',
+                  text: 'DaemonSet не расставляет поды «вручную»: контроллер создаёт под для каждого подходящего узла, а привязку выполняет обычный kube-scheduler, используя сгенерированную nodeAffinity на metadata.name этого узла. Поэтому на DaemonSet действуют taints, и для стандартных проблем узла (not-ready, unreachable, disk-pressure, memory-pressure, pid-pressure, unschedulable, network-unavailable) контроллер добавляет tolerations сам, а вот node-role.kubernetes.io/control-plane требует явной toleration. Отсюда вывод: «DaemonSet не запустился на одном узле» почти всегда означает либо taint без toleration, либо nodeSelector или affinity, отсекающие узел, — и в kubectl describe pod это видно как FailedScheduling с точной причиной. Системные DaemonSet обычно работают с hostNetwork: true и hostPath, потому что им нужны сеть узла и его файловые системы (/var/log, /proc, /sys), а priorityClassName: system-node-critical защищает их от вытеснения при нехватке ресурсов.',
+                },
+                {
+                  type: 'code',
+                  caption: 'DaemonSet, который встаёт и на control-plane узлы',
+                  lang: 'yaml',
+                  code: 'apiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  name: node-exporter\n  namespace: monitoring\nspec:\n  selector:\n    matchLabels: { app: node-exporter }\n  updateStrategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxUnavailable: 10%       # не 1, если узлов много\n  template:\n    metadata:\n      labels: { app: node-exporter }\n    spec:\n      hostNetwork: true\n      priorityClassName: system-node-critical\n      tolerations:\n        - operator: Exists      # терпеть все taints, включая control-plane\n      containers:\n        - name: node-exporter\n          image: prom/node-exporter:v1.8.0\n          args: ["--path.procfs=/host/proc", "--path.sysfs=/host/sys"]\n          resources:\n            requests: { cpu: 50m, memory: 64Mi }\n            limits:   { memory: 128Mi }\n          volumeMounts:\n            - { name: proc, mountPath: /host/proc, readOnly: true }\n            - { name: sys,  mountPath: /host/sys,  readOnly: true }\n      volumes:\n        - { name: proc, hostPath: { path: /proc } }\n        - { name: sys,  hostPath: { path: /sys } }',
+                },
+                {
+                  type: 'note',
+                  text: 'Количество подов DaemonSet равно числу подходящих узлов, и поле replicas здесь отсутствует: при добавлении узла под появится сам, при удалении — исчезнет. Отдельная ловушка — CNI как DaemonSet: чтобы под сетевого плагина запустился, ему нужна сеть, которой ещё нет, поэтому такие поды ставят с hostNetwork: true и широкими tolerations, иначе получается курица и яйцо и узел навсегда остаётся NotReady.',
+                },
               ],
             },
             {
@@ -1319,6 +1840,36 @@ kubectl rollout undo daemonset/node-exporter
 # (полезно, если не хотите дёргать сетевые плагины автоматически)`,
                 },
                 { type: 'note', text: 'DaemonSet не использует replicas — количество подов равно количеству подходящих узлов. Если у вас 10 узлов — будет 10 подов. Нет смысла указывать replicas: 5.' },
+                {
+                  type: 'h3',
+                  text: 'Пять механизмов размещения и когда какой нужен',
+                },
+                {
+                  type: 'table',
+                  caption: 'Кто чем управляет при размещении пода',
+                  head: ['Механизм', 'Кто настраивает', 'Что делает', 'Типичный случай'],
+                  rows: [
+                    ['nodeSelector', 'автор пода', 'точное совпадение метки узла', 'accelerator: nvidia-gpu'],
+                    ['nodeAffinity', 'автор пода', 'required или preferred, операторы In/NotIn/Exists, matchFields', 'зоны, типы железа, конкретный узел'],
+                    ['taints / tolerations', 'администратор узла', 'узел отталкивает поды без toleration', 'выделенные узлы, control-plane'],
+                    ['podAffinity / antiAffinity', 'автор пода', 'размещение относительно других подов', 'разнести реплики по зонам'],
+                    ['topologySpreadConstraints', 'автор пода', 'равномерность по topologyKey с допуском maxSkew', 'HA без жёстких пар'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'nodeSelector — одно условие по метке, и его достаточно в большинстве случаев; affinity добавляет жёсткий и мягкий варианты, причём суффикс IgnoredDuringExecution означает, что правила проверяются только при размещении: если метки узла потом изменятся, под не выселят. Taints работают наоборот — узел говорит «не приходите», а toleration отвечает «мне можно». Эффекты: NoSchedule (не размещать новые поды), PreferNoSchedule (мягкий запрет), NoExecute (выселить уже работающие и не размещать новые); tolerationSeconds задаёт, сколько под может оставаться на узле после появления taint — так работает стандартная toleration на node.kubernetes.io/unreachable с 300 секундами. topologySpreadConstraints задаёт maxSkew при заданном topologyKey: maxSkew: 1 по topology.kubernetes.io/zone с whenUnsatisfiable: DoNotSchedule означает, что разница в числе подов между зонами не превысит одного, а ScheduleAnyway делает это пожеланием. Inter-pod affinity дорог планировщику (в худшем случае квадратичен по числу подов) и на больших кластерах заметно замедляет размещение — предпочитайте topologySpread и antiAffinity по topologyKey. И помните: если задать nodeName напрямую, под обойдёт планировщик — так запускаются статические поды, и проверок на ресурсы, taints и affinity не будет.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Равномерность по зонам плюс разрешение на выделенный узел',
+                  lang: 'yaml',
+                  code: 'spec:\n  topologySpreadConstraints:\n    - maxSkew: 1\n      topologyKey: topology.kubernetes.io/zone\n      whenUnsatisfiable: DoNotSchedule\n      labelSelector:\n        matchLabels: { app: web }\n  affinity:\n    nodeAffinity:\n      requiredDuringSchedulingIgnoredDuringExecution:\n        nodeSelectorTerms:\n          - matchExpressions:\n              - key: node.kubernetes.io/instance-type\n                operator: In\n                values: ["m6i.large", "m6i.xlarge"]\n      preferredDuringSchedulingIgnoredDuringExecution:\n        - weight: 80\n          preference:\n            matchExpressions:\n              - key: workload\n                operator: In\n                values: ["general"]\n  tolerations:\n    - key: dedicated\n      operator: Equal\n      value: web\n      effect: NoSchedule',
+                },
+                {
+                  type: 'note',
+                  text: 'Диагностика размещения всегда начинается с события FailedScheduling: в нём перечислены все узлы и причины отказа по каждому (Insufficient memory, node(s) had untolerated taint, node(s) didn\'t match Pod\'s node affinity). Если под висит в Pending, а события пусты, смотрите на квоту namespace и на то, не ждёт ли под PVC — планировщик в этом случае не может выбрать узел из-за непривязанного тома.',
+                },
               ],
             },
             {
@@ -1371,6 +1922,24 @@ kubectl describe daemonset calico-node -n kube-system`,
                   ],
                 },
                 { type: 'note', text: 'На собеседовании middle DevOps: «какой DaemonSet самый важный в кластере?» — «CNI-плагин (Calico, Cilium), без него нет сети». «Почему под не запускается на master?» — «taint, нужны tolerations». Это два классических вопроса.' },
+                {
+                  type: 'h3',
+                  text: 'Что CNI делает на узле и почему без него нет сети',
+                },
+                {
+                  type: 'p',
+                  text: 'CNI — спецификация, а не продукт: при создании sandbox runtime вызывает бинарник из /opt/cni/bin с конфигурацией из /etc/cni/net.d и командами ADD или DEL, передавая путь к network namespace, идентификатор контейнера и сокет. Плагин выдаёт IP из пула узла (podCIDR, обычно /24 на узел из общего --cluster-cidr), создаёт veth-пару и маршруты. Дальше пакеты должны ходить между узлами, и здесь три принципиально разных подхода: оверлей (Flannel VXLAN, Calico IP-in-IP) инкапсулирует трафик и работает поверх любой сети, но съедает MTU и добавляет задержку; маршрутизация (Calico BGP) анонсирует podCIDR в сеть и обходится без инкапсуляции; eBPF (Cilium) обрабатывает трафик в ядре по картам и может заменить kube-proxy целиком. MTU здесь не деталь: при оверлее с MTU 1500 у пода реальный MTU 1450, и если этого не учесть, крупные ответы зависают при работающем ping — типичный симптом «curl висит на больших страницах, а мелкие запросы проходят».',
+                },
+                {
+                  type: 'code',
+                  caption: 'NetworkPolicy: default-deny плюс явные разрешения',
+                  lang: 'yaml',
+                  code: '# 1. Запретить весь входящий и исходящий трафик в namespace\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: default-deny, namespace: prod }\nspec:\n  podSelector: {}\n  policyTypes: [Ingress, Egress]\n---\n# 2. Разрешить DNS (без этого «виснет» всё, включая резолвинг)\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: allow-dns, namespace: prod }\nspec:\n  podSelector: {}\n  policyTypes: [Egress]\n  egress:\n    - to:\n        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }\n      ports:\n        - { protocol: UDP, port: 53 }\n        - { protocol: TCP, port: 53 }\n---\n# 3. Разрешить frontend ходить в api на порт 8000\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: api-from-frontend, namespace: prod }\nspec:\n  podSelector: { matchLabels: { app: api } }\n  policyTypes: [Ingress]\n  ingress:\n    - from:\n        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: frontend } }\n          podSelector: { matchLabels: { app: web } }\n      ports:\n        - { protocol: TCP, port: 8000 }',
+                },
+                {
+                  type: 'note',
+                  text: 'NetworkPolicy — это фильтр на стороне CNI, а не файрвол внутри пода. Политики аддитивны: правил запрета не существует, есть только разрешения, и под изолирован по умолчанию, как только хотя бы одна политика выбрала его по podSelector. Если CNI не поддерживает политики (например, чистый Flannel), объект создастся без ошибки, но ничего не изменится — проверять надо трафиком, а не статусом объекта. И default-deny egress без разрешения DNS даёт картину «всё сломалось, но сеть работает»: соединения висят до таймаута на этапе резолвинга.',
+                },
               ],
             },
             {
@@ -1441,6 +2010,24 @@ spec:
                   ],
                 },
                 { type: 'note', text: 'parallelism + completions = «сколько параллельно» × «сколько всего». Например, completions: 100, parallelism: 10 — 100 задач, по 10 одновременно. Классический паттерн для batch-обработки: каждый под берёт задачу из очереди (SQS, Redis).' },
+                {
+                  type: 'h3',
+                  text: 'Кто и когда считает Job завершённым',
+                },
+                {
+                  type: 'p',
+                  text: 'Job завершён, когда число успешных подов достигло completions (если оно задано) либо — при незаданном completions — когда успех любого пода сигнализирует об успехе всей работы, как это определено в API. parallelism ограничивает одновременность, но не общее количество. completionMode: Indexed (1.21+) даёт каждому поду индекс от 0 до completions−1 в переменной JOB_COMPLETION_INDEX: это штатный способ шардировать работу без внешней очереди — под с индексом 3 обрабатывает свой диапазон и завершается. Ошибки считаются по backoffLimit (по умолчанию 6), после чего Job помечается Failed, но уже созданные поды автоматически не удаляются. podFailurePolicy (1.25+) избавляет от бессмысленных повторов: например, FailJob при коде 42 и Ignore при коде 1, чтобы заведомо безнадёжная попытка не съедала лимит. activeDeadlineSeconds ограничивает время всей работы, ttlSecondsAfterFinished удаляет Job вместе с подами через N секунд, suspend: true создаёт Job «на паузе» для запуска позже.',
+                },
+                {
+                  type: 'p',
+                  text: 'restartPolicy в Job допускает только OnFailure или Never, и выбор меняет диагностику. OnFailure перезапускает контейнер внутри того же пода: имя и IP сохраняются, логи предыдущих попыток остаются в том же поде, но растёт счётчик RESTARTS. Never создаёт новый под на каждую попытку: удобнее для аудита (каждый запуск — отдельный под и отдельные логи), но namespace засоряется, и без ttlSecondsAfterFinished поды копятся. Always для Job запрещён на уровне валидации, потому что с ним под никогда не завершится. Sidecar в Job — отдельная ловушка: обычный контейнер, работающий вечно, не даст поду завершиться, и Job будет висеть до activeDeadlineSeconds; с версии 1.29 эту задачу решают нативные sidecar (init-контейнер с restartPolicy: Always), которые завершаются вместе с основным контейнером.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Индексированный Job с политикой ошибок и автозачисткой',
+                  lang: 'yaml',
+                  code: 'apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: reshard\nspec:\n  completions: 20\n  parallelism: 5\n  completionMode: Indexed        # каждому поду свой JOB_COMPLETION_INDEX\n  backoffLimit: 4\n  activeDeadlineSeconds: 3600    # вся работа не дольше часа\n  ttlSecondsAfterFinished: 600   # удалить через 10 минут после завершения\n  podFailurePolicy:\n    rules:\n      - action: FailJob\n        onExitCodes: { containerName: worker, operator: In, values: [42] }\n      - action: Ignore\n        onExitCodes: { containerName: worker, operator: In, values: [1] }\n  template:\n    spec:\n      restartPolicy: Never\n      containers:\n        - name: worker\n          image: registry.example.com/worker:2.1.0\n          command: ["sh", "-c", "exec /app/reshard --shard=$JOB_COMPLETION_INDEX"]',
+                },
               ],
             },
             {
@@ -1496,6 +2083,38 @@ spec:
                   ],
                 },
                 { type: 'note', text: 'CronJob schedule — в UTC (по умолчанию). Формат: минута час день_месяца месяц день_недели. "0 2 * * *" = 02:00 UTC ежедневно. Для локального времени используйте timeZone: "Europe/Moscow" (K8s 1.27+).' },
+                {
+                  type: 'h3',
+                  text: 'Пропущенные запуски, история и часовые пояса',
+                },
+                {
+                  type: 'p',
+                  text: 'CronJob — тонкая обёртка: контроллер просыпается к ближайшему времени запуска, сверяет расписание и создаёт Job из jobTemplate, а после перезапуска контроллера пересчитывает всё, что было пропущено. Если control plane был недоступен, накопленные запуски подсчитываются, и при более чем 100 пропущенных CronJob не станет догонять расписание, а запишет ошибку Too many missed start times — поэтому в проде смотрят на события, а не только на статус. startingDeadlineSeconds задаёт окно, в котором опоздавший запуск ещё имеет смысл: без него Job создастся и с опозданием на час, что для бэкапа бессмысленно, а для отчёта вредно. successfulJobsHistoryLimit и failedJobsHistoryLimit (по умолчанию 3 и 1) чистят историю: без них namespace зарастает завершёнными подами, которые никто не читает. Расписание по умолчанию считается в UTC, а timeZone (с 1.27) переключает его на IANA-зону — при переходе на летнее время несуществующее локальное время пропускается, а повторяющееся выполняется один раз.',
+                },
+                {
+                  type: 'table',
+                  caption: 'Поля CronJob, которые стоит задать осознанно',
+                  head: ['Поле', 'По умолчанию', 'Зачем менять'],
+                  rows: [
+                    ['schedule', '—', 'пять полей: минута, час, день месяца, месяц, день недели'],
+                    ['timeZone', 'UTC', 'локальное время запуска без пересчёта в голове'],
+                    ['concurrencyPolicy', 'Allow', 'Forbid для бэкапов, Replace для идемпотентных пересчётов'],
+                    ['startingDeadlineSeconds', 'не задано', 'не запускать сильно опоздавшие задания'],
+                    ['successfulJobsHistoryLimit', '3', 'сколько успешных Job хранить'],
+                    ['failedJobsHistoryLimit', '1', 'сколько проваленных Job хранить для разбора'],
+                    ['suspend', 'false', 'поставить расписание на паузу, не удаляя объект'],
+                  ],
+                },
+                {
+                  type: 'code',
+                  caption: 'Бэкап: без наложений, локальное время, без догоняющих запусков',
+                  lang: 'yaml',
+                  code: 'apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: postgres-backup\nspec:\n  schedule: "0 2 * * *"\n  timeZone: "Europe/Moscow"\n  concurrencyPolicy: Forbid\n  startingDeadlineSeconds: 600\n  successfulJobsHistoryLimit: 3\n  failedJobsHistoryLimit: 3\n  suspend: false\n  jobTemplate:\n    spec:\n      backoffLimit: 2\n      activeDeadlineSeconds: 1800\n      template:\n        spec:\n          restartPolicy: OnFailure\n          containers:\n            - name: backup\n              image: registry.example.com/pg-backup:1.3.0\n              envFrom:\n                - secretRef: { name: pg-backup }\n              resources:\n                requests: { cpu: 200m, memory: 256Mi }\n                limits:   { memory: 512Mi }',
+                },
+                {
+                  type: 'note',
+                  text: 'Не создавайте CronJob с schedule, который короче типичного времени выполнения, и не полагайтесь на concurrencyPolicy: Allow для задач, пишущих в одно место. Проверить расписание можно без ожидания: kubectl create job --from=cronjob/postgres-backup manual-1 запускает Job тем же шаблоном, и это же удобно для восстановления после сбоя.',
+                },
               ],
             },
             {
@@ -1539,8 +2158,9 @@ spec:
                   caption: 'Job из очереди',
                   code: `spec:
   parallelism: 5
-  # completions НЕ задан: Job завершится, когда все поды
-  # завершатся с exit 0 (после того как очередь опустеет)
+  # completions НЕ задан: Job считается завершённым, как только
+  # ЛЮБОЙ под завершится с exit 0 — остальные будут остановлены.
+  # Поэтому воркер должен выходить с ненулевым кодом, пока очередь не пуста.
   template:
     spec:
       containers:
@@ -1548,9 +2168,33 @@ spec:
           image: myworker:1.0
           command: ["python", "worker.py"]
           # worker.py берёт задачу из SQS/Redis
-          # и завершается (exit 0), когда очередь пуста`,
+          # и завершается (exit 0), только когда очередь пуста`,
                 },
-                { type: 'note', text: 'Паттерн «очередь» — стандарт для batch-обработки: 5 воркеров параллельно берут задачи из SQS/Redis. Когда очередь пуста — все завершаются, Job done. Без completions Job ждёт, пока все поды успешно завершатся. На собеседовании middle DevOps это спрашивают.' },
+                { type: 'note', text: 'Паттерн «очередь» — стандарт для batch-обработки: 5 воркеров параллельно берут задачи из SQS/Redis. Если `completions` не задан, Job завершается при первом успешном поде, а остальные останавливаются — поэтому воркеры обязаны выходить с ошибкой, пока очередь не опустеет, иначе Job закроется раньше времени. Если нужно дождаться обработки всей очереди — используйте внешнюю координацию или индексный режим (completions + Indexed). На собеседовании middle DevOps это спрашивают.' },
+                {
+                  type: 'h3',
+                  text: 'Очередь, индексы и идемпотентность',
+                },
+                {
+                  type: 'p',
+                  text: 'В паттерне очереди каждый под в цикле берёт задачу из внешней очереди (SQS, Redis, Kafka), обрабатывает её и подтверждает; когда очередь пуста, под завершается с кодом 0. Ключевая тонкость: при незаданном completions API определяет, что успех любого пода сигнализирует об успехе всего Job, поэтому корректность держится на том, что воркеры не выходят с нулём, пока не увидят пустую очередь, а падение с ненулевым кодом уходит в backoffLimit. Индексированный режим решает ту же задачу без внешней очереди: completions: N и completionMode: Indexed дают каждому поду свой JOB_COMPLETION_INDEX, и Job завершён, когда успешны все индексы — это устойчивее, потому что прогресс виден по числу успешных подов, и повтор подхватывает ровно свой диапазон.',
+                },
+                {
+                  type: 'table',
+                  caption: 'Паттерны и их гарантии',
+                  head: ['Паттерн', 'Поля', 'Гарантия', 'Риск'],
+                  rows: [
+                    ['Один под', 'completions: 1, parallelism: 1', 'ровно один успешный запуск', 'нет повторов при падении узла'],
+                    ['Фиксированное N', 'completions: N, parallelism: M', 'N успехов', 'часть работы может выполниться дважды'],
+                    ['Индексы', 'completionMode: Indexed, completions: N', 'каждый индекс успешен хотя бы раз', 'нужен честный диапазон на индекс'],
+                    ['Очередь', 'parallelism: M, completions не задан', 'работа до пустой очереди', 'ранний успех, если воркер вышел с нулём'],
+                    ['CronJob', 'schedule + jobTemplate', 'периодичность', 'наложение запусков без concurrencyPolicy'],
+                  ],
+                },
+                {
+                  type: 'note',
+                  text: 'Любой Job может выполнить единицу работы дважды: под упал после записи, но до подтверждения, и retry повторил её. Поэтому задача обязана быть идемпотентной (UPSERT вместо INSERT, идемпотентный ключ, проверка «уже сделано»), а прогресс — фиксироваться во внешнем хранилище, иначе после падения Job на 90% работа начнётся с нуля. И не забывайте про лимиты: parallelism: 50 без requests и лимитов на внешний API — это не ускорение, а распределённый отказ по rate limit.',
+                },
               ],
             },
             {
@@ -1610,6 +2254,31 @@ spec:
                     ['CronJob', '—', '—', '—', 'Бэкапы, отчёты, очистка'],
                   ],
                 },
+                {
+                  type: 'h3',
+                  text: 'Оси, которых нет в дереве решений',
+                },
+                {
+                  type: 'table',
+                  caption: 'Требование → контроллер → причина',
+                  head: ['Требование', 'Контроллер', 'Почему именно он'],
+                  rows: [
+                    ['стабильные имена и свой диск у каждого экземпляра', 'StatefulSet', 'идентичность и порядок вместо взаимозаменяемости'],
+                    ['ровно один экземпляр на каждом узле', 'DaemonSet', 'нет replicas, есть привязка к узлу'],
+                    ['одна успешная попытка и завершение', 'Job', 'цель — Completed, а не Running'],
+                    ['периодический запуск', 'CronJob', 'генерирует Job по расписанию'],
+                    ['stateless и горизонтальное масштабирование', 'Deployment', 'совместим с HPA и PDB'],
+                    ['сложный жизненный цикл БД', 'Operator', 'доменная логика: failover, бэкапы, апгрейды'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Помимо «есть ли состояние» есть три оси. Первая — различимы ли экземпляры: Deployment исходит из полной взаимозаменяемости (любой под можно убить в любой момент), StatefulSet — из идентичности (у pod-1 своя роль и свой диск). Вторая — привязан ли экземпляр к машине: DaemonSet описывает «агент на каждом узле», остальные контроллеры описывают количество. Третья — жизненный цикл: Job и CronJob завершаются, остальные работают постоянно. Практические ограничения тоже важны при выборе: HPA работает через scale subresource у Deployment и StatefulSet, но не у DaemonSet; PodDisruptionBudget имеет смысл для Deployment и особенно для StatefulSet с кворумом, чтобы drain узла не убил большинство сразу; kubectl rollout поддерживает Deployment, StatefulSet и DaemonSet, но не Job, у которого своя логика повторов.',
+                },
+                {
+                  type: 'note',
+                  text: 'Если сомневаетесь между Deployment и StatefulSet, задайте вопрос иначе: можно ли этот под уничтожить и пересоздать на другом узле, не потеряв данные и не согласовав это с другими экземплярами? Если да — Deployment. Если нет — StatefulSet, и почти наверняка сверху нужен оператор, потому что сама по себе идентичность ещё не даёт работы с данными.',
+                },
               ],
             },
             {
@@ -1631,6 +2300,33 @@ spec:
                   ],
                 },
                 { type: 'note', text: 'Типичная ошибка новичков: «база данных в Kubernetes — это же Deployment!». Нет, БД в K8s — всегда StatefulSet. Она требует стабильного имени, стабильного диска и порядка запуска. Deployment не даёт ни того, ни другого, ни третьего.' },
+                {
+                  type: 'h3',
+                  text: 'Пограничные случаи: почему ответ не очевиден',
+                },
+                {
+                  type: 'table',
+                  caption: 'Кейсы, где «по названию» выбирают неверно',
+                  head: ['Задача', 'Контроллер', 'Обоснование'],
+                  rows: [
+                    ['Ingress-контроллер (nginx)', 'Deployment + Service', 'stateless прокси, масштабируется репликами, состояние в Ingress-объектах'],
+                    ['cert-manager', 'Deployment', 'выпускает сертификаты в Secret, сам состояния не хранит'],
+                    ['Сбор логов со всех узлов', 'DaemonSet', 'нужен доступ к файлам и сети конкретного узла'],
+                    ['Обучение ML-модели', 'Job', 'работа конечна, важна успешность, а не доступность'],
+                    ['Сервинг ML-модели', 'Deployment', 'постоянная работа, масштабирование по latency'],
+                    ['Kafka из 3 брокеров', 'StatefulSet (+ оператор)', 'у каждого брокера свои логи и идентичность'],
+                    ['Миграция схемы БД', 'Job (не initContainer)', 'должна выполниться один раз, а не в каждом поде'],
+                    ['Очистка старых файлов', 'CronJob', 'периодичность и завершаемость'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Отдельно про миграции: initContainer кажется удобным («схема будет готова до старта приложения»), но при десяти репликах миграция запустится десять раз параллельно, а при неудаче заблокирует старт всех подов. Правильно — отдельный Job в пайплайне перед выкаткой: он завершается один раз, его результат видно, а при ошибке старый Deployment продолжает работать. Второй частый случай — «сервер, значит StatefulSet»: nginx, HAProxy, Envoy, любой прокси без собственных данных — это Deployment, потому что состояние у них в конфигурации и в объектах API, а не на диске. Третий — Redis: одиночный кеш это Deployment, Sentinel или Cluster с шардированием — StatefulSet и оператор, потому что там есть роли и адресация.',
+                },
+                {
+                  type: 'note',
+                  text: 'Финальная проверка любого выбора — мысленный эксперимент: удалите один под. Для Deployment это должно быть незаметно, для StatefulSet под вернётся с тем же именем и диском, для DaemonSet — на тот же узел, для Job под перезапустится и продолжит с последнего чекпоинта (если приложение его умеет), для CronJob следующий запуск придёт по расписанию. Если ожидаемое поведение не совпадает ни с одним описанием, вы выбрали не тот контроллер.',
+                },
               ],
             },
             {
@@ -1687,6 +2383,28 @@ spec:
           key: ACCESS_KEY_ID`,
                 },
                 { type: 'note', text: 'На собеседовании senior DevOps: «как развернуть Postgres в K8s?» — плохой ответ «StatefulSet». Хороший: «оператор CloudNativePG или Zalando postgres-operator: он умеет репликацию, failover, бэкапы, обновления». StatefulSet — «кирпичики», оператор — «дом». В 2025 стандарт для БД в K8s — оператор.' },
+                {
+                  type: 'h3',
+                  text: 'Что оператор делает, чего не умеет StatefulSet',
+                },
+                {
+                  type: 'p',
+                  text: 'StatefulSet даёт кирпичи: стабильные имена, отдельные диски, порядок запуска. Он не знает, что делать при расхождении данных между репликами, как выбрать мастер, как сделать point-in-time recovery, как обновить мажорную версию без ломающей совместимости схемы. Оператор добавляет именно это: CRD описывает желаемое состояние домена (instances: 3, storage: 20Gi, расписание бэкапов), а контроллер переводит его в Pods, PVC, Services и вызовы API базы, периодически проверяет здоровье кластера и лечит расхождения: promote или rejoin реплики, восстановление из бэкапа по требованию, поочерёдный апгрейд с проверкой каталога версий. Технически это обычный контроллер внутри кластера: informer на свой CRD, workqueue, reconciler, leader election для отказоустойчивости — то же, что делает kube-controller-manager, но для домена, которого нет в ядре Kubernetes.',
+                },
+                {
+                  type: 'p',
+                  text: 'Цена оператора — новая поверхность отказа и новые обязанности. CRD версионируются, и переход между версиями (conversion webhook) — отдельная работа при апгрейде. Оператор владеет созданными объектами, поэтому ручные правки его подов будут перезаписаны на следующем reconcile. У него широкие RBAC-права, нередко близкие к cluster-admin, и компрометация его пода означает компрометацию кластера. Наконец, оператор — это код, который нужно обновлять вместе с версией базы, а не «поставил и забыл». Поэтому в проде смотрят на зрелость: поддерживаемая матрица версий базы и Kubernetes, наличие проверенного upgrade path, тесты восстановления из бэкапа, а не только на количество звёзд на GitHub.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Как убедиться, что оператор действительно работает',
+                  lang: 'bash',
+                  code: '# Какие CRD установлены и в каких версиях\nkubectl get crd | grep -i postgres\nkubectl explain cluster.spec.instances\n\n# Что оператор создал из вашего CR\nkubectl get clusters.postgresql.cnpg.io -n db\nkubectl get pods,pvc -n db -l cnpg.io/cluster=postgres\n\n# Кто лидер у оператора (если реплик больше одной)\nkubectl get lease -n cnpg-system\n\n# События оператора: апгрейды, failover, бэкапы\nkubectl logs -n cnpg-system deploy/cnpg-operator --tail=100\nkubectl get events -n db --sort-by=.lastTimestamp',
+                },
+                {
+                  type: 'note',
+                  text: 'Оператор не заменяет Helm-чарт: чарт устанавливает, оператор эксплуатирует. И оператор не отменяет бэкапы: контроллер умеет их запускать, но проверять восстановление на отдельном кластере всё равно людям, иначе «у нас есть бэкапы» остаётся утверждением без доказательства.',
+                },
               ],
             },
             {
@@ -1909,6 +2627,28 @@ spec:
                     solution: 'kubectl get pods\nkubectl describe pod api-7d9f8c\nkubectl logs api-7d9f8c --previous',
                     hint: 'Используйте kubectl get pods, затем kubectl describe pod api-7d9f8c и kubectl logs api-7d9f8c --previous.',
                   },
+                },
+                {
+                  type: 'h3',
+                  text: 'Как выглядит реальное расследование, а не перебор команд',
+                },
+                {
+                  type: 'p',
+                  text: 'CrashLoopBackOff — не диагноз, а ритм: контейнер стартует, падает, kubelet ждёт (10, 20, 40 секунд и далее до 5 минут) и повторяет. Первое, что нужно, — код выхода из Last State. 1 или 2: приложение само решило умереть — нет конфигурации, не поднялась зависимость, ошибка миграции. 137: SIGKILL, то есть либо OOMKilled, либо не уложились в terminationGracePeriodSeconds. 143: контейнер получил SIGTERM, значит под удаляют, сработал preStop или его убила liveness-проба — это штатное завершение, а не авария. 127: не найден бинарник, 126: нет права на исполнение — типичная история с томом, смонтированным с noexec или с чужим владельцем. Второй шаг — логи предыдущего запуска, причём не последние строки, а первые: приложение обычно пишет причину смерти в начале. Третий — describe: не падает ли readiness, нет ли FailedMount, не вытеснен ли под по памяти.',
+                },
+                {
+                  type: 'p',
+                  text: 'Частые причины по убыванию частоты: переопределены command или args и запускается не тот бинарник; отсутствует ConfigMap или Secret, на который ссылается под; контейнер работает от non-root, а том принадлежит root, и приложение не может писать в каталог; приложение слушает 127.0.0.1 вместо 0.0.0.0, проба не проходит, и liveness убивает здоровый процесс; реальная ошибка конфигурации (неверный DSN, неприменённая миграция). Самая быстрая проверка гипотезы о пробе — временно отключить liveness или поднять failureThreshold и посмотреть, живёт ли под дольше: если да, проблема не в приложении, а в проверке.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Последовательность, которая даёт ответ',
+                  lang: 'bash',
+                  code: '# 1. Код выхода и причина последнего завершения\nkubectl get pod myapp-6d9f-2xk \\\n  -o jsonpath=\'{.status.containerStatuses[0].lastState.terminated.reason}{" "}{.status.containerStatuses[0].lastState.terminated.exitCode}{"\\n"}\'\n# OOMKilled 137   |   Error 1   |   Completed 0\n\n# 2. Логи предыдущего запуска, начало файла, а не хвост\nkubectl logs myapp-6d9f-2xk --previous | head -40\n\n# 3. События: FailedMount, probe failed, BackOff\nkubectl describe pod myapp-6d9f-2xk | sed -n \'/Events/,$p\'\n\n# 4. Что реально запускается: command, args, env, mounts\nkubectl get pod myapp-6d9f-2xk -o jsonpath=\'{.spec.containers[0].command} {.spec.containers[0].args}{"\\n"}\'\n\n# 5. Если контейнер падает слишком быстро для exec — копия с другим entrypoint\nkubectl debug myapp-6d9f-2xk --copy-to=myapp-shell --container=web \\\n  --image=busybox:1.36 -- sleep 3600',
+                },
+                {
+                  type: 'note',
+                  text: 'Backoff существует не для наказания, а чтобы мгновенно падающий под не занимал узел бесконечно, поэтому «увеличить backoffLimit» лечением не является. И не поднимайте memory limit вслепую: если код 137 не сопровождается OOMKilled, лимит ни при чём, а вы просто отдадите приложению больше памяти, которую оно не просило.',
                 },
               ],
             },

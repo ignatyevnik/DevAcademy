@@ -38,7 +38,12 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Полный офлайн: кэшируем не только JS/CSS, но и wasm/zip/mjs/json —
+        // это файлы Pyodide (~14 МБ) и sql.js wasm, без которых песочницы
+        // не работают без сети.
+        globPatterns: [
+          '**/*.{js,css,html,ico,png,svg,woff2,wasm,zip,mjs,json}',
+        ],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -77,6 +82,45 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        // Выделяем стабильные чанки: вендоры и контент курсов кэшируются
+        // отдельно от кода приложения, стартовый чанк становится меньше.
+        manualChunks(id: string) {
+          if (id.includes('node_modules')) {
+            if (
+              id.includes('react-router') ||
+              id.includes('/react/') ||
+              id.includes('/react-dom/') ||
+              id.includes('/scheduler/')
+            ) {
+              return 'react-vendor';
+            }
+            if (
+              id.includes('lucide-react') ||
+              id.includes('sonner') ||
+              id.includes('@radix-ui') ||
+              id.includes('class-variance-authority') ||
+              id.includes('clsx') ||
+              id.includes('tailwind-merge') ||
+              id.includes('/zod/')
+            ) {
+              return 'ui-vendor';
+            }
+          }
+          if (
+            id.includes('/src/data/catalog') ||
+            id.includes('/src/data/tracks') ||
+            id.includes('/src/data/categories')
+          ) {
+            return 'catalog-meta';
+          }
+          if (id.includes('/src/data/')) return 'courses-data';
+        },
+      },
     },
   },
 });

@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { safeGetItem, safeSetItem } from './storage';
 
 export type Theme = 'light' | 'dark';
 
@@ -12,17 +13,18 @@ interface ThemeApi {
 const STORAGE_KEY = 'theme';
 const Ctx = createContext<ThemeApi | null>(null);
 
-function getInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'light';
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
-  } catch {
-    // 
-  }
+function getStoredTheme(): Theme | null {
+  const stored = safeGetItem(STORAGE_KEY);
+  return stored === 'light' || stored === 'dark' ? stored : null;
+}
 
-  if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-  return 'light';
+function getSystemTheme(): Theme {
+  if (typeof window === 'undefined') return 'light';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getInitialTheme(): Theme {
+  return getStoredTheme() ?? getSystemTheme();
 }
 
 function applyTheme(theme: Theme): void {
@@ -38,39 +40,37 @@ function applyTheme(theme: Theme): void {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
+  // Явный выбор пользователя: только его сохраняем в localStorage и
+  // приоритезируем над системной темой.
+  const explicitRef = useRef<boolean>(getStoredTheme() !== null);
 
-  // Применяем тему и сохраняем
   useEffect(() => {
     applyTheme(theme);
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // ignore
-    }
+    if (explicitRef.current) safeSetItem(STORAGE_KEY, theme);
   }, [theme]);
 
-  // Слушаем системные изменения, если пользователь не выбрал явно
+  // Слушаем системные изменения, пока пользователь не выбрал тему вручную.
   useEffect(() => {
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = (e: MediaQueryListEvent) => {
-      try {
-        if (localStorage.getItem(STORAGE_KEY)) return; // явный выбор — не трогаем
-      } catch {
-        // ignore
-      }
+      if (explicitRef.current) return;
       setThemeState(e.matches ? 'dark' : 'light');
     };
     mql.addEventListener('change', handler);
     return () => mql.removeEventListener('change', handler);
   }, []);
 
-  const toggle = () => setThemeState((t) => (t === 'dark' ? 'light' : 'dark'));
+  const setTheme = (next: Theme) => {
+    explicitRef.current = true;
+    setThemeState(next);
+  };
 
-  return (
-    <Ctx.Provider value={{ theme, toggle, setTheme: setThemeState }}>
-      {children}
-    </Ctx.Provider>
-  );
+  const toggle = () => {
+    explicitRef.current = true;
+    setThemeState((t) => (t === 'dark' ? 'light' : 'dark'));
+  };
+
+  return <Ctx.Provider value={{ theme, toggle, setTheme }}>{children}</Ctx.Provider>;
 }
 
 export function useTheme(): ThemeApi {

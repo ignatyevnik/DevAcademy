@@ -63,6 +63,23 @@ export const sqlBasicsCourse: Course = {
                   type: 'note',
                   text: 'В индустрии фразу «база данных» часто используют как синоним СУБД («У нас база на PostgreSQL»). Это нормально в разговоре, но на собеседовании лучше разделять: «PostgreSQL — это СУБД, а база данных — это набор таблиц в ней».',
                 },
+                {
+                  type: 'p',
+                  text: '**Что происходит между нажатием «Выполнить» и таблицей результата.** SQL — декларативный язык: вы описываете, **что** нужно получить, а не **как** это найти. За «как» отвечает СУБД, и её работа состоит из четырёх крупных этапов. **Разбор и анализ** — текст запроса превращается в дерево разбора, проверяются имена таблиц и колонок, права доступа. **Планирование** — оптимизатор перебирает варианты доступа к данным (прочитать таблицу целиком или залезть в индекс, в каком порядке соединять таблицы) и выбирает самый дешёвый по своей внутренней модели стоимости. **Исполнение** — выбранный план выполняется узлами: сканирование, соединение, агрегация, сортировка. **Хранение** — данные читаются страницами фиксированного размера (в PostgreSQL — 8 КБ) из кеша в памяти или с диска.',
+                },
+                {
+                  type: 'mermaid',
+                  caption: 'Путь запроса внутри СУБД',
+                  code: 'flowchart LR\n    Q["SQL-запрос"] --> P["Парсер: дерево разбора"]\n    P --> O["Оптимизатор: выбор плана"]\n    S["Статистика и индексы"] -.-> O\n    O --> E["Исполнитель: scan / join / sort"]\n    E --> B["Буферный кеш в RAM"]\n    B --> D["Файлы на диске"]',
+                },
+                {
+                  type: 'p',
+                  text: 'Почему это важно на практике. План зависит от статистики и объёма данных: один и тот же запрос на 100 строках и на 10 млн строк выполняется по-разному. Отсюда два вывода: «медленный SQL» — почти всегда про план, а не про синтаксис, поэтому смотреть надо `EXPLAIN`, а не переписывать запрос наугад; и второе — СУБД может переписать ваш запрос (убрать лишние условия, развернуть подзапрос), но не может угадать смысл, и если условие написано так, что индекс неприменим, никакая оптимизация не поможет. А за надёжность при сбоях отвечает журнал предзаписи (WAL, write-ahead log): изменения сначала попадают в лог на диск и только потом — в страницы таблиц, и после потери питания СУБД докрутит журнал до согласованного состояния. Это буква **D** из ACID; **A** (атомарность) обеспечивается тем же журналом, **C** (согласованность) — ограничениями схемы, **I** (изолированность) — блокировками и многоверсионностью (MVCC).',
+                },
+                {
+                  type: 'note',
+                  text: 'Отсюда практическое правило: `SELECT *` по таблице с 60 колонками и полем `jsonb` — это не «то же самое, но шире». Страницы с диска читаются целиком, но передача по сети и разбор на клиенте растут линейно по числу колонок, а покрывающий индекс (index-only scan) с `*` вообще невозможен.',
+                },
               ],
             },
             {
@@ -87,6 +104,30 @@ export const sqlBasicsCourse: Course = {
                 {
                   type: 'note',
                   text: 'Схема (Schema) — это «чертёж» вашей базы. В реляционных БД схема строгая: если в таблице `users` есть только `id` и `name`, вы не сможете записать туда `age`, не изменив схему через `ALTER TABLE`. В NoSQL схема гибкая: один документ может иметь `age`, а другой — нет.',
+                },
+                {
+                  type: 'p',
+                  text: 'Реляционная модель оперирует **множествами**, а не списками. У строки нет «номера» и «соседа»: без `ORDER BY` порядок не гарантирован, и СУБД вправе вернуть строки в любом порядке, удобном плану. Более того, в таблице формально допустимы полные дубликаты строк (запрещает их только первичный ключ или `UNIQUE`), поэтому `DISTINCT` — не украшение, а часть модели. Из этой же идеи растут `UNION`, `INTERSECT` и `EXCEPT`: это операции над множествами, а не над файлами.',
+                },
+                {
+                  type: 'table',
+                  caption: 'Два мира реляционных баз: OLTP и OLAP',
+                  head: ['Критерий', 'OLTP (транзакции)', 'OLAP (аналитика)'],
+                  rows: [
+                    ['Типичный запрос', 'Много мелких: вставить заказ, обновить статус', 'Мало тяжёлых: агрегаты по миллионам строк'],
+                    ['Что важно', 'Скорость одной операции, целостность', 'Скорость сканирования и сжатие'],
+                    ['Индексы', 'Много точечных B-tree', 'Мало, часто колоночное хранение'],
+                    ['Примеры', 'PostgreSQL, MySQL, SQLite', 'ClickHouse, BigQuery, Redshift'],
+                    ['Плохая идея', 'Гонять тяжёлые отчёты по живой базе', 'Хранить данные, которые правятся поштучно'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Вторая ось классификации — поведение при сбоях и разделении сети. Реляционные СУБД строятся вокруг **ACID**: транзакция либо применяется целиком, либо не применяется вовсе. Многие NoSQL-системы выбирают **BASE** (basically available, soft state, eventual consistency): данные «со временем сойдутся», но в моменте разные узлы могут отвечать по-разному. Это компромисс из теоремы CAP: при сетевом разделении приходится выбирать между согласованностью (C) и доступностью (A). Практический вывод: деньги и заказы — в ACID-базу; счётчики просмотров, кэш и ленту активности можно держать в eventually consistent хранилище.',
+                },
+                {
+                  type: 'note',
+                  text: '«Гибкая схема» в NoSQL — не бесплатная свобода: проверки переезжают из базы в приложение, и каждый новый сервис должен помнить про те же правила. В реляционной базе `CHECK`, `FOREIGN KEY` и `NOT NULL` работают для всех клиентов сразу — включая того, кто подключился psql-ом в три часа ночи.',
                 },
               ],
             },
@@ -120,6 +161,24 @@ export const sqlBasicsCourse: Course = {
                 {
                   type: 'note',
                   text: 'Рекомендация: начните с SQLite или PostgreSQL. Когда освоите этот курс, вы сможете работать с любой реляционной СУБД, так как стандарт SQL у них общий (различия — в синтаксисе мелких деталей).',
+                },
+                {
+                  type: 'p',
+                  text: 'SQLite часто воспринимают как игрушку, а это самая распространённая СУБД в мире: она внутри телефонов, браузеров и самолётных систем. Устроена она иначе — это **библиотека**, которая линкуется в программу, а не сервер, слушающий порт. База — один файл (плюс `-wal` и `-shm` при журнале WAL). Плата за простоту: запись сериализуется, в каждый момент пишет только одно соединение. Для учёбы и мобильных приложений это не проблема; для тысячи одновременных бронирований — проблема.',
+                },
+                {
+                  type: 'p',
+                  text: 'Диалекты SQL совпадают процентов на девяносто, но оставшиеся десять встречаются каждый день. Основные расхождения: `LIMIT/OFFSET` (PostgreSQL, MySQL, SQLite) против `TOP` / `FETCH FIRST` (SQL Server); конкатенация `||` против `CONCAT`; приведение `CAST(x AS int)` против `x::int`; `COALESCE` против `IFNULL`/`NVL`; логический `boolean` против `0/1`; работа с датами `DATE_TRUNC` и `INTERVAL` (PostgreSQL) против `strftime` (SQLite) и `DATE_FORMAT` (MySQL). Песочницы этого курса работают на SQLite: он не требует установки и запускается прямо в браузере. Практическое следствие: часть примеров из уроков (`DATE_TRUNC`, `::numeric`, `jsonb`) в SQLite не работает — там аналоги через `strftime`, `CAST` и функции JSON1. Синтаксис же самих запросов тот же, поэтому переносить навык на PostgreSQL и MySQL вы сможете без переучивания.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Одна задача — три диалекта',
+                  lang: 'sql',
+                  code: '-- PostgreSQL\nSELECT email FROM users\nWHERE created_at >= NOW() - INTERVAL \'7 days\'\nORDER BY created_at DESC\nLIMIT 10;\n\n-- MySQL: тот же смысл, другой синтаксис интервала\nSELECT email FROM users\nWHERE created_at >= NOW() - INTERVAL 7 DAY\nORDER BY created_at DESC\nLIMIT 10;\n\n-- SQL Server: нет LIMIT\nSELECT TOP 10 email FROM users\nWHERE created_at >= DATEADD(day, -7, GETDATE())\nORDER BY created_at DESC;',
+                },
+                {
+                  type: 'note',
+                  text: 'Проверяйте запросы на той СУБД, которая стоит в продакшене. «У меня в SQLite работало» — не аргумент на ревью: различия в приведении типов, сортировке NULL и поведении `LIKE` проявляются именно на граничных данных.',
                 },
               ],
             },
@@ -162,6 +221,24 @@ export const sqlBasicsCourse: Course = {
                 {
                   type: 'note',
                   text: 'В DBeaver, если открыть вкладку «ER Diagram» для базы данных, он сам нарисует такую схему на основе ваших таблиц. Это спасает, когда в базе 50+ таблиц и нужно быстро понять, как они связаны. Также в DBeaver можно выполнять SQL-запросы, смотреть планы выполнения (EXPLAIN) и экспортировать данные.',
+                },
+                {
+                  type: 'p',
+                  text: 'Связи в реляционной модели бывают трёх видов, и все три есть в схеме магазина. **Один-к-одному** (`users` → `user_profiles`) — когда часть полей вынесена в отдельную таблицу, чтобы не раздувать основную. **Один-ко-многим** (`users` → `orders`): у пользователя много заказов, но каждый заказ принадлежит одному. **Многие-ко-многим** (`orders` ↔ `products`) напрямую не выражается: нужна таблица-связка с двумя внешними ключами. В нашей схеме это `order_items` — и в ней же лежат атрибуты самой связи: `quantity` и `price` (цена на момент заказа, а не текущая цена товара).',
+                },
+                {
+                  type: 'p',
+                  text: 'Внешний ключ — это не просто «поле с id», а ограничение целостности: СУБД не даст вставить заказ с `user_id`, которого нет в `users`, и не даст удалить пользователя, на которого ссылаются заказы. Поведение при удалении задаётся явно: `ON DELETE RESTRICT` (запретить, по умолчанию), `CASCADE` (удалить связанные), `SET NULL` (обнулить ссылку). Отдельная деталь, которую знают не все: **индекс на колонку внешнего ключа в PostgreSQL автоматически не создаётся**. Соединения и каскадные удаления по `user_id` без такого индекса превращаются в полный перебор дочерней таблицы.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Внешний ключ с поведением при удалении и индекс под него',
+                  lang: 'sql',
+                  code: 'CREATE TABLE orders (\n    id      INTEGER PRIMARY KEY,\n    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n    total   NUMERIC(12, 2) NOT NULL\n);\n\n-- индекс под JOIN и каскадные проверки\nCREATE INDEX orders_user_id_idx ON orders (user_id);',
+                },
+                {
+                  type: 'note',
+                  text: 'Кардинальность на схеме читается по концам линий: `||--o{` — «одному соответствует ноль или много», `}|--|{` — «много ко многим» (почти всегда повод искать третью таблицу). Если связь «многие-ко-многим» показана без таблицы-связки — схема спроектирована с ошибкой.',
                 },
               ],
             },
@@ -274,6 +351,25 @@ export const sqlBasicsCourse: Course = {
                     }`
                 },
                 { type: 'note', text: 'Синтаксис в курсе — PostgreSQL. В MySQL/MSSQL отличия минимальны: например, IFNULL вместо COALESCE, LIMIT vs TOP. Принципы одинаковые.' },
+                {
+                  type: 'p',
+                  text: 'SQL декларативен: вы описываете результат, а не алгоритм. Но **логический порядок вычисления** в языке жёстко зафиксирован, и именно он объясняет большинство «странностей». `FROM` строит исходное множество: соединяет таблицы, применяет `ON`. `WHERE` оставляет только строки, для которых условие истинно — не «не ложно», а именно `TRUE`, поэтому условия с NULL отсеиваются. `GROUP BY` превращает множество строк в множество групп; с этого момента «строка» — это группа. `HAVING` фильтрует группы, здесь уже доступны агрегаты. `SELECT` вычисляет список выражений — и именно тут появляются алиасы. `DISTINCT`, `ORDER BY` и `LIMIT` работают с уже вычисленным списком.',
+                },
+                {
+                  type: 'mermaid',
+                  caption: 'Логический порядок выполнения запроса',
+                  code: 'flowchart TD\n    A["FROM + JOIN — собрать рабочее множество строк"] --> B["WHERE — отфильтровать строки"]\n    B --> C["GROUP BY — свернуть в группы"]\n    C --> D["HAVING — отфильтровать группы"]\n    D --> E["SELECT — вычислить выражения, появились алиасы"]\n    E --> F["DISTINCT — убрать дубли"]\n    F --> G["ORDER BY — отсортировать"]\n    G --> H["LIMIT / OFFSET — отрезать"]',
+                },
+                {
+                  type: 'p',
+                  text: 'Отсюда главный вопрос: **почему алиас из SELECT не виден в WHERE**. Потому что на момент выполнения `WHERE` список `SELECT` ещё не вычислялся: алиас — имя результата, а не колонка исходной таблицы. Ошибка выглядит так: `SELECT total * 1.2 AS with_vat FROM orders WHERE with_vat > 1000` — СУБД отвечает `column "with_vat" does not exist`. При этом `ORDER BY with_vat` работает: сортировка идёт после `SELECT`. В PostgreSQL имя из `SELECT` можно использовать и в `GROUP BY`, но это расширение, которого нет в стандарте. Практический вывод: порядок «FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT» — не формальность для собеседования, а инструмент отладки; запрос «непонятно почему не работает» почти всегда обращается к данным на этапе, где их ещё нет.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Ошибка алиаса и три способа её обойти',
+                  lang: 'sql',
+                  code: '-- НЕ сработает: WHERE вычисляется до SELECT\nSELECT total * 1.2 AS with_vat FROM orders WHERE with_vat > 1000;\n\n-- 1) повторить выражение\nSELECT total * 1.2 AS with_vat FROM orders WHERE total * 1.2 > 1000;\n\n-- 2) подзапрос: алиас становится колонкой внешнего запроса\nSELECT * FROM (\n    SELECT id, total * 1.2 AS with_vat FROM orders\n) t WHERE t.with_vat > 1000;\n\n-- 3) CTE — то же, но читаемее\nWITH t AS (SELECT id, total * 1.2 AS with_vat FROM orders)\nSELECT * FROM t WHERE with_vat > 1000;',
+                },
               ],
             },
             {
@@ -308,6 +404,24 @@ INSERT INTO users VALUES
                     },
                     hint: 'SELECT * FROM users — звёздочка означает «все колонки». ORDER BY id — порядок вывода.',
                   },
+                },
+                {
+                  type: 'p',
+                  text: '`SELECT *` допустим в песочнице и в консоли, но в коде это антипаттерн по четырём причинам. Первая: лишний ввод-вывод и трафик — вы тянете колонки, которые не нужны. Вторая: код ломается при изменении схемы — `INSERT INTO ... SELECT *` перестанет работать после добавления колонки, а позиционные вставки молча положат данные не туда. Третья: покрывающий индекс (index-only scan) с `*` невозможен — СУБД придётся идти в таблицу. Четвёртая: `*` скрывает от ревьюера, какие данные реально используются.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Явный список колонок — норма',
+                  lang: 'sql',
+                  code: '-- плохо: зависит от структуры таблицы\nSELECT * FROM users;\n\n-- хорошо: только нужное, с понятными именами\nSELECT\n    id,\n    email,\n    UPPER(email) AS email_norm\nFROM users;\n\n-- схему можно посмотреть явно\n-- SQLite:\nPRAGMA table_info(users);\n-- PostgreSQL:\n-- \\d users',
+                },
+                {
+                  type: 'p',
+                  text: '`SELECT` ничего не меняет в данных — это оператор чтения, в отличие от `INSERT`, `UPDATE` и `DELETE`. Но «просто прочитать» бывает дорого: запрос без `WHERE` читает всю таблицу, а в PostgreSQL ещё и удерживает снимок данных на время транзакции, мешая очистке мёртвых версий строк (`VACUUM`). Поэтому «глянуть, что в таблице» на проде лучше через `LIMIT` и по реплике, а не по мастеру в разгар нагрузки.',
+                },
+                {
+                  type: 'note',
+                  text: 'Мелочи, которые выдают опыт. `;` завершает оператор — в psql без него запрос не выполнится. Регистр ключевых слов не важен (`select` = `SELECT`), но идентификаторы без кавычек в PostgreSQL приводятся к нижнему регистру: `users` и `USERS` — одна таблица, а `"Users"` в кавычках — уже другая. Поэтому имена таблиц и колонок пишите в нижнем регистре через подчёркивания.',
                 },
               ],
             },
@@ -392,6 +506,31 @@ INSERT INTO users VALUES
                   ],
                 },
                 { type: 'note', text: `LIKE: % — любая последовательность символов, _ — один символ. 'Ан%' — начинается на «Ан», '%ов' — заканчивается на «ов», '%кот%' — содержит «кот».` },
+                {
+                  type: 'p',
+                  text: '`WHERE` — фильтр строк, но работает он не с булевой логикой, а с **трёхзначной**: `TRUE`, `FALSE` и `UNKNOWN`. Строка попадает в результат только при `TRUE`; и `FALSE`, и `UNKNOWN` её отбрасывают. Именно поэтому `WHERE phone = NULL` возвращает не «строки с NULL», а ноль строк. Отсюда правило: любое условие, которое может стать `UNKNOWN` (а это любое сравнение с NULL-колонкой), ведёт себя как «выключено».',
+                },
+                {
+                  type: 'table',
+                  caption: 'AND и OR с участием NULL',
+                  head: ['A', 'B', 'A AND B', 'A OR B'],
+                  rows: [
+                    ['TRUE', 'NULL', 'NULL', 'TRUE'],
+                    ['FALSE', 'NULL', 'FALSE', 'NULL'],
+                    ['NULL', 'TRUE', 'NULL', 'TRUE'],
+                    ['NULL', 'NULL', 'NULL', 'NULL'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Из таблицы читаются два правила: `FALSE AND NULL` = `FALSE` (результат уже известен — ложь, сколько бы NULL ни было), а `TRUE AND NULL` = `NULL` (исход зависит от неизвестного); `TRUE OR NULL` = `TRUE`, `FALSE OR NULL` = `NULL`, `NOT NULL` = `NULL`. Практическое следствие: `WHERE status = \'paid\' AND discount > 0` отбросит строки, где `discount IS NULL`, даже если они оплачены. Второй источник ошибок — **приоритет операторов**: `NOT` связывает крепче `AND`, `AND` — крепче `OR`, поэтому `WHERE status = \'paid\' OR status = \'shipped\' AND total > 1000` читается как `paid OR (shipped AND total > 1000)`: фильтр по сумме применяется только к отгруженным, а намерение почти всегда другое.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Скобки меняют смысл, а не только читаемость',
+                  lang: 'sql',
+                  code: '-- как написано: сумма проверяется только для shipped\nSELECT id FROM orders\nWHERE status = \'paid\' OR status = \'shipped\' AND total > 1000;\n\n-- как задумано: оба статуса и сумма\nSELECT id FROM orders\nWHERE (status = \'paid\' OR status = \'shipped\') AND total > 1000;\n\n-- то же через IN — короче и без ловушки приоритетов\nSELECT id FROM orders\nWHERE status IN (\'paid\', \'shipped\') AND total > 1000;',
+                },
               ],
             },
             {
@@ -475,6 +614,24 @@ INSERT INTO orders VALUES
                     hint: "WHERE status IN ('paid', 'shipped') AND total > 1000",
                   },
                 },
+                {
+                  type: 'p',
+                  text: '`IN (a, b, c)` — синтаксический сахар над `OR`: `x IN (1, 2, 3)` эквивалентно `x = 1 OR x = 2 OR x = 3`. Отсюда два следствия. Первое: NULL-семантика та же — если `x IS NULL`, всё выражение станет `UNKNOWN`. Второе: `NOT IN` — сахар над цепочкой `AND x <> a`, и именно поэтому он «ломается» на NULL (подробный разбор — в уроке про NULL).',
+                },
+                {
+                  type: 'p',
+                  text: '`BETWEEN a AND b` включителен с обеих сторон: `total BETWEEN 500 AND 1000` означает `total >= 500 AND total <= 1000`. Главная ловушка — даты: `created_at BETWEEN \'2025-01-01\' AND \'2025-01-31\'` не включает 31 января после полуночи, потому что `\'2025-01-31\'` приводится к `2025-01-31 00:00:00`. Для дат надёжнее полуинтервал: `>= \'2025-01-01\' AND < \'2025-02-01\'`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'IN, BETWEEN и их подводные камни',
+                  lang: 'sql',
+                  code: '-- IN: список значений, читается лучше цепочки OR\nSELECT id FROM orders WHERE status IN (\'paid\', \'shipped\');\n\n-- BETWEEN включителен: 500 и 1000 попадут в результат\nSELECT id FROM orders WHERE total BETWEEN 500 AND 1000;\n\n-- даты: BETWEEN теряет последний день\nSELECT id FROM orders\nWHERE created_at BETWEEN \'2025-01-01\' AND \'2025-01-31\';   -- без 31-го\n\n-- надёжно: полуинтервал [начало, следующий период)\nSELECT id FROM orders\nWHERE created_at >= \'2025-01-01\' AND created_at < \'2025-02-01\';',
+                },
+                {
+                  type: 'note',
+                  text: '`IN` со списком из подзапроса планировщик часто превращает в semi-join с хешем — это нормально и быстро. А вот `IN (1, 2, ..., 5000)` руками — уже запах: длинный список раздувает запрос, плохо кешируется и почти всегда означает, что значения надо положить во временную таблицу и соединить через `JOIN`.',
+                },
               ],
             },
           ],
@@ -496,6 +653,24 @@ INSERT INTO orders VALUES
                   code: `-- По возрастанию\nSELECT * FROM orders ORDER BY created_at;\n\n-- По убыванию\nSELECT * FROM orders ORDER BY created_at DESC;\n\n-- По нескольким полям\nSELECT * FROM orders ORDER BY status, created_at DESC;\n\n-- Топ-10 последних заказов\nSELECT * FROM orders ORDER BY created_at DESC LIMIT 10;\n\n-- Пагинация: пропустить 20, взять 10\nSELECT * FROM orders ORDER BY id LIMIT 10 OFFSET 20;\n\n-- Уникальные статусы\nSELECT DISTINCT status FROM orders;\n\n-- Уникальные пары (user_id, status)\nSELECT DISTINCT user_id, status FROM orders;`,
                 },
                 { type: 'note', text: 'ORDER BY + LIMIT — всегда вместе. Без ORDER BY СУБД может вернуть «любые 10 строк», и результат будет плавать между запусками. Если ограничиваете — сортируйте.' },
+                {
+                  type: 'p',
+                  text: 'Сортировка нестабильна по определению: `ORDER BY status` гарантирует только порядок групп с одинаковым статусом, а порядок строк **внутри** статуса не определён. Сегодня СУБД вернула их по порядку вставки, завтра после `ANALYZE` или роста таблицы — по порядку индекса. Практическое следствие: для пагинации и любых «топ-N» нужен полный ключ сортировки с уникальным tie-breaker: `ORDER BY created_at DESC, id DESC`. Второй неочевидный момент — **NULL в сортировке**: в PostgreSQL по умолчанию NULL считается «больше» любого значения (при `ASC` они в конце, при `DESC` — в начале), а в SQLite наоборот, NULL идут первыми при `ASC`. Хотите одинаковое поведение — пишите явно `NULLS FIRST` или `NULLS LAST`. И помните, что строки сравниваются по collation: `ORDER BY email` в локали `ru_RU` и в `C` даёт разный порядок, а регистр влияет на результат.',
+                },
+                {
+                  type: 'p',
+                  text: 'Третья тема — **цена OFFSET**. `LIMIT 10 OFFSET 100000` не «прыгает» на нужную строку: СУБД читает и выбрасывает 100 000 строк, а потом отдаёт 10. На больших таблицах это секунды на страницу и деградация при листании вглубь. Решение — keyset-пагинация: сортировать по уникальному ключу и запоминать последнее увиденное значение вместо номера страницы.',
+                },
+                {
+                  type: 'code',
+                  caption: 'OFFSET против keyset-пагинации',
+                  lang: 'sql',
+                  code: '-- медленно на глубоких страницах: читает и отбрасывает 100000 строк\nSELECT id, created_at FROM orders\nORDER BY created_at DESC, id DESC\nLIMIT 10 OFFSET 100000;\n\n-- быстро: «продолжить с последнего увиденного»\nSELECT id, created_at FROM orders\nWHERE (created_at, id) < (\'2025-11-01 12:00:00\', 84512)\nORDER BY created_at DESC, id DESC\nLIMIT 10;',
+                },
+                {
+                  type: 'note',
+                  text: 'Смежный вопрос с собеседований: `FETCH FIRST 10 ROWS ONLY` — это тот же `LIMIT`, только в стандартном синтаксисе, а `FETCH FIRST 10 ROWS WITH TIES` добавляет строки с тем же ключом сортировки, что и десятая. Для «топ-10 по сумме», где 11-й равен 10-му, это единственный корректный способ не потерять данные.',
+                },
               ],
             },
             {
@@ -566,6 +741,24 @@ INSERT INTO products VALUES
                     hint: 'ORDER BY price DESC LIMIT 3',
                   },
                 },
+                {
+                  type: 'p',
+                  text: '`ORDER BY` умеет больше, чем кажется: он понимает алиасы из `SELECT` (`ORDER BY total_sum DESC`), номера колонок (`ORDER BY 2`) и произвольные выражения (`ORDER BY LOWER(email)`). Номера колонок — почти всегда плохая идея: при правке `SELECT` нумерация молча сдвигается, и сортировка начинает работать по другому полю. Алиасы — наоборот, полезны: они делают запрос устойчивее к изменению выражения.',
+                },
+                {
+                  type: 'p',
+                  text: '`DISTINCT` и `GROUP BY` часто дают один и тот же результат, но это разные инструменты. `DISTINCT` применяется к **списку выбранных колонок** после `SELECT` и убирает полностью совпадающие строки; агрегатов он не умеет. `GROUP BY` режет множество на группы и позволяет считать агрегаты внутри каждой. `SELECT DISTINCT user_id, status` и `SELECT user_id, status FROM orders GROUP BY user_id, status` вернут одно и то же, но во втором случае вы можете добавить `COUNT(*)`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'DISTINCT и ORDER BY: ограничение, о которое спотыкаются',
+                  lang: 'sql',
+                  code: '-- уникальные пары\nSELECT DISTINCT user_id, status FROM orders;\n\n-- PostgreSQL: ORDER BY по выражению, которого нет в SELECT, — ошибка\n-- ERROR: for SELECT DISTINCT, ORDER BY expressions must appear in select list\nSELECT DISTINCT status FROM orders ORDER BY COUNT(*);   -- нельзя\n\n-- нужно именно это — значит, нужен GROUP BY\nSELECT status, COUNT(*) AS cnt\nFROM orders\nGROUP BY status\nORDER BY cnt DESC;',
+                },
+                {
+                  type: 'note',
+                  text: 'Ещё одна деталь порядка: `DISTINCT` выполняется **после** `SELECT` и **до** `ORDER BY`. Поэтому при `DISTINCT` сортировка может ссылаться только на выбранные колонки и выражения над ними. Если хочется отсортировать по тому, чего нет в результате, — оберните запрос в подзапрос или перепишите через `GROUP BY`.',
+                },
               ],
             },
             {
@@ -605,6 +798,31 @@ INSERT INTO products VALUES
                   code: `SELECT 100 + NULL;         -- NULL, а не 100\nSELECT NULL = NULL;        -- NULL (не true!)\nSELECT NULL != NULL;       -- NULL\n\n-- Правильно: IS NULL / IS NOT NULL\nSELECT * FROM orders WHERE user_id IS NULL;\nSELECT * FROM orders WHERE user_id IS NOT NULL;\n\n-- COALESCE: первое не-NULL значение\nSELECT id, COALESCE(total, 0) AS total FROM orders;\nSELECT COALESCE(phone, email, 'нет контакта') AS contact FROM users;`,
                 },
                 { type: 'note', text: 'Агрегаты (SUM, AVG, MIN, MAX) игнорируют NULL. COUNT(*) считает все строки, COUNT(column) — только не-NULL. Это влияет на отчёты: AVG(total) при 100 строках с 20 NULL = сумма / 80, а не / 100.' },
+                {
+                  type: 'p',
+                  text: 'NULL — это не значение, а **отсутствие значения**. Поэтому у логики появляется третье состояние — `UNKNOWN`: `NULL = NULL` не `TRUE` и не `FALSE`, а «неизвестно, равны ли два неизвестных». Из этого следует всё остальное: `WHERE` отбрасывает `UNKNOWN`, `NOT UNKNOWN` = `UNKNOWN`, а `NULL + 5` = `NULL`, потому что «неизвестное плюс пять» остаётся неизвестным.',
+                },
+                {
+                  type: 'table',
+                  caption: 'AND и OR с NULL: почему TRUE AND NULL — это NULL',
+                  head: ['A', 'B', 'A AND B', 'A OR B'],
+                  rows: [
+                    ['TRUE', 'NULL', 'NULL', 'TRUE'],
+                    ['FALSE', 'NULL', 'FALSE', 'NULL'],
+                    ['NULL', 'NULL', 'NULL', 'NULL'],
+                    ['TRUE', 'FALSE', 'FALSE', 'TRUE'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Самый дорогой практический баг из этой темы — `NOT IN` с подзапросом, который возвращает NULL. `x NOT IN (SELECT user_id FROM orders)` разворачивается в `x <> user_id_1 AND x <> user_id_2 AND ...`. Если среди `user_id` есть хотя бы один NULL, соответствующее сравнение даёт `UNKNOWN`, а `TRUE AND UNKNOWN` = `UNKNOWN` — и строка не проходит. Если NULL есть, результат всего запроса — **ноль строк**, хотя логика «не входит в список» для большинства пользователей выполняется. Выбор инструмента: `NOT IN` — только когда подзапрос гарантированно не содержит NULL (колонка `NOT NULL`); иначе `NOT EXISTS` или `LEFT JOIN ... WHERE right.id IS NULL`. Для сравнения «а равны ли они, с учётом NULL» есть `IS DISTINCT FROM` в PostgreSQL (в SQLite — `IS`): `NULL IS DISTINCT FROM NULL` → `false`, `1 IS DISTINCT FROM NULL` → `true`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'NOT IN и NULL: почему пусто',
+                  lang: 'sql',
+                  code: '-- в orders есть заказ с user_id IS NULL\nSELECT id FROM users\nWHERE id NOT IN (SELECT user_id FROM orders);   -- 0 строк\n\n-- контрольный пример: то же самое, но без NULL\nSELECT id FROM users\nWHERE id NOT IN (SELECT user_id FROM orders WHERE user_id IS NOT NULL);\n\n-- надёжная альтернатива: NOT EXISTS не зависит от NULL\nSELECT u.id FROM users u\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id);',
+                },
               ],
             },
             {
@@ -669,6 +887,24 @@ INSERT INTO users VALUES
                     hint: 'WHERE phone IS NULL ORDER BY id',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'NULL и ограничения схемы. `PRIMARY KEY` не может быть NULL по определению; `UNIQUE` — может, и притом много раз: раз NULL не равен NULL, каждая строка с NULL считается уникальной. Отсюда типовая дыра: колонка `email UNIQUE`, но без `NOT NULL` — и в базе оказывается десять пользователей без email, которые «не дублируются». Единственная защита обязательности — `NOT NULL` плюс `DEFAULT`, если значение можно вычислить.',
+                },
+                {
+                  type: 'p',
+                  text: 'NULL заразен в выражениях: `price * quantity` при `quantity IS NULL` даёт NULL, а не 0. `COALESCE(quantity, 0)` спасает от NULL, но меняет смысл: 0 и «неизвестно» — разные вещи, и в отчёте «сколько единиц продано» подмена может врать. Для защиты от деления на ноль есть `NULLIF`: `revenue / NULLIF(orders_count, 0)` вернёт NULL вместо ошибки `division by zero`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'COALESCE, NULLIF и сравнение с учётом NULL',
+                  lang: 'sql',
+                  code: 'SELECT\n    id,\n    COALESCE(discount, 0)              AS discount_safe,   -- NULL -> 0\n    total - COALESCE(discount, 0)      AS to_pay,\n    revenue / NULLIF(orders_count, 0)  AS avg_per_order    -- деление без падения\nFROM daily_stats;\n\n-- NULL-безопасное сравнение (PostgreSQL)\nSELECT * FROM orders WHERE paid_at IS DISTINCT FROM created_at;',
+                },
+                {
+                  type: 'note',
+                  text: 'Проектное правило: если поле обязательно для бизнеса — оно `NOT NULL` в схеме, а не «мы проверяем в коде». Каждый NULL в колонке, которая «всегда есть», — это будущий баг в `SUM`, `AVG` и `NOT IN`, который найдётся через полгода в отчёте у финансов и будет стоить дня на разбор.',
+                },
               ],
             },
             {
@@ -717,6 +953,24 @@ INSERT INTO users VALUES
                   code: `SELECT COUNT(*) FROM users;\nSELECT COUNT(*) FROM orders WHERE status = 'paid';\nSELECT SUM(total) FROM orders WHERE status = 'paid';\nSELECT AVG(total) FROM orders WHERE status = 'paid';\n\nSELECT\n    COUNT(*)        AS orders_count,\n    SUM(total)      AS revenue,\n    AVG(total)      AS avg_check,\n    MIN(total)      AS min_order,\n    MAX(total)      AS max_order\nFROM orders\nWHERE status = 'paid';`,
                 },
                 { type: 'note', text: 'COUNT(*) — все строки. COUNT(column) — только не-NULL. COUNT(DISTINCT column) — уникальные. COUNT(email) не посчитает пользователей без email.' },
+                {
+                  type: 'p',
+                  text: 'Агрегатная функция сворачивает множество строк в одно значение. Важное следствие: запрос с агрегатом и **без** `GROUP BY` всегда возвращает ровно одну строку — даже если исходных строк ноль. `SELECT COUNT(*), SUM(total) FROM orders WHERE 1 = 0` вернёт `0` и `NULL`: считать было нечего, а суммировать нечего — это разные вещи. Разложим `COUNT` по вариантам: `COUNT(*)` и `COUNT(1)` считают строки, и планировщик их не различает (это вопрос стиля, а не скорости); `COUNT(col)` считает строки, где `col IS NOT NULL`; `COUNT(DISTINCT col)` — уникальные не-NULL значения. `SUM`, `AVG`, `MIN` и `MAX` игнорируют NULL целиком, причём `SUM` по пустому множеству даёт NULL, а `COUNT` — 0.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Пустой набор и NULL внутри агрегатов',
+                  lang: 'sql',
+                  code: 'CREATE TABLE orders (id INTEGER, total INTEGER);\nINSERT INTO orders VALUES (1, 100), (2, NULL), (3, 300);\n\nSELECT COUNT(*)              AS rows_all,      -- 3\n       COUNT(total)          AS rows_not_null, -- 2\n       COUNT(DISTINCT total) AS uniq,          -- 2\n       SUM(total)            AS sum_total,     -- 400 (NULL пропущен)\n       AVG(total)            AS avg_total      -- 200 (400 / 2, а не / 3)\nFROM orders;\n\nSELECT COUNT(*) AS c, SUM(total) AS s\nFROM orders WHERE 1 = 0;                       -- c = 0, s = NULL',
+                },
+                {
+                  type: 'p',
+                  text: 'Отсюда растёт классическая ошибка отчётности: «средний чек» считают как `AVG(total)`, а строки с NULL-суммой (например, ещё не оплаченные) выпадают из знаменателя — среднее завышается. Если нужен именно «средний по всем строкам», пишите `SUM(COALESCE(total, 0)) / COUNT(*)` и понимайте, что теперь NULL считается нулём.',
+                },
+                {
+                  type: 'note',
+                  text: '`MIN` и `MAX` работают не только с числами: для строк это лексикографический порядок, для дат — хронологический. `MIN(created_at)` — дата первого заказа, `MAX(name)` — «последнее» имя по алфавиту. А `MIN(NULL)` вернёт NULL, что в подзапросе может тихо обнулить всё сравнение.',
+                },
               ],
             },
             {
@@ -783,6 +1037,24 @@ INSERT INTO orders VALUES
                     hint: `COUNT(*) AS cnt, SUM(total) AS total_sum, ROUND(AVG(total), 2) AS avg_check. Не забудьте WHERE status = 'paid'.`,
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Агрегат без `GROUP BY` — всегда одна строка, и это свойство опасно в подзапросах. `WHERE total > (SELECT AVG(total) FROM orders)` на пустой таблице получит `NULL` справа, сравнение даст `UNKNOWN`, и запрос вернёт ноль строк — хотя причина не в данных, а в NULL.',
+                },
+                {
+                  type: 'p',
+                  text: 'Второй подводный камень — типы и округление. `ROUND(AVG(total), 2)` в PostgreSQL на `numeric` округляет точно, на `double precision` — по двоичному представлению, и `ROUND(2.675, 2)` может дать `2.67`, потому что 2.675 не представимо точно. В SQLite, где отдельного `numeric` нет, деньги обычно хранят в копейках целым числом — тогда `ROUND` нужен только на выводе.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Деление, округление и приведение',
+                  lang: 'sql',
+                  code: '-- PostgreSQL: integer / integer = integer (усечение!)\nSELECT SUM(total) / COUNT(*) AS avg_broken FROM orders;        -- 1499\nSELECT SUM(total)::numeric / COUNT(*) AS avg_ok FROM orders;   -- 1499.33\n\n-- безопасное округление на выводе\nSELECT ROUND(AVG(total), 2) AS avg_check FROM orders;\n\n-- SQLite: деньги в копейках, делим аккуратно\nSELECT ROUND(SUM(total_kop) / 100.0 / COUNT(*), 2) AS avg_check FROM orders;',
+                },
+                {
+                  type: 'note',
+                  text: 'Правило для отчётов: сначала агрегируй, потом округляй. `ROUND(SUM(x), 2)` и `SUM(ROUND(x, 2))` дают разные числа, и второе почти всегда не то, что нужно бизнесу. И обязательно проверьте поведение на пустом наборе — это первый тест-кейс для любого отчёта.',
+                },
               ],
             },
             {
@@ -828,6 +1100,24 @@ INSERT INTO orders VALUES
                 },
                 { type: 'p', text: `WHERE фильтрует строки ДО группировки, HAVING — ПОСЛЕ. Если в условии агрегат (COUNT, SUM, AVG) — место в HAVING. Если обычное условие — в WHERE.` },
                 { type: 'note', text: 'В SELECT при GROUP BY можно использовать только колонки из GROUP BY и агрегаты. "SELECT user_id, email, COUNT(*) ... GROUP BY user_id" — ошибка: email не в GROUP BY.' },
+                {
+                  type: 'p',
+                  text: '`GROUP BY` режет множество строк на группы по значению ключа группировки, после чего каждая группа сворачивается в одну строку. Физически это делается двумя способами: **hash aggregate** (строится хеш-таблица по ключу, затем один проход по строкам) и **group aggregate** (строки сортируются по ключу, затем один проход по отсортированному потоку). Планировщик выбирает по стоимости; отсюда `EXPLAIN` иногда показывает `HashAggregate`, а иногда `GroupAggregate` — это не ошибка, а разные стратегии. Жёсткое правило: в `SELECT` при `GROUP BY` допустимы только выражения из `GROUP BY` и агрегаты. PostgreSQL не даст «взять любое значение из группы»: `SELECT user_id, email, COUNT(*) FROM orders GROUP BY user_id` вернёт ошибку `column "orders.email" must appear in the GROUP BY clause or be used in an aggregate function`. Это защита: внутри группы `email` может быть разным, и выбор «первого попавшегося» — лотерея.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Ошибка группировки и два корректных варианта',
+                  lang: 'sql',
+                  code: '-- ошибка в PostgreSQL (в MySQL пройдёт при ONLY_FULL_GROUP_BY=OFF)\nSELECT user_id, email, COUNT(*) FROM orders GROUP BY user_id;\n\n-- вариант 1: добавить колонку в GROUP BY\nSELECT user_id, email, COUNT(*) FROM orders GROUP BY user_id, email;\n\n-- вариант 2: свернуть колонку агрегатом\nSELECT user_id, MIN(email) AS email, COUNT(*) FROM orders GROUP BY user_id;',
+                },
+                {
+                  type: 'p',
+                  text: '`GROUP BY` умеет группировать по выражению, а не только по колонке: `GROUP BY DATE_TRUNC(\'month\', created_at)` — выручка по месяцам. `HAVING` без `GROUP BY` трактует всю таблицу как одну группу (`HAVING COUNT(*) > 100` — «есть ли вообще больше ста заказов»). И про производительность: `WHERE` отсекает строки **до** группировки, поэтому `WHERE status = \'paid\' GROUP BY user_id HAVING COUNT(*) >= 3` дешевле, чем перенос фильтра в `HAVING`: в хеш-таблицу попадает меньше строк.',
+                },
+                {
+                  type: 'note',
+                  text: 'Полезные мелочи: `GROUP BY 1` (номер колонки) работает, но хрупок — не используйте; в PostgreSQL в `GROUP BY` можно сослаться на алиас из `SELECT`, а в `HAVING` — нельзя, там нужно повторять агрегат целиком (`HAVING COUNT(*) >= 3`, а не `HAVING cnt >= 3`).',
+                },
               ],
             },
             {
@@ -916,6 +1206,24 @@ ORDER BY status;`,
                     hint: 'GROUP BY status + COUNT(*) + SUM(total) + ORDER BY status',
                   },
                 },
+                {
+                  type: 'p',
+                  text: '`GROUP BY` не создаёт пустых групп: если у статуса `refunded` нет ни одного заказа, строки с нулём в результате не будет — группы просто нет. Для отчёта «все категории, включая нулевые» нужен независимый источник групп: справочник статусов, `generate_series` или календарь, соединённый с фактами через `LEFT JOIN`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Нули в отчёте: источник групп + LEFT JOIN',
+                  lang: 'sql',
+                  code: 'CREATE TABLE statuses (code TEXT);\nINSERT INTO statuses VALUES (\'new\'), (\'paid\'), (\'shipped\'), (\'cancelled\');\n\nSELECT s.code,\n       COUNT(o.id)               AS orders_count,  -- COUNT(o.id), не COUNT(*)\n       COALESCE(SUM(o.total), 0) AS revenue        -- SUM по пустой группе = NULL\nFROM statuses s\nLEFT JOIN orders o ON o.status = s.code\nGROUP BY s.code\nORDER BY s.code;',
+                },
+                {
+                  type: 'p',
+                  text: 'Второй сюжет — `COUNT(DISTINCT ...)` внутри группы. «Сколько уникальных клиентов сделали заказ в каждом статусе» — это `COUNT(DISTINCT user_id)`, а не `COUNT(*)`: один клиент с тремя оплаченными заказами даст 3 и 1 соответственно. Разница между «число событий» и «число субъектов» — источник половины расхождений между отчётами маркетинга и продаж.',
+                },
+                {
+                  type: 'note',
+                  text: 'Признак того, что отчёт врёт: сумма по группам не равна общему итогу без группировки. Причины обычно две — NULL в ключе группировки (все NULL попадают в одну группу, и она выглядит как «пустой статус») и `LEFT JOIN`, размноживший строки перед агрегацией. Проверяйте контрольной суммой.',
+                },
               ],
             },
           ],
@@ -971,6 +1279,30 @@ ORDER BY status;`,
                   code: `SELECT\n    o.id            AS order_id,\n    u.email,\n    p.name          AS product,\n    oi.quantity,\n    oi.price\nFROM orders o\nJOIN users u        ON u.id  = o.user_id\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p     ON p.id  = oi.product_id\nWHERE o.status = 'paid'\nORDER BY o.id;`,
                 },
                 { type: 'note', text: 'Чем больше JOIN-ов, тем важнее индексы на полях связи (user_id, order_id, product_id). Если запрос «висит» — это первое, что проверяют через EXPLAIN.' },
+                {
+                  type: 'table',
+                  caption: 'Три алгоритма соединения',
+                  head: ['Алгоритм', 'Когда выбирается', 'Сложность'],
+                  rows: [
+                    ['Nested Loop', 'Маленькая внешняя выборка, есть индекс по внутренней таблице', 'O(N × log M) с индексом, O(N × M) без'],
+                    ['Hash Join', 'Равенство по колонкам, обе выборки большие, индекса нет', 'O(N + M), нужна память под хеш'],
+                    ['Merge Join', 'Обе стороны отсортированы (индексы) или порядок нужен всё равно', 'O(N + M) при готовой сортировке'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: '**Nested Loop** — самый прямолинейный: для каждой строки внешней таблицы выполняется поиск во внутренней. С индексом это Index Nested Loop, и он отлично работает на «10 заказов → найти их позиции». Без индекса — полный перебор внутренней таблицы на каждую внешнюю строку, то есть O(N×M), и именно так выглядит «запрос висит». **Hash Join** строит хеш-таблицу по меньшей стороне и прогоняет через неё большую: годится только для равенства (`ON a.id = b.a_id`), не годится для `>` или `BETWEEN`. **Merge Join** сливает два отсортированных потока, как в merge sort: хорош, когда обе стороны уже упорядочены индексом, и умеет работать не только с равенством. Планировщик выбирает алгоритм по статистике и стоимости, поэтому «JOIN медленный» — не свойство `JOIN`, а свойство плана: либо нет индекса на колонке связи, либо статистика устарела (`ANALYZE`), либо соединение размножает строки, и агрегат считается по раздутому множеству.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Забытый ON: 3 пользователя × 4 заказа = 12 строк',
+                  lang: 'sql',
+                  code: '-- так писать нельзя: декартово произведение\nSELECT u.email, o.id AS order_id\nFROM users u, orders o;\n\n-- то же самое явным синтаксисом\nSELECT u.email, o.id AS order_id\nFROM users u CROSS JOIN orders o;\n\n-- правильно: условие соединения\nSELECT u.email, o.id AS order_id\nFROM users u\nJOIN orders o ON o.user_id = u.id;',
+                },
+                {
+                  type: 'note',
+                  text: 'Если забыть `ON`, СУБД честно соединит каждую строку с каждой: признак в плане — `Nested Loop` без условия соединения, признак в результате — число строк равно произведению `COUNT(*)` обеих таблиц. А `ON` и `WHERE` в `INNER JOIN` дают одинаковый результат, но в `LEFT JOIN` условие в `WHERE` по правой таблице уничтожает NULL-строки и превращает соединение во внутреннее: условие соединения — в `ON`, фильтр по левой таблице — можно в `WHERE`.',
+                },
               ],
             },
             {
@@ -1039,6 +1371,24 @@ INSERT INTO orders VALUES
                     },
                     hint: 'JOIN users u ... orders o ON o.user_id = u.id, затем GROUP BY u.email и SUM(o.total)',
                   },
+                },
+                {
+                  type: 'p',
+                  text: 'JOIN размножает строки, и это ломает агрегаты. Один заказ с пятью позициями после соединения с `order_items` превращается в пять строк — поэтому `SUM(o.total)` посчитает сумму заказа пять раз. Ошибка выглядит правдоподобно (числа «примерно те»), легко проходит ревью и всплывает в квартальном отчёте. Признак: сумма сходится только на заказах с одной позицией.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Размножение строк и как его избежать',
+                  lang: 'sql',
+                  code: '-- НЕВЕРНО: total заказа суммируется по числу позиций\nSELECT SUM(o.total) AS revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id;\n\n-- ВЕРНО 1: считать по строкам позиций\nSELECT SUM(oi.price * oi.quantity) AS revenue\nFROM order_items oi;\n\n-- ВЕРНО 2: агрегировать до соединения\nSELECT SUM(o.total) AS revenue FROM orders o WHERE o.status = \'paid\';\n\n-- ВЕРНО 3: считать заказы, а не строки\nSELECT COUNT(DISTINCT o.id) AS orders_count\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id;',
+                },
+                {
+                  type: 'p',
+                  text: 'Отсюда — про **подзапросы против JOIN**. Скалярный подзапрос в `SELECT` (`(SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id)`) не размножает строки и читается локально, но выполняется для каждой строки результата — на 100 000 заказов это 100 000 обращений (коррелированный подзапрос). `JOIN` с последующей агрегацией делает один проход, но требует аккуратной группировки. Правило выбора: сначала «сколько строк на выходе и не размножает ли соединение», потом «какой синтаксис красивее».',
+                },
+                {
+                  type: 'note',
+                  text: 'Современные планировщики умеют превращать часть коррелированных подзапросов в соединения, поэтому «подзапрос всегда медленнее» — миф. Но «подзапрос в `SELECT` на каждую строку» остаётся мифом только до первого `EXPLAIN ANALYZE` с `loops=100000` в плане.',
                 },
               ],
             },
@@ -1115,6 +1465,34 @@ INSERT INTO orders VALUES
                   code: `SELECT\n    o.id,\n    o.total,\n    COUNT(oi.id) AS items_count\nFROM orders o\nLEFT JOIN order_items oi ON oi.order_id = o.id\nGROUP BY o.id, o.total\nORDER BY items_count ASC;`,
                 },
                 { type: 'note', text: 'COUNT(oi.id), а не COUNT(*). COUNT(*) посчитает и заказы без позиций как «1». COUNT(oi.id) считает только не-NULL — реальные позиции.' },
+                {
+                  type: 'table',
+                  caption: 'Все виды соединений и их смысл',
+                  head: ['Тип', 'Что оставляет', 'Типичная задача'],
+                  rows: [
+                    ['INNER JOIN', 'Только совпадения', 'Заказы с email клиента'],
+                    ['LEFT JOIN', 'Все из левой + совпадения', 'Все клиенты с числом заказов, включая 0'],
+                    ['RIGHT JOIN', 'Все из правой + совпадения', 'Редко: то же, что LEFT с перестановкой'],
+                    ['FULL OUTER JOIN', 'Всё из обеих', 'Сверка двух источников'],
+                    ['CROSS JOIN', 'Декартово произведение', 'Календарь × товары, генерация комбинаций'],
+                    ['SEMI (EXISTS)', 'Строки левой, для которых есть пара', '«Есть ли заказы» без размножения строк'],
+                    ['ANTI (NOT EXISTS)', 'Строки левой, для которых пары нет', 'Клиенты без заказов'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: '`SEMI` и `ANTI` — не ключевые слова SQL, а шаблоны. Полусоединение задаётся вопросом «есть ли пара» и выражается через `EXISTS`: `WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)`. Антисоединение — через `NOT EXISTS` или `LEFT JOIN ... WHERE o.id IS NULL`. Их главное преимущество перед обычным `JOIN`: строки не размножаются — для вопроса «у кого есть хотя бы один заказ» `JOIN` вернёт строку на каждый заказ, а `EXISTS` — строку на клиента, и `DISTINCT` уже не нужен. `FULL OUTER JOIN` — объединение `LEFT` и `RIGHT`: строки без пары с обеих сторон, недостающая сторона заполняется NULL. Это инструмент сверки: «что есть в старой базе, но нет в новой, и наоборот». `RIGHT JOIN` — та же операция, что `LEFT` с перестановкой таблиц; в коде его почти не встретите, потому что читать соединение «справа налево» неудобно, а результат идентичен.',
+                },
+                {
+                  type: 'code',
+                  caption: 'EXISTS, FULL OUTER JOIN и сверка источников',
+                  lang: 'sql',
+                  code: '-- полусоединение: клиенты с оплаченным заказом, без дублей\nSELECT u.id, u.email\nFROM users u\nWHERE EXISTS (\n    SELECT 1 FROM orders o\n    WHERE o.user_id = u.id AND o.status = \'paid\'\n);\n\n-- сверка: кого нет в другой таблице\nSELECT COALESCE(a.id, b.id) AS id,\n       a.email AS in_old,\n       b.email AS in_new\nFROM old_users a\nFULL OUTER JOIN new_users b ON b.id = a.id\nWHERE a.id IS NULL OR b.id IS NULL;',
+                },
+                {
+                  type: 'note',
+                  text: '`USING (id)` и `NATURAL JOIN` сокращают `ON`, но опасны: `NATURAL JOIN` соединяет по всем одноимённым колонкам, и добавление новой колонки `created_at` в обе таблицы молча меняет смысл запроса. В продакшене — только явный `ON`.',
+                },
               ],
             },
             {
@@ -1183,6 +1561,24 @@ INSERT INTO orders VALUES
                     hint: 'LEFT JOIN orders o ON o.user_id = u.id + COUNT(o.id) (НЕ COUNT(*)) + GROUP BY u.id, u.email',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Главная ловушка `LEFT JOIN` — фильтр по правой таблице в `WHERE`. Соединение сохраняет клиентов без заказов, подставляя `NULL` во все колонки `orders`. Затем `WHERE o.status = \'paid\'` проверяет `NULL = \'paid\'` → `UNKNOWN` → строка отбрасывается. В результате `LEFT JOIN` вырождается в `INNER JOIN`, и клиенты без заказов исчезают — ровно те, ради которых всё затевалось.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Одно и то же условие в WHERE и в ON даёт разные ответы',
+                  lang: 'sql',
+                  code: '-- НЕВЕРНО: клиенты без заказов пропадут\nSELECT u.id, u.email, o.id AS order_id\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE o.status = \'paid\';\n\n-- ВЕРНО: условие фильтрует только совпадения, левая таблица цела\nSELECT u.id, u.email, o.id AS order_id\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = \'paid\';',
+                },
+                {
+                  type: 'p',
+                  text: 'Правило короткое: **фильтр по правой таблице — в ON, фильтр по левой — можно в WHERE**. Логика такая: `ON` решает, какие строки правой таблицы считаются совпадением; `WHERE` решает, какие строки итогового результата останутся. NULL-строка из левой таблицы не имеет статуса, поэтому любой фильтр по `o.*` в `WHERE` её убивает. Родственные ошибки: `COUNT(*)` после `LEFT JOIN` считает «пустую» строку как 1 — для «клиентов без заказов» получите 1 вместо 0, нужен `COUNT(o.id)`; `SUM(o.total)` по группе без совпадений даёт NULL, а не 0, лечится `COALESCE(SUM(o.total), 0)`; а `DISTINCT` после `LEFT JOIN` ставят, чтобы «убрать дубли», хотя настоящая причина — размножение строк, и правильнее агрегировать.',
+                },
+                {
+                  type: 'note',
+                  text: 'Вопрос на собеседовании: «Чем `LEFT JOIN ... WHERE o.status = \'x\'` отличается от `LEFT JOIN ... ON ... AND o.status = \'x\'`?» Верный ответ: в первом случае соединение превращается в `INNER`, во втором сохраняются все строки левой таблицы. Это же — самый частый баг в аналитических запросах.',
+                },
               ],
             },
             {
@@ -1241,6 +1637,32 @@ INSERT INTO orders VALUES
                     ['uuid', 'ID без утечки информации', 'ID, которые нужны «красивыми» (1, 2, 3)'],
                   ],
                 },
+                {
+                  type: 'p',
+                  text: 'Тип — это контракт, который проверяется при каждой записи. Неявное приведение (implicit cast) СУБД делает сама: `WHERE id = \'5\'` превратится в `id = 5`, `\'10\' < \'9\'` при сравнении двух строк — в лексикографическое `true`, а `5 / 2` для целых — в `2` с усечением. Явное приведение — `CAST(x AS numeric)` или `x::numeric` в PostgreSQL. Неявные приведения коварны тем, что работают и «почти всегда» дают верный результат — до первого случая с деньгами или датой. **Целочисленное деление**: `SUM(total) / COUNT(*)` на `integer` даст целое, и «средний чек 1499» вместо `1499.33` — не округление, а усечение. **Сравнение строк**: `\'10\' < \'9\'` истинно, потому что `\'1\' < \'9\'`; если данные хранятся строками (номер договора), сортировка будет не числовой. **Приведение колонки, а не константы**: `WHERE created_at::date = \'2025-01-01\'` не использует индекс по `created_at`.',
+                },
+                {
+                  type: 'table',
+                  caption: 'Приведение типов: что важно',
+                  head: ['Выражение', 'Результат', 'Комментарий'],
+                  rows: [
+                    ['5 / 2', '2', 'целочисленное деление, усечение'],
+                    ['5::numeric / 2', '2.5', 'нужен numeric перед делением'],
+                    ['\'10\' < \'9\'', 'true', 'строки сравниваются посимвольно'],
+                    ['\'10\'::int < 9', 'false', 'числовое сравнение'],
+                    ['\'abc\'::int', 'ошибка', 'невалидное приведение падает, а не даёт 0'],
+                  ],
+                },
+                {
+                  type: 'code',
+                  caption: 'Приведение не той стороны ломает индекс',
+                  lang: 'sql',
+                  code: '-- плохо: функция от колонки -> seq scan\nSELECT * FROM orders WHERE created_at::date = \'2025-01-01\';\n\n-- хорошо: сравниваем колонку с константами\nSELECT * FROM orders\nWHERE created_at >= \'2025-01-01\' AND created_at < \'2025-01-02\';\n\n-- PostgreSQL: приведение константы к типу колонки\nSELECT * FROM orders WHERE created_at >= \'2025-01-01\'::timestamptz;',
+                },
+                {
+                  type: 'note',
+                  text: 'SQLite формально динамически типизирован: тип колонки — это «affinity», и в INTEGER-колонку можно записать строку `\'abc\'` (если нет `CHECK` или режима `STRICT`). В песочницах это спасает от ошибок, в проде — прячет их. Отдельно: деньги в SQLite хранят целым числом копеек, потому что `NUMERIC` там не даёт десятичной точности `numeric(p, s)`.',
+                },
               ],
             },
             {
@@ -1257,6 +1679,24 @@ INSERT INTO orders VALUES
                 {
                   type: 'note',
                   text: 'Правило: деньги — всегда numeric(p, 2). Никогда float/double. Разница: SELECT 0.1::float + 0.2::float = 0.30000000000000004, а SELECT 0.1::numeric + 0.2::numeric = 0.3.',
+                },
+                {
+                  type: 'p',
+                  text: 'Ограничения схемы — это исполняемая документация. `NOT NULL` фиксирует обязательность поля, `UNIQUE` — отсутствие дубликатов (NULL при этом дубликатом не считается), `PRIMARY KEY` — это `NOT NULL` + `UNIQUE` плюс отдельный индекс, `FOREIGN KEY` — ссылочную целостность, `CHECK` — домен допустимых значений, `DEFAULT` — значение по умолчанию (в том числе для новых колонок при миграции). Их ценность в том, что они работают для любого клиента: приложения, скрипта миграции, ручного `INSERT` в psql.',
+                },
+                {
+                  type: 'p',
+                  text: 'Индексы — вторая половина схемы. Основной тип — **B-tree**: сбалансированное дерево поиска, где каждая страница содержит отсортированные ключи и ссылки на строки. Он обслуживает `=`, `<`, `>`, `BETWEEN`, `ORDER BY` и `LIKE \'префикс%\'` за O(log n). Не обслуживает `LIKE \'%x%\'` и функции от колонки — если только вы не создали индекс по выражению. **Селективность** решает, воспользуется ли планировщик индексом: если условие отсекает 90% строк, дешевле прочитать таблицу целиком (seq scan), чем прыгать по индексу и потом идти в таблицу за каждой строкой.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Индексы под JOIN, под фильтр и составной',
+                  lang: 'sql',
+                  code: 'CREATE INDEX orders_user_id_idx     ON orders (user_id);\nCREATE INDEX orders_status_date_idx ON orders (status, created_at DESC);\n\n-- запрос, который использует второй индекс по префиксу\nSELECT id FROM orders\nWHERE status = \'paid\'\nORDER BY created_at DESC\nLIMIT 20;',
+                },
+                {
+                  type: 'note',
+                  text: 'Каждый индекс — это замедление записи (`INSERT`, `UPDATE` и `DELETE` поддерживают все индексы) и место на диске. Индексируйте то, что реально встречается в `WHERE`, `JOIN` и `ORDER BY`, начиная с внешних ключей и составных индексов под конкретные запросы. Правило составного индекса: `(user_id, created_at)` работает для фильтра по `user_id`, но не для фильтра только по `created_at` — важен порядок колонок.',
                 },
               ],
             },
@@ -1330,6 +1770,24 @@ INSERT INTO orders VALUES
                   code: `SELECT\n    UPPER('привет')           AS upper,          -- ПРИВЕТ\n    LOWER('ПРИВЕТ')           AS lower,          -- привет\n    TRIM('  привет  ')        AS trimmed,        -- привет\n    LENGTH('привет')          AS len,            -- 6\n    SUBSTRING('привет', 1, 3) AS sub,            -- при\n    LEFT('привет', 3)         AS left3,          -- при\n    RIGHT('привет', 3)        AS right3,         -- вет\n    CONCAT('а', 'б', 'в')     AS concat,         -- абв\n    'а' || 'б' || 'в'         AS pipe,           -- абв\n    REPLACE('кот', 'к', 'б')  AS replaced,       -- бот\n    POSITION('ри' IN 'привет') AS pos,           -- 2\n    REVERSE('привет')         AS rev;            -- тевирп`,
                 },
                 { type: 'note', text: '|| — стандартный оператор конкатенации в SQL (работает в PostgreSQL, Oracle, SQLite). CONCAT — тоже стандарт, но в MySQL/MSSQL ведёт себя иначе (NULL). Для переносимости — ||.' },
+                {
+                  type: 'p',
+                  text: 'Строковые функции нумеруют **с единицы**: `SUBSTRING(\'привет\', 1, 3)` даёт `при`, `POSITION(\'ри\' IN \'привет\')` — `2`, и ноль означает «не найдено». Это не мелочь: разработчики, пришедшие из Python и JavaScript, регулярно пишут `SUBSTRING(x, 0, 3)` и получают сдвиг на символ; в SQLite аналогично работает `substr(x, 1, 3)`. NULL в строках заразен так же, как в числах: `UPPER(NULL)` = NULL, `LENGTH(NULL)` = NULL, `\'a\' || NULL` = NULL. Последнее особенно коварно: конкатенация ФИО из трёх колонок даёт NULL, если не заполнено отчество. Спасает `COALESCE`. При этом функции ведут себя по-разному: `CONCAT` в PostgreSQL игнорирует NULL (`CONCAT(\'a\', NULL)` = `\'a\'`), а `||` — нет, поэтому переносимый код использует `||` вместе с `COALESCE`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'NULL, нумерация с 1 и склейка ФИО',
+                  lang: 'sql',
+                  code: 'SELECT\n    \'a\' || NULL                AS concat_pipe,   -- NULL\n    CONCAT(\'a\', NULL)          AS concat_fn,     -- \'a\' (PostgreSQL)\n    SUBSTRING(\'привет\', 1, 3)  AS sub,           -- при\n    POSITION(\'ри\' IN \'привет\') AS pos,           -- 2\n    LENGTH(\'привет\')           AS len;           -- 6 символов\n\n-- безопасная склейка\nSELECT COALESCE(last_name, \'\') || \' \' || COALESCE(first_name, \'\') AS full_name\nFROM users;',
+                },
+                {
+                  type: 'p',
+                  text: 'Производительность: функция от колонки в `WHERE` отключает индекс. `WHERE UPPER(email) = \'A@X.COM\'` — это seq scan, потому что индекс построен по `email`, а не по `UPPER(email)`. Лечится индексом по выражению: `CREATE INDEX ON users (UPPER(email))` — после этого планировщик узнаёт выражение и воспользуется индексом. Второй путь — хранить данные уже нормализованными: email в нижнем регистре при вставке.',
+                },
+                {
+                  type: 'note',
+                  text: '`LENGTH` считает символы, а не байты (в PostgreSQL для `text`), `OCTET_LENGTH` — байты. В MySQL исторически наоборот: `LENGTH` — байты, `CHAR_LENGTH` — символы, и кириллица в UTF-8 занимает 2 байта. Отсюда «длина email 22» вместо 11 при переносе запроса между СУБД.',
+                },
               ],
             },
             {
@@ -1352,6 +1810,24 @@ INSERT INTO orders VALUES
                     '% — любая последовательность, _ — один символ',
                     'ESCAPE — если нужно искать сам % или _',
                   ],
+                },
+                {
+                  type: 'p',
+                  text: '`LIKE \'%x%\'` не может использовать обычный B-tree индекс. Причина в структуре: дерево упорядочено по префиксу строки, а чтобы найти «содержит x», нужно прочитать все строки — префикса нет ни у одного шаблона с ведущим `%`. Такие предикаты называют **не sargable** (непригодными для поиска по индексу). `LIKE \'x%\'` — наоборот, sargable: это поиск по диапазону, и индекс по `email` его обслужит (в PostgreSQL нужна collation `C` или индекс с `text_pattern_ops`).',
+                },
+                {
+                  type: 'code',
+                  caption: 'Один и тот же запрос: Seq Scan в PostgreSQL, SCAN в SQLite',
+                  lang: 'text',
+                  code: '-- PostgreSQL\nEXPLAIN ANALYZE SELECT * FROM users WHERE email LIKE \'%@gmail.com\';\n\nSeq Scan on users  (cost=0.00..1834.00 rows=500 width=72)\n                   (actual time=0.031..21.884 rows=512 loops=1)\n  Filter: (email ~~ \'%@gmail.com\'::text)\n  Rows Removed by Filter: 99512\nPlanning Time: 0.120 ms\nExecution Time: 24.110 ms\n\n-- SQLite: тот же смысл другими словами\nEXPLAIN QUERY PLAN SELECT * FROM users WHERE email LIKE \'%@gmail.com\';\n-- SCAN users\n\nEXPLAIN QUERY PLAN SELECT * FROM users WHERE email LIKE \'anna%\';\n-- SEARCH users USING INDEX users_email_idx (email>? AND email<?)',
+                },
+                {
+                  type: 'p',
+                  text: 'Как читать план. `Seq Scan` — чтение всей таблицы. `cost=0.00..1834.00` — оценка начальной и полной стоимости в условных единицах, `rows` — прогноз числа строк, `width` — средняя ширина строки в байтах. С `ANALYZE` добавляются факты: `actual time`, `rows` (истинное число), `loops` (сколько раз узел выполнялся) и `Rows Removed by Filter` — сколько строк прочитано и выброшено. Главный сигнал: если прогноз `rows` сильно расходится с `actual rows`, статистика устарела — нужен `ANALYZE`; второй сигнал — `Seq Scan` с большим `Rows Removed` на большой таблице. Хороший план выглядит иначе: `Index Scan using users_email_idx on users (cost=0.42..8.44 rows=1 ...)`, где планировщик ожидает одну строку. Есть ещё `Index Only Scan` (все нужные колонки есть в индексе, в таблицу не идём) и `Bitmap Heap Scan` (индекс собирает битовую карту страниц, потом они читаются пачкой — компромисс для средних долей выборки).',
+                },
+                {
+                  type: 'note',
+                  text: 'Для поиска подстроки нужны другие инструменты: триграммный индекс (`pg_trgm` + GIN в PostgreSQL), полнотекстовый поиск (`tsvector`, FTS5 в SQLite) или денормализация (отдельная колонка с извлечённым доменом email). `ESCAPE` на выбор индекса не влияет — он про корректность шаблона, а не про скорость.',
                 },
               ],
             },
@@ -1413,6 +1889,24 @@ INSERT INTO users VALUES
                     hint: 'UPPER(email) AS upper_email, LENGTH(email) AS len',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Всё, что делает функцию от колонки в `WHERE`, отключает индекс: `WHERE LENGTH(email) > 20`, `WHERE UPPER(email) = ...`, `WHERE SUBSTRING(phone, 1, 2) = \'+7\'`. Это не приговор — это повод либо переписать условие в терминах самой колонки, либо создать индекс по выражению. В PostgreSQL такой индекс полностью решает проблему, если выражение в запросе совпадает с выражением в индексе символ в символ.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Индекс по выражению вместо Seq Scan',
+                  lang: 'sql',
+                  code: '-- запрос с функцией\nSELECT id FROM users WHERE UPPER(email) = \'ANNA@X.COM\';\n\n-- индекс по тому же выражению\nCREATE INDEX users_email_upper_idx ON users (UPPER(email));\n\n-- теперь план: Index Scan using users_email_upper_idx',
+                },
+                {
+                  type: 'p',
+                  text: 'Отдельно про регистр. PostgreSQL сравнивает строки по collation базы: порядок и равенство зависят от правил языка, а `LOWER`/`UPPER` — от локали, а не от Unicode-таблиц. Поэтому регистронезависимый поиск надёжнее делать одним из трёх способов: `LOWER(email)` плюс индекс по выражению, тип `citext`, или `ILIKE` (с индексом `pg_trgm` для скорости). Выбор зависит от того, нужен ли вам ещё и поиск по подстроке.',
+                },
+                {
+                  type: 'note',
+                  text: 'Нормализация на входе дешевле, чем функции в каждом запросе: сохраняйте email как `LOWER(TRIM(email))`, телефон — в формате E.164, и тогда `WHERE email = $1` будет и точным, и индексируемым. Это же правило спасает от дублей «Anna@x.com» и «anna@x.com » — самой частой причины двух аккаунтов у одного человека.',
+                },
               ],
             },
           ],
@@ -1440,6 +1934,24 @@ INSERT INTO users VALUES
                   caption: 'Арифметика дат',
                   code: `SELECT\n    NOW() + INTERVAL '1 day'   AS tomorrow,\n    NOW() - INTERVAL '7 days'  AS week_ago,\n    NOW() + INTERVAL '1 hour'  AS in_hour,\n    AGE(NOW(), '2020-01-01')   AS since_2020;   -- 5 years 10 mons 2 days\n\n-- В WHERE:\nSELECT * FROM orders\nWHERE created_at >= NOW() - INTERVAL '7 days';`,
                 },
+                {
+                  type: 'p',
+                  text: 'Дата в SQL — отдельный тип с арифметикой, а не строка. В PostgreSQL два основных варианта: `timestamptz` хранит **момент времени** (внутри — UTC, 8 байт), при выводе конвертируется в часовой пояс сессии; `timestamp` хранит «локальные часы без пояса» — то же значение при смене пояса сессии означает другое физическое время. Правило: события (`created_at`, `paid_at`) — `timestamptz`; календарные дни (дата рождения, день доставки) — `date`.',
+                },
+                {
+                  type: 'p',
+                  text: 'Арифметика дат подчиняется простым правилам: `date + integer` = дата через N дней, `date - date` = число дней (integer), `timestamp + interval` = timestamp. `INTERVAL` задаётся строкой: `INTERVAL \'7 days\'`, `INTERVAL \'2 hours 30 minutes\'`, `INTERVAL \'1 month\'`. Важная тонкость: `NOW()` возвращает время **начала транзакции**, а не текущее. В долгой транзакции `NOW()` не меняется — это правильно для согласованности и неожиданно, если вы замеряете длительность операции. Для реального времени есть `clock_timestamp()`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Границы периода и разница дат',
+                  lang: 'sql',
+                  code: 'SELECT\n    DATE_TRUNC(\'month\', NOW())                      AS month_start,\n    DATE_TRUNC(\'month\', NOW()) + INTERVAL \'1 month\' AS next_month,\n    DATE_TRUNC(\'month\', NOW()) - INTERVAL \'1 month\' AS prev_month,\n    CURRENT_DATE - DATE \'2025-01-01\'                AS days_passed,\n    EXTRACT(EPOCH FROM (NOW() - created_at)) / 3600 AS hours_ago\nFROM orders LIMIT 1;',
+                },
+                {
+                  type: 'note',
+                  text: 'В SQLite даты — это `TEXT` в формате `YYYY-MM-DD HH:MM:SS`, `REAL` (юлианский день) или `INTEGER` (unixepoch). Нет `INTERVAL`, `DATE_TRUNC` и `EXTRACT`: вместо них `date()`, `datetime()`, `strftime(\'%Y-%m\', created_at)`, `julianday(b) - julianday(a)`. Сравнение ISO-строк работает лексикографически и поэтому «случайно» правильно — но только для формата с ведущими нулями.',
+                },
               ],
             },
             {
@@ -1461,6 +1973,24 @@ INSERT INTO users VALUES
                   code: `SELECT * FROM orders\nWHERE created_at >= NOW() - INTERVAL '7 days'\n  AND created_at < NOW()           -- не включать будущее\nORDER BY created_at DESC;`,
                 },
                 { type: 'note', text: 'Границы диапазона: `>= начало` и `< конец` — стандарт. Если написать `BETWEEN начало AND конец`, то `конец` включится, и вы захватите лишнюю секунду. Для «за последние 7 дней» — `>= NOW() - INTERVAL \'7 days\'`.' },
+                {
+                  type: 'p',
+                  text: '`DATE_TRUNC(\'month\', created_at)` возвращает `timestamp` начала месяца, поэтому `GROUP BY` по нему даёт ровно одну строку на месяц, а `ORDER BY month` сортирует хронологически. Если группировать по строке `\'2025-01\'`, тип будет `text`, и сортировка — лексикографическая: для ISO-формата результат совпадает, но полагаться на это совпадение не стоит. Дальше начинается главная болезнь отчётов по периодам — **пропущенные периоды**. `GROUP BY` не создаёт строк для месяцев, в которых не было заказов, и график «выручка по месяцам» показывает дыру, которую бизнес читает как «падение до нуля». Лечится генерацией полного ряда периодов и `LEFT JOIN` к фактам: в PostgreSQL — `generate_series`, в SQLite — рекурсивный CTE.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Заполнение пропущенных месяцев',
+                  lang: 'sql',
+                  code: '-- PostgreSQL\nSELECT m.month,\n       COUNT(o.id)               AS orders_count,\n       COALESCE(SUM(o.total), 0) AS revenue\nFROM generate_series(\n         DATE_TRUNC(\'month\', NOW()) - INTERVAL \'5 months\',\n         DATE_TRUNC(\'month\', NOW()),\n         INTERVAL \'1 month\'\n     ) AS m(month)\nLEFT JOIN orders o\n       ON DATE_TRUNC(\'month\', o.created_at) = m.month\n      AND o.status = \'paid\'\nGROUP BY m.month\nORDER BY m.month;',
+                },
+                {
+                  type: 'p',
+                  text: 'И про индексы в таких запросах. Условие `DATE_TRUNC(\'month\', created_at) = \'2025-11-01\'` в `WHERE` — функция от колонки, индекс не применится. Правильно ограничивать период по «сырой» колонке: `created_at >= \'2025-11-01\' AND created_at < \'2025-12-01\'`. Тогда индекс по `created_at` работает, а `DATE_TRUNC` остаётся только в `SELECT` и `GROUP BY`, где он ничего не ломает.',
+                },
+                {
+                  type: 'note',
+                  text: 'Про недели: `DATE_TRUNC(\'week\', ...)` в PostgreSQL начинает неделю с понедельника по ISO, а `EXTRACT(DOW ...)` нумерует дни с воскресенья = 0. Смешение двух конвенций в одном отчёте даёт «сдвиг на день», который ищут часами.',
+                },
               ],
             },
             {
@@ -1558,6 +2088,24 @@ INSERT INTO users VALUES
                   caption: 'INTERSECT и EXCEPT',
                   code: `-- INTERSECT: email, которые есть и там, и там\nSELECT email FROM users\nINTERSECT\nSELECT email FROM leads;\n\n-- EXCEPT: email из users, которых НЕТ в leads\nSELECT email FROM users\nEXCEPT\nSELECT email FROM leads;\n\n-- Порядок важен: EXCEPT A B ≠ EXCEPT B A`,
                 },
+                {
+                  type: 'p',
+                  text: '`UNION` — операция над множествами: результат содержит строки, которые есть хотя бы в одном входе, причём без дубликатов. Физически это конкатенация двух потоков плюс дедупликация — сортировка (`Unique` поверх `Sort`) или хеш (`HashAggregate`/`HashSetOp`). Отсюда и цена: `UNION` читает оба входа целиком, даже если снаружи стоит `LIMIT 10`.',
+                },
+                {
+                  type: 'p',
+                  text: 'Как выбирать инструмент. `JOIN` — «дополнить строку колонками из другой таблицы» (горизонтально). `UNION` — «сложить строки из разных источников в один список» (вертикально). `OR`/`IN` — «несколько условий на одну и ту же таблицу». `EXISTS`/`IN` с подзапросом — «отфильтровать по наличию в другом наборе». Типичная ошибка новичка — `UNION` там, где нужен `OR`, и наоборот: они дают разные результаты и разную производительность.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Одна задача — разные инструменты',
+                  lang: 'sql',
+                  code: '-- UNION: строки из двух таблиц в один список\nSELECT email FROM users\nUNION\nSELECT email FROM leads;\n\n-- OR: два условия на одну таблицу\nSELECT email FROM users WHERE status = \'active\' OR total_orders > 0;\n\n-- JOIN: дополнить строку колонками\nSELECT u.email, COUNT(o.id) AS orders_count\nFROM users u LEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.email;',
+                },
+                {
+                  type: 'note',
+                  text: 'Колонки в `UNION` сопоставляются **по позиции**, а не по имени: `SELECT id, email FROM users UNION SELECT email, id FROM leads` соберёт мусор без единой ошибки, если типы совместимы. Типы приводятся к общему: в PostgreSQL `SELECT 1 UNION SELECT \'a\'` упадёт с `UNION types integer and text cannot be matched`, в SQLite типы динамические, и в одной колонке окажутся `1` и `\'a\'`.',
+                },
               ],
             },
             {
@@ -1583,6 +2131,24 @@ INSERT INTO users VALUES
                   code: `(SELECT id, email, 'user' AS source FROM users)\nUNION ALL\n(SELECT id, email, 'lead' AS source FROM leads)\nORDER BY id DESC\nLIMIT 100;`,
                 },
                 { type: 'note', text: 'UNION ALL быстрее UNION: дедупликация требует сортировки или хеширования всего результата. Если дубли не важны или их нет — всегда UNION ALL. На собеседовании «UNION vs UNION ALL» — частый вопрос.' },
+                {
+                  type: 'p',
+                  text: '`ORDER BY` и `LIMIT` в `UNION` относятся ко **всему** результату, а не к последнему `SELECT`. Поэтому «взять по три последних из каждой таблицы» требует скобок: без них `LIMIT` применится после объединения. Имена колонок результата берутся из первого `SELECT` — сортировка по имени из второй ветви не сработает, а `ORDER BY 1` работает, но хрупок при правке списка колонок.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Скобки: ограничение ветви против ограничения результата',
+                  lang: 'sql',
+                  code: '-- по 3 последних из каждой таблицы, затем объединить\n(SELECT id, created_at FROM orders ORDER BY created_at DESC LIMIT 3)\nUNION ALL\n(SELECT id, created_at FROM archive ORDER BY created_at DESC LIMIT 3)\nORDER BY created_at DESC;\n\n-- без скобок ORDER BY/LIMIT относятся ко всему UNION\nSELECT id FROM orders\nUNION ALL\nSELECT id FROM archive\nORDER BY id DESC\nLIMIT 3;',
+                },
+                {
+                  type: 'p',
+                  text: 'Производительность. `UNION` = `UNION ALL` + дедупликация, поэтому если ветви заведомо не пересекаются (разные статусы, разные метки источника), берите `UNION ALL`: сэкономите сортировку или хеш всего результата. Если дедупликация нужна, но результат большой, иногда выгоднее сложить через `UNION ALL` и один раз сгруппировать снаружи — планировщик сможет использовать индекс и не будет сортировать дважды.',
+                },
+                {
+                  type: 'note',
+                  text: '`UNION` не гарантирует порядок строк. Даже если каждая ветвь отсортирована, итог может прийти в любом порядке — сортировка возможна только явным `ORDER BY` в конце. И `LIMIT` без `ORDER BY` в `UNION` так же недетерминирован, как в обычном запросе.',
+                },
               ],
             },
             {
@@ -1635,6 +2201,24 @@ INSERT INTO leads VALUES
                     hint: 'UNION (не UNION ALL!) — иначе `shared@x.com` попадёт дважды. ORDER BY — в самом конце, после второго SELECT.',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Практический приём, который стоит запомнить: **метка источника**. Когда вы объединяете строки из разных таблиц, добавьте константу — она поедет в результат и позволит отличить происхождение строки: `SELECT id, email, \'user\' AS source FROM users UNION ALL SELECT id, email, \'lead\' AS source FROM leads`. Без метки после `UNION` невозможно понять, откуда пришла строка, и приходится снова лезть в обе таблицы.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Метка источника и поиск дублей',
+                  lang: 'sql',
+                  code: '-- откуда пришла строка\nSELECT email, \'user\' AS source FROM users\nUNION ALL\nSELECT email, \'lead\' AS source FROM leads\nORDER BY email;\n\n-- поиск дублей по email после объединения\nSELECT email, COUNT(*) AS cnt\nFROM (\n    SELECT email FROM users\n    UNION ALL\n    SELECT email FROM leads\n) t\nGROUP BY email\nHAVING COUNT(*) > 1\nORDER BY cnt DESC;',
+                },
+                {
+                  type: 'p',
+                  text: 'Здесь же — граница применимости `UNION`. Он не «дотягивает» колонки: если после объединения нужны данные из `order_items`, придётся снова соединять результат с таблицей, а для этого нужен ключ, которого в объединённом наборе может не быть. Правило: `UNION` — финальный шаг отчёта, а не промежуточный конструктор. Если вы объединяете, чтобы потом обогатить, — скорее всего, нужен `JOIN` (возможно, `FULL OUTER`) или два отдельных запроса.',
+                },
+                {
+                  type: 'note',
+                  text: '`UNION` с одинаковыми ветвями — признак сгенерированного кода или копипасты. Дедупликация такой запрос не спасёт от вдвое большего времени выполнения: сначала конкатенация, потом удаление дублей. Проверьте план: `Append` + `Unique`/`HashAggregate` — если ветви идентичны, это лишняя работа.',
+                },
               ],
             },
             {
@@ -1674,6 +2258,24 @@ INSERT INTO leads VALUES
                   code: `-- Простая форма: CASE column WHEN value\nSELECT\n    id,\n    CASE status\n        WHEN 'paid'      THEN 'Оплачен'\n        WHEN 'shipped'   THEN 'Отправлен'\n        WHEN 'cancelled' THEN 'Отменён'\n        ELSE 'Новый'\n    END AS status_ru\nFROM orders;\n\n-- Поисковая форма: CASE WHEN condition\nSELECT\n    id,\n    total,\n    CASE\n        WHEN total < 1000  THEN 'дешёвый'\n        WHEN total < 5000  THEN 'средний'\n        ELSE                    'дорогой'\n    END AS price_category\nFROM orders;`,
                 },
                 { type: 'note', text: 'CASE выполняется по порядку: срабатывает первое подходящее WHEN. Поэтому «WHEN total < 1000 ... WHEN total < 5000 ...» — правильно, а наоборот — нет (всё меньше 5000 попадёт во вторую ветку).' },
+                {
+                  type: 'p',
+                  text: '`CASE` возвращает **одно значение**, поэтому все ветви должны иметь совместимый тип: PostgreSQL выведет общий тип, и `CASE WHEN ok THEN 1 ELSE \'нет\' END` даст `text` (или ошибку в зависимости от версии и контекста). Ветви проверяются сверху вниз, первая истинная выигрывает, остальные **не вычисляются** — на этом строится защита от деления на ноль: `CASE WHEN qty > 0 THEN total / qty ELSE NULL END` не упадёт, хотя деление в тексте запроса присутствует. Две формы `CASE` — не одно и то же. Простая форма `CASE status WHEN \'paid\' THEN ...` сравнивает через `=`, а `NULL = NULL` даёт `UNKNOWN`, поэтому ветка `WHEN NULL THEN` не сработает **никогда**: NULL не равен даже самому себе. Для NULL нужна поисковая форма с `IS NULL`. И `ELSE` не обязателен: без него невыполненные условия дают `NULL`, а не ошибку, — частая причина «пустых» категорий в отчёте.',
+                },
+                {
+                  type: 'code',
+                  caption: 'NULL, типы и отсутствующий ELSE',
+                  lang: 'sql',
+                  code: 'SELECT id,\n       CASE status\n           WHEN \'paid\'    THEN \'оплачен\'\n           WHEN \'shipped\' THEN \'отправлен\'\n           -- WHEN NULL THEN ...  -- не сработает никогда\n       END AS status_ru,          -- для \'new\' будет NULL, а не \'новый\'\n       CASE WHEN paid_at IS NULL THEN \'не оплачен\' ELSE \'оплачен\' END AS paid_flag,\n       CASE WHEN qty > 0 THEN total / qty ELSE NULL END AS price_per_unit\nFROM orders;',
+                },
+                {
+                  type: 'p',
+                  text: '`CASE` — это выражение, поэтому его можно использовать везде, где допустимо значение: в `SELECT`, `WHERE`, `GROUP BY` (группировка по бакетам), `ORDER BY` (сортировка по категории, а не по исходному значению) и внутри агрегатов. Но помните: `CASE` в `WHERE` или `GROUP BY` — это функция от колонки, и индекс по исходной колонке перестаёт помогать.',
+                },
+                {
+                  type: 'note',
+                  text: 'Порядок ветвей — часть бизнес-правила: сначала узкие и граничные случаи, потом общие. `CASE WHEN total < 1000 THEN \'дешёвый\' WHEN total < 5000 THEN \'средний\' ELSE \'дорогой\' END` корректен, а обратный порядок отправит всё дешёвое в «средний». Тест на границах (999, 1000, 4999, 5000) — обязателен.',
+                },
               ],
             },
             {
@@ -1701,6 +2303,24 @@ INSERT INTO leads VALUES
                   code: `SELECT\n    user_id,\n    SUM(total) FILTER (WHERE status = 'paid')      AS paid_revenue,\n    SUM(total) FILTER (WHERE status = 'cancelled') AS cancelled_revenue\nFROM orders\nGROUP BY user_id;`,
                 },
                 { type: 'note', text: 'FILTER короче и читаемее, но только PostgreSQL с 9.4. SUM(CASE WHEN) — универсально, но длиннее. На собеседовании «как посчитать два статуса в одном запросе?» — оба варианта правильные.' },
+                {
+                  type: 'p',
+                  text: '`COUNT(*) FILTER (WHERE p)` — синтаксический сахар, но не полный эквивалент `SUM(CASE WHEN p THEN 1 ELSE 0 END)`. Разница видна на пустых группах и на NULL: `FILTER` **исключает** строки до агрегации, поэтому `SUM(total) FILTER (WHERE p)` по группе без подходящих строк даёт NULL. `SUM(CASE WHEN p THEN total ELSE 0 END)` даёт 0 — строки остаются, просто с нулём. Оба варианта правильные; вопрос в том, что должно быть в отчёте — «ноль» или «нет данных».',
+                },
+                {
+                  type: 'code',
+                  caption: 'FILTER, SUM(CASE ...) и оконный аналог',
+                  lang: 'sql',
+                  code: 'SELECT\n    COUNT(*) FILTER (WHERE status = \'paid\')                AS paid_filter,\n    SUM(CASE WHEN status = \'paid\' THEN 1 ELSE 0 END)       AS paid_case,\n    SUM(CASE WHEN status = \'paid\' THEN total END)          AS paid_sum_or_null,\n    SUM(total) FILTER (WHERE status = \'paid\')              AS paid_sum_filter,\n    COALESCE(SUM(total) FILTER (WHERE status = \'paid\'), 0) AS paid_sum_zero\nFROM orders;\n\n-- окно: каждая строка + агрегат по её пользователю, без свёртки\nSELECT id, user_id, total,\n       SUM(total) OVER (PARTITION BY user_id)         AS user_revenue,\n       ROW_NUMBER() OVER (PARTITION BY user_id\n                          ORDER BY created_at DESC)   AS rn_desc\nFROM orders\nWHERE status = \'paid\';',
+                },
+                {
+                  type: 'p',
+                  text: 'Оконные функции — следующий уровень после `GROUP BY`, и знать их нужно хотя бы «на узнавание»: они считают агрегат **не сворачивая строки**. `SUM(total) OVER (PARTITION BY user_id)` вернёт каждую строку и рядом сумму по её пользователю, `ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at)` нумерует заказы внутри пользователя, `RANK()` даёт одинаковые номера при равных значениях, `LAG/LEAD` — соседние строки (прирост выручки день к дню). Вычисляются окна после `HAVING` и до `ORDER BY`.',
+                },
+                {
+                  type: 'note',
+                  text: 'Главный практический кейс «в одном запросе» — PIVOT, то есть статусы в колонки. `SUM(CASE ...)` и `FILTER` делают это переносимо; в PostgreSQL есть `crosstab` из `tablefunc`, но он требует установки расширения и хуже читается. `FILTER` поддерживается в PostgreSQL с 9.4, в SQLite — с 3.30, поэтому на собеседовании называйте оба варианта и объясняйте разницу в NULL.',
+                },
               ],
             },
             {
@@ -1772,6 +2392,24 @@ INSERT INTO orders VALUES
                     },
                     hint: 'CASE WHEN total < 1000 THEN ... WHEN total < 3000 THEN ... ELSE ... END AS price_cat',
                   },
+                },
+                {
+                  type: 'p',
+                  text: '`CASE` в `WHERE` — почти всегда проблема производительности: `WHERE CASE WHEN ... END = \'дешёвый\'` не sargable, и планировщик пойдёт `Seq Scan`. Если категоризация нужна для фильтрации, разверните её обратно в условия по диапазонам: `WHERE total < 1000` для «дешёвых», `WHERE total >= 1000 AND total < 3000` для «средних». Тогда индексы по `total` снова работают, а бизнес-правило остаётся тем же.',
+                },
+                {
+                  type: 'code',
+                  caption: 'CASE в фильтре против явных диапазонов',
+                  lang: 'sql',
+                  code: '-- плохо: функция от колонки, индекс по total не используется\nSELECT id FROM orders\nWHERE CASE WHEN total < 1000 THEN \'дешёвый\'\n           WHEN total < 3000 THEN \'средний\'\n           ELSE \'дорогой\' END = \'дешёвый\';\n\n-- хорошо: тот же смысл, предикат по колонке\nSELECT id FROM orders WHERE total < 1000;\n\n-- если категорий несколько — OR по диапазонам\nSELECT id FROM orders\nWHERE total < 1000 OR total >= 5000;',
+                },
+                {
+                  type: 'p',
+                  text: '`ELSE` ставьте всегда, даже когда «остальных не бывает». Без `ELSE` новое значение в данных (новый статус, отрицательная сумма, NULL) молча провалится в `NULL` — и в отчёте появится пустая категория, которую никто не искал. Явный `ELSE \'прочее\'` превращает такую ситуацию в видимую и обсуждаемую, а не в тихий пропуск строк.',
+                },
+                {
+                  type: 'note',
+                  text: 'Не путайте `CASE` и `COALESCE`: `COALESCE(a, b)` — про NULL, `CASE` — про произвольное условие. Запись `CASE WHEN a IS NULL THEN b ELSE a END` эквивалентна `COALESCE(a, b)`, но длиннее и хуже читается; для двух-трёх fallback-значений всегда `COALESCE`.',
                 },
               ],
             },

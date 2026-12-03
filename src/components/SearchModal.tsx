@@ -1,20 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useDeferredValue, useMemo, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { Search, X, BookOpen, HelpCircle } from 'lucide-react';
 import { searchContent } from '@/lib/search';
-import { useDeferredValue } from 'react';
+import { getCoursesVersion, subscribeCourses } from '@/data';
+import { splitHighlightParts } from '@/lib/highlight';
 import { cn } from '@/lib/utils';
 
 function highlightMatch(text: string, query: string) {
-  if (!query.trim()) return text;
-  const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(`(${safeQuery})`, 'gi');
-  const parts = text.split(regex);
-
-  return parts.map((part, i) =>
-    regex.test(part)
-      ? <mark key={i} className="bg-yellow-200/80 text-black rounded-sm px-0.5">{part}</mark>
-      : part
+  return splitHighlightParts(text, query).map((part, i) =>
+    part.hit ? (
+      <mark key={i} className="bg-yellow-200/80 text-black rounded-sm px-0.5">{part.text}</mark>
+    ) : (
+      part.text
+    )
   );
 }
 
@@ -29,15 +27,35 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Элемент, который был в фокусе до открытия: вернём ему фокус при закрытии.
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const results = searchContent(deferredQuery);
+  // useMemo: поиск дорогой, а модалка перерисовывается на каждый hover строки.
+  // Версия каталога в зависимостях: после сохранения курса в редакторе
+  // результаты обновляются, а не остаются от старого каталога.
+  const coursesVersion = useSyncExternalStore(subscribeCourses, getCoursesVersion);
+  const results = useMemo(
+    () => searchContent(deferredQuery, coursesVersion),
+    [deferredQuery, coursesVersion],
+  );
 
   useEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
+    if (!isOpen) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    setQuery('');
+    setActiveIndex(0);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 50);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      const previous = previousFocusRef.current;
+      if (previous && previous.isConnected) previous.focus();
+      previousFocusRef.current = null;
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -53,7 +71,10 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         onClose();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActiveIndex((i) => Math.min(i + 1, results.length - 1));
+        // При пустом списке индекс -1 сломал бы Enter и подсветку строки.
+        setActiveIndex((i) =>
+          results.length === 0 ? 0 : Math.min(i + 1, results.length - 1)
+        );
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setActiveIndex((i) => Math.max(i - 1, 0));
@@ -63,6 +84,32 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         if (res) {
           navigate(`/course/${res.courseSlug}/lesson/${res.lessonId}?step=${res.stepIndex}`);
           onClose();
+        }
+      } else if (e.key === 'Tab') {
+        // Focus trap: Tab/Shift+Tab ходят по кругу внутри диалога.
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusable = Array.from(
+          dialog.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusable.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        const inside = active instanceof Node && dialog.contains(active);
+        if (e.shiftKey) {
+          if (!inside || active === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!inside || active === last) {
+          e.preventDefault();
+          first.focus();
         }
       }
     };
@@ -77,7 +124,10 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-[10vh] px-4" role="dialog" aria-modal="true" aria-label="Поиск">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
 
-      <div className="relative w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
+      <div
+        ref={dialogRef}
+        className="relative w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
+      >
         <div className="flex items-center border-b border-border px-4">
           <Search className="h-5 w-5 text-muted-foreground shrink-0" />
           <input
@@ -86,6 +136,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Поиск по всем урокам и заданиям..."
+            aria-label="Поиск по урокам и заданиям"
             className="flex-1 bg-transparent px-4 py-4 text-base outline-none placeholder:text-muted-foreground"
           />
           <button onClick={onClose} className="rounded p-1 hover:bg-accent text-muted-foreground" aria-label="Закрыть">

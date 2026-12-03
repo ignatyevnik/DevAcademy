@@ -157,6 +157,10 @@ export default function CoursePage() {
                 ) : (
                   <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-center">
                     <p className="text-xs font-medium">Сбросить весь прогресс курса?</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Будут удалены пройденные шаги, результаты квизов, повторение,
+                      заметки и закладки этого курса.
+                    </p>
                     <div className="mt-2 flex justify-center gap-2">
                       <Button size="sm" variant="destructive" onClick={onReset}>
                         Да, сбросить

@@ -1,34 +1,31 @@
 /// <reference lib="webworker" />
 import initSqlJs, { type Database, type SqlJsStatic, type QueryExecResult } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+import { assertSafe, executeWithRowLimit, parseBaseTables } from './sql-policy';
 
 type Msg =
     | { id: number; type: 'init' }
     | { id: number; type: 'create'; handle: string; schema: string }
     | { id: number; type: 'run'; handle: string; sql: string; forbidden?: string[] }
-    | { id: number; type: 'evaluate'; schema: string; sql: string }
+    | {
+          id: number;
+          type: 'evaluate';
+          schema: string;
+          sql: string;
+          forbidden?: string[];
+          /** true — проверяем ответ студента: та же политика, что и в песочнице. */
+          check?: boolean;
+      }
     | { id: number; type: 'close'; handle: string };
 
-let SQL: SqlJsStatic | null = null;
-const databases = new Map<string, Database>();
-
-const DANGEROUS =
-    /\b(DROP|DELETE|UPDATE|INSERT|ALTER|ATTACH|DETACH|PRAGMA|VACUUM|REINDEX)\b/i;
-const CREATE_TABLE = /\bCREATE\s+(?!TEMP(ORARY)?\s+TABLE)\w+/i;
-
-function assertSafe(text: string, forbidden: string[] = []) {
-    if (DANGEROUS.test(text)) {
-        throw new Error('В песочнице разрешены только SELECT-запросы (без DDL/DML).');
-    }
-    if (CREATE_TABLE.test(text)) {
-        throw new Error('Создание постоянных таблиц запрещено. Используйте CREATE TEMP TABLE.');
-    }
-    for (const pattern of forbidden) {
-        if (new RegExp(pattern, 'i').test(text)) {
-            throw new Error('Запрос содержит запрещённую конструкцию.');
-        }
-    }
+interface SandboxDatabase {
+    db: Database;
+    /** Базовые таблицы из схемы задания — их менять нельзя. */
+    baseTables: string[];
 }
+
+let SQL: SqlJsStatic | null = null;
+const databases = new Map<string, SandboxDatabase>();
 
 self.onmessage = async (e: MessageEvent<Msg>) => {
     const msg = e.data;
@@ -46,26 +43,33 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
         if (msg.type === 'create') {
             const db = new SQL.Database();
             if (msg.schema) db.run(msg.schema);
-            databases.set(msg.handle, db);
+            databases.set(msg.handle, {
+                db,
+                baseTables: parseBaseTables(msg.schema),
+            });
             self.postMessage({ id: msg.id, ok: true });
             return;
         }
 
         if (msg.type === 'run') {
-            const db = databases.get(msg.handle);
-            if (!db) throw new Error('БД не найдена');
-            assertSafe(msg.sql, msg.forbidden);
-            const results: QueryExecResult[] = db.exec(msg.sql);
+            const entry = databases.get(msg.handle);
+            if (!entry) throw new Error('БД не найдена');
+            assertSafe(msg.sql, msg.forbidden, entry.baseTables);
+            const results: QueryExecResult[] = executeWithRowLimit(entry.db, msg.sql);
             self.postMessage({ id: msg.id, ok: true, results });
             return;
         }
 
         if (msg.type === 'evaluate') {
-            // Свежая БД с той же схемой — для эталонного ответа
+            // Свежая БД с той же схемой — для проверки ответа и для эталонного решения.
+            // check=true — ответ студента: применяем политику песочницы и лимит строк.
+            // Без check — доверенный режим (эталонное решение), ограничения не нужны.
             const db = new SQL.Database();
             try {
-                db.run(msg.schema);
-                const results: QueryExecResult[] = db.exec(msg.sql);
+                if (msg.schema) db.run(msg.schema);
+                const results: QueryExecResult[] = msg.check
+                    ? runChecked(db, msg)
+                    : db.exec(msg.sql);
                 self.postMessage({ id: msg.id, ok: true, results });
             } finally {
                 db.close();
@@ -74,9 +78,9 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
         }
 
         if (msg.type === 'close') {
-            const db = databases.get(msg.handle);
-            if (db) {
-                db.close();
+            const entry = databases.get(msg.handle);
+            if (entry) {
+                entry.db.close();
                 databases.delete(msg.handle);
             }
             self.postMessage({ id: msg.id, ok: true });
@@ -90,5 +94,11 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
         });
     }
 };
+
+/** Проверка ответа студента: политика песочницы + лимит изменённых строк. */
+function runChecked(db: Database, msg: Extract<Msg, { type: 'evaluate' }>): QueryExecResult[] {
+    assertSafe(msg.sql, msg.forbidden ?? [], parseBaseTables(msg.schema));
+    return executeWithRowLimit(db, msg.sql);
+}
 
 export { };

@@ -454,5 +454,200 @@ export function CourseIcon({
           </g>
         </svg>
       );
+
+    case 'fastapi':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          {/* Молния — скорость и async */}
+          <path
+            d="M27 8 14 27h7.5L21 40l13-19h-7.5z"
+            fill="#fff"
+          />
+          <g stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.75">
+            <path d="M11 14h5M9 20h5M11 26h4" />
+          </g>
+        </svg>
+      );
+
+    case 'redis':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          {/* Стопка «данных» */}
+          <g fill="#fff">
+            <ellipse cx="24" cy="13" rx="11" ry="4" />
+            <path d="M13 13v5c0 2.2 4.9 4 11 4s11-1.8 11-4v-5c0 2.2-4.9 4-11 4s-11-1.8-11-4z" opacity="0.85" />
+            <path d="M13 21v5c0 2.2 4.9 4 11 4s11-1.8 11-4v-5c0 2.2-4.9 4-11 4s-11-1.8-11-4z" opacity="0.7" />
+            <path d="M13 29v5c0 2.2 4.9 4 11 4s11-1.8 11-4v-5c0 2.2-4.9 4-11 4s-11-1.8-11-4z" opacity="0.55" />
+          </g>
+        </svg>
+      );
+
+    case 'api':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g
+            stroke="#fff"
+            strokeWidth="2.4"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {/* Фигурные скобки контракта */}
+            <path d="M18 12c-3 0-3 5-4.5 6.5C12 20 10 21 10 24s2 4 3.5 5.5C15 31 15 36 18 36" />
+            <path d="M30 12c3 0 3 5 4.5 6.5C36 20 38 21 38 24s-2 4-3.5 5.5C33 31 33 36 30 36" />
+            {/* Стрелки запроса/ответа */}
+            <path d="M21 20h6M25 18l2 2-2 2" strokeWidth="2" />
+            <path d="M27 28h-6M23 26l-2 2 2 2" strokeWidth="2" />
+          </g>
+        </svg>
+      );
+
+    case 'sre':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Щит надёжности */}
+            <path d="M24 8l11 4v8c0 7-4.6 12.6-11 16-6.4-3.4-11-9-11-16v-8z" />
+            {/* Пульс */}
+            <path d="M17 23h4l2-5 3 10 2-5h3" strokeWidth="2" />
+          </g>
+        </svg>
+      );
+
+    case 'aws':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g fill="#fff">
+            {/* Облако */}
+            <path d="M32 28H17a6 6 0 0 1-.8-11.9A8 8 0 0 1 32 18a5 5 0 0 1 0 10z" opacity="0.95" />
+            {/* Стрелки вверх/вниз — вычисления и хранение */}
+            <path d="M21 33l3 3 3-3" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
+          </g>
+        </svg>
+      );
+
+    case 'go':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round">
+            {/* G */}
+            <path d="M24 14a10 10 0 1 0 0 20c5 0 8-3 9-7h-8" />
+            {/* o */}
+            <circle cx="34" cy="17" r="3.2" fill="#fff" stroke="none" />
+          </g>
+        </svg>
+      );
+
+    case 'broker':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Очередь сообщений */}
+            <rect x="10" y="18" width="8" height="12" rx="2" />
+            <rect x="20" y="18" width="8" height="12" rx="2" />
+            <rect x="30" y="18" width="8" height="12" rx="2" />
+            <path d="M14 18v-5M24 18v-5M34 18v-5" />
+            <path d="M14 30v5M24 30v5M34 30v5" />
+          </g>
+        </svg>
+      );
+
+    case 'mongo':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g fill="#fff">
+            {/* Лист */}
+            <path d="M24 9c7 6 10 12 10 18 0 7-4.5 12-10 12s-10-5-10-12c0-6 3-12 10-18z" opacity="0.95" />
+            <path d="M24 12v25" stroke={accent} strokeWidth="1.8" />
+          </g>
+        </svg>
+      );
+
+    case 'algo':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round">
+            {/* Дерево */}
+            <circle cx="24" cy="13" r="4" />
+            <circle cx="15" cy="30" r="4" />
+            <circle cx="33" cy="30" r="4" />
+            <path d="M22 16.5L17 26.5M26 16.5L31 26.5" />
+            <path d="M15 34v3M33 34v3" />
+          </g>
+        </svg>
+      );
+
+    case 'html':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Угловые скобки разметки */}
+            <path d="M18 15l-7 9 7 9" />
+            <path d="M30 15l7 9-7 9" />
+            <path d="M26 12l-4 24" />
+          </g>
+        </svg>
+      );
+
+    case 'js':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g fill="#fff">
+            {/* JS-«монограмма» */}
+            <path d="M12 21h6v11c0 3-1.6 4.5-4.5 4.5-2 0-3.4-.7-4.3-2l2.7-1.7c.4.7.9 1.1 1.6 1.1.9 0 1.4-.5 1.4-1.7V21z" />
+            <path d="M25 34.6c1.1 1.3 2.8 2 4.6 2 2.7 0 4.6-1.4 4.6-3.8 0-2.2-1.3-3.2-3.7-4.1l-1.1-.4c-1.3-.5-1.8-.9-1.8-1.7 0-.9.7-1.4 1.8-1.4 1.1 0 1.9.4 2.6 1.3l2.6-1.7c-1.1-1.6-2.8-2.4-5.1-2.4-2.9 0-5 1.7-5 4.2 0 2.4 1.4 3.4 3.7 4.2l1.1.4c1.4.5 1.9.9 1.9 1.8 0 1-.8 1.5-2.1 1.5-1.4 0-2.4-.6-3.2-1.7z" />
+          </g>
+        </svg>
+      );
+
+    case 'ts':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g fill="#fff">
+            {/* TS-«монограмма» */}
+            <path d="M10 18h14v4h-5v14h-4V22h-5z" />
+            <path d="M27 34.6c1.1 1.3 2.8 2 4.6 2 2.7 0 4.6-1.4 4.6-3.8 0-2.2-1.3-3.2-3.7-4.1l-1.1-.4c-1.3-.5-1.8-.9-1.8-1.7 0-.9.7-1.4 1.8-1.4 1.1 0 1.9.4 2.6 1.3l2.6-1.7c-1.1-1.6-2.8-2.4-5.1-2.4-2.9 0-5 1.7-5 4.2 0 2.4 1.4 3.4 3.7 4.2l1.1.4c1.4.5 1.9.9 1.9 1.8 0 1-.8 1.5-2.1 1.5-1.4 0-2.4-.6-3.2-1.7z" />
+          </g>
+        </svg>
+      );
+
+    case 'capstone':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            {/* Флаг финиша */}
+            <path d="M14 12v24" />
+            <path d="M14 13h17l-3 5 3 5H14" fill="#fff" fillOpacity="0.95" />
+            <path d="M11 38h8" />
+          </g>
+        </svg>
+      );
+
+    case 'csharp':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
+            {/* C */}
+            <path d="M27 15a9 9 0 1 0 0 18" />
+            {/* # */}
+            <path d="M31 12v24M37 12v24" strokeWidth="2" />
+            <path d="M28 19h12M28 29h12" strokeWidth="2" />
+          </g>
+        </svg>
+      );
   }
 }

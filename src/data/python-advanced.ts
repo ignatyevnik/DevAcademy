@@ -67,6 +67,31 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Забыть self в параметрах — классическая ошибка новичка: def add(name, price) вместо def add(self, name, price). Python вызовет метод с self, а параметров не хватит → TypeError. Запомните: self — всегда первый параметр метода экземпляра.',
                 },
+                {
+                  type: 'p',
+                  text: 'Инструкция `class` — исполняемый код, а не декларация. Python выполняет тело класса в отдельном пространстве имён, складывает результат в словарь и передаёт его метаклассу `type`, который создаёт объект-класс. Поэтому класс — полноправный объект: у него есть `id`, тип `type`, атрибуты и собственный `__dict__`. Экземпляр же хранит только данные, а методы и константы берёт из класса.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Класс как объект и экземпляр как набор данных',
+                  lang: 'python',
+                  code: 'class Cart:\n    """Корзина."""\n    currency = \'RUB\'\n\n    def __init__(self, owner):\n        self.owner = owner\n        self.items = []\n\n    def add(self, name):\n        self.items.append(name)\n        return self\n\nc = Cart(\'Анна\')\n\nprint(type(Cart))            # <class \'type\'> — класс это объект\nprint(type(c))               # <class \'__main__.Cart\'>\nprint(Cart.__dict__.keys())  # dict_keys([... \'currency\', \'__init__\', \'add\' ...])\nprint(c.__dict__)            # {\'owner\': \'Анна\', \'items\': []}\n\n# Метод — функция, которая живёт в классе\nprint(Cart.add)              # <function Cart.add at 0x...>\nprint(c.add)                 # <bound method Cart.add of ...>\nprint(c.add.__self__ is c)   # True — метод «приклеен» к экземпляру',
+                },
+                {
+                  type: 'p',
+                  text: '`c.add` — это не «ссылка на функцию», а новый объект bound method: он хранит `__func__` (исходную функцию) и `__self__` (экземпляр). При каждом обращении он создаётся заново, поэтому `c.add == c.add` даёт `False`. Класс можно передать аргументом, положить в словарь, создать на лету через `type(\'Cart\', (), {...})` — на этом построены ORM, фабрики и реестры плагинов.',
+                },
+                {
+                  type: 'table',
+                  head: ['Вопрос', 'Класс Cart', 'Экземпляр c'],
+                  rows: [
+                    ['Где хранятся методы', 'в Cart.__dict__', 'не хранятся, ищутся в классе'],
+                    ['Где хранятся данные', 'атрибуты класса (currency)', 'в c.__dict__ (owner, items)'],
+                    ['Что вернёт type()', 'type (метакласс)', 'Cart'],
+                    ['Когда создаётся', 'при выполнении class', 'при вызове Cart(...)'],
+                    ['Область видимости', 'одна на программу', 'своя у каждого объекта'],
+                  ],
+                },
               ],
             },
             {
@@ -89,6 +114,30 @@ export const pythonAdvancedCourse: Course = {
                   lang: 'python',
                   caption: 'Когда атрибут класса уместен',
                   code: 'class User:\n    # Константы — неизменяемые, можно на уровне класса\n    MAX_LOGIN_ATTEMPTS = 5\n    ROLE_ADMIN = "admin"\n    ROLE_USER = "user"\n\n    def __init__(self, name, role=ROLE_USER):\n        self.name = name\n        self.role = role\n        self.attempts = 0    # счётчик — у каждого свой, в __init__',
+                },
+                {
+                  type: 'p',
+                  text: 'Поиск атрибута — строгий алгоритм, а не «где-то в классе». Для `obj.x` Python вызывает `type(obj).__getattribute__(obj, \'x\')`, который проверяет: (1) data-дескрипторы в классе и его MRO, (2) `obj.__dict__`, (3) не-data дескрипторы и обычные атрибуты класса, (4) `__getattr__`, если всё предыдущее не нашлось. Понимание порядка объясняет, почему `property` побеждает запись в `__dict__`, а `__slots__` убирает сам `__dict__`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Ручной дескриптор: валидация при записи',
+                  lang: 'python',
+                  code: 'class Positive:\n    """Data-дескриптор: проверяет значение при записи."""\n    def __set_name__(self, owner, name):\n        self.name = f\'_{name}\'\n\n    def __get__(self, obj, objtype=None):\n        if obj is None:                 # доступ через класс\n            return self\n        return getattr(obj, self.name)\n\n    def __set__(self, obj, value):\n        if value < 0:\n            raise ValueError(\'цена не может быть отрицательной\')\n        setattr(obj, self.name, value)\n\nclass Product:\n    price = Positive()        # дескриптор на уровне класса\n\n    def __init__(self, price):\n        self.price = price    # вызовет Positive.__set__\n\np = Product(100)\np.price = 50\ntry:\n    p.price = -1\nexcept ValueError as e:\n    print(e)\nprint(p.__dict__)             # {\'_price\': 50}',
+                },
+                {
+                  type: 'p',
+                  text: '`property`, `classmethod`, `staticmethod` — тоже дескрипторы, только реализованные на C. Data-дескриптор (есть `__set__` или `__delete__`) имеет приоритет над `__dict__`, не-data (только `__get__`) — нет. Поэтому функция в классе становится методом: у неё есть `__get__`, возвращающий bound method. `__slots__` заменяет `__dict__` фиксированным набором слотов: экономия памяти и запрет новых атрибутов, но наследование и `weakref` требуют отдельного внимания.',
+                },
+                {
+                  type: 'table',
+                  head: ['Механизм', 'Поведение', 'Когда использовать'],
+                  rows: [
+                    ['data-дескриптор', '__get__ + __set__, приоритет над __dict__', 'валидация, поля ORM'],
+                    ['property', 'частный случай дескриптора', 'вычисляемое свойство'],
+                    ['__slots__', 'нет __dict__, фиксированные поля', 'много объектов, экономия памяти'],
+                    ['__getattr__', 'вызывается только при неудаче поиска', 'ленивые и динамические атрибуты'],
+                  ],
                 },
               ],
             },
@@ -144,6 +193,20 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'self.count += 1',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Счётчик в задании — минимальный пример владения состоянием. Ключевое решение: `count` живёт в `self`, а не в классе, иначе все Counter делили бы одно число. Второй уровень — инкапсуляция: внешний код не должен менять `count` напрямую, иначе инвариант «счётчик только растёт» ломается. В Python нет `private`, но есть соглашение `_count` и свойство только для чтения.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Counter со слотом и read-only свойством',
+                  lang: 'python',
+                  code: 'class Counter:\n    __slots__ = (\'_count\',)\n\n    def __init__(self, start: int = 0):\n        self._count = start\n\n    def increment(self, step: int = 1) -> None:\n        if step < 0:\n            raise ValueError(\'шаг должен быть положительным\')\n        self._count += step\n\n    @property\n    def count(self) -> int:\n        return self._count\n\nc = Counter()\nc.increment()\nc.increment()\nprint(c.count)       # 2\nprint(hasattr(c, \'__dict__\'))   # False: у класса со __slots__ нет __dict__',
+                },
+                {
+                  type: 'p',
+                  text: '`__slots__` здесь не только экономит память, но и работает контрактом: `c.count = 10` или `c.extra = 1` упадут с `AttributeError`. Это дешёвая защита инварианта в тестовых хелперах, где объекты создаются тысячами. Практическое правило: изменяемое состояние — в `__init__`, доступ снаружи — через методы, а `@property` — когда нужен вычисляемый или read-only атрибут.',
+                },
               ],
             },
           ],
@@ -183,6 +246,31 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'super().__init__(...) — вызвать родительский конструктор. Без этого self.driver не будет установлен, и методы родителя упадут с AttributeError. Если переопределяете метод — вызывайте super(), если хотите сохранить поведение родителя.',
                 },
+                {
+                  type: 'p',
+                  text: 'MRO (Method Resolution Order) — линеаризация графа наследования, по которой Python ищет атрибуты и методы. В Python 3 используется алгоритм C3: он сохраняет порядок объявления баз, не дублирует классы и гарантирует, что родитель идёт раньше своего предка. `super()` — не «вызов родителя», а «следующий класс в MRO текущего экземпляра», поэтому в ромбе он корректно проходит всю цепочку.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Ромб и кооперативный super()',
+                  lang: 'python',
+                  code: 'class A:\n    def ping(self):\n        return [\'A\']\n\nclass B(A):\n    def ping(self):\n        return [\'B\'] + super().ping()\n\nclass C(A):\n    def ping(self):\n        return [\'C\'] + super().ping()\n\nclass D(B, C):\n    def ping(self):\n        return [\'D\'] + super().ping()\n\nprint([cls.__name__ for cls in D.__mro__])\n# [\'D\', \'B\', \'C\', \'A\', \'object\']\nprint(D().ping())\n# [\'D\', \'B\', \'C\', \'A\']',
+                },
+                {
+                  type: 'p',
+                  text: 'Порядок `D, B, C, A, object` — результат C3. Если бы `B` вызывал `A.ping` напрямую (`A.ping(self)`), `C` выпал бы из цепочки и его поведение потерялось. Отсюда правило кооперативного множественного наследования: каждый метод вызывает `super()` и не предполагает, что «родитель» один. Конфликт порядка (например, `class X(A, B)` и `class Y(B, A)`) Python обнаруживает при создании класса: `TypeError: Cannot create a consistent method resolution order`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Ситуация', 'Что делает Python'],
+                  rows: [
+                    ['Одиночное наследование', 'MRO: класс, родитель, ..., object'],
+                    ['Ромб', 'C3: D, B, C, A — каждый класс один раз'],
+                    ['super() в D', 'ищет следующий после D класс в __mro__'],
+                    ['Несогласованный порядок баз', 'TypeError при создании класса'],
+                    ['Явный вызов A.ping(self)', 'ломает цепочку: пропускает C'],
+                  ],
+                },
               ],
             },
             {
@@ -208,6 +296,31 @@ export const pythonAdvancedCourse: Course = {
                     'Наследование даёт все методы родителя сразу; композиция — только то, что явно вызвано',
                     'Наследование жёстче: изменение родителя ломает всех наследников',
                     'Правило: если сомневаетесь — начинайте с композиции',
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Композиция — не «менее мощное наследование», а другой способ связи. Наследование фиксирует отношение «является» на этапе определения класса и связывает подкласс со всеми деталями родителя. Композиция передаёт зависимость снаружи — через конструктор. Это и есть dependency injection в минимальном виде: класс не создаёт клиента сам, а принимает готовый, поэтому в тесте его можно заменить фейком или моком.',
+                },
+                {
+                  type: 'code',
+                  caption: 'ABC-контракт и внедрение зависимости',
+                  lang: 'python',
+                  code: 'from abc import ABC, abstractmethod\n\nclass Notification(ABC):\n    @abstractmethod\n    def send(self, text: str) -> None: ...\n\nclass EmailNotification(Notification):\n    def send(self, text):\n        print(f\'email: {text}\')\n\nclass FakeNotification(Notification):\n    def __init__(self):\n        self.sent = []\n    def send(self, text):\n        self.sent.append(text)\n\nclass OrderService:\n    def __init__(self, notifier: Notification):   # DI через конструктор\n        self.notifier = notifier\n\n    def place(self, order_id: int) -> None:\n        self.notifier.send(f\'заказ {order_id} создан\')\n\nfake = FakeNotification()\nOrderService(fake).place(42)\nprint(fake.sent)    # [\'заказ 42 создан\']',
+                },
+                {
+                  type: 'p',
+                  text: '`ABC` и `@abstractmethod` не дают создать экземпляр без реализации: `Notification()` бросит `TypeError`. Проверка идёт по `__abstractmethods__`, а не по «наличию декоратора», поэтому подкласс обязан реализовать все абстрактные методы. Для утиной типизации без наследования есть `Protocol` (урок про типизацию) — он не требует явного базового класса. Ещё нюанс: `isinstance(x, Notification)` работает и для классов, зарегистрированных через `Notification.register(...)`, хотя они не наследуются.',
+                },
+                {
+                  type: 'table',
+                  head: ['Критерий', 'Наследование', 'Композиция / DI'],
+                  rows: [
+                    ['Связь', 'is-a: LoginPage → Page', 'has-a: Service → Notifier'],
+                    ['Момент связывания', 'при определении класса', 'в рантайме, при создании'],
+                    ['Замена в тестах', 'через подкласс или мок класса', 'через аргумент конструктора'],
+                    ['Хрупкость', 'правка родителя ломает наследников', 'зависимость видна в сигнатуре'],
+                    ['Когда', 'общий контракт и поведение', 'сборка объекта из частей'],
                   ],
                 },
               ],
@@ -264,6 +377,20 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'class Dog(Animal): def speak(self): return "Woof"',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Переопределение метода — это замена поведения, а расширение — обёртка вокруг родительского. Если дочерний класс должен «сделать то же плюс ещё немного», сначала вызывайте `super()`, затем добавляйте своё; если родительский метод не нужен — не вызывайте, но понимайте, что теряете. Частая ошибка — переопределить `__init__` и забыть `super().__init__()`, после чего унаследованные методы падают с `AttributeError` на неинициализированных полях.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Расширение через super() и шаблонный метод',
+                  lang: 'python',
+                  code: 'class Repository:\n    def __init__(self, base_url: str):\n        self.base_url = base_url.rstrip(\'/\')\n        self.cache = {}\n\n    def get(self, key: str) -> str:\n        return f\'{self.base_url}/{key}\'\n\nclass CachedRepository(Repository):\n    def __init__(self, base_url: str, ttl: int = 60):\n        super().__init__(base_url)     # сначала родитель\n        self.ttl = ttl                 # потом своё\n\n    def get(self, key: str) -> str:\n        if key not in self.cache:      # расширение: кэш поверх родителя\n            self.cache[key] = super().get(key)\n        return self.cache[key]\n\nr = CachedRepository(\'https://api.example.com/\')\nprint(r.base_url)    # https://api.example.com',
+                },
+                {
+                  type: 'p',
+                  text: 'Шаблонный метод: базовый класс задаёт скелет алгоритма и вызывает `self.step()`, а подкласс переопределяет шаги. `NotImplementedError` в базовом `get` — не абстракция (создать экземпляр он не мешает), а сигнал «реализуй»; строже — `@abstractmethod`. И помните про порядок: если в `__init__` наследника нужны данные родителя, `super().__init__()` идёт первым; если же родительский конструктор вызывает переопределённый метод, тот может выполниться до готовности полей наследника.',
+                },
               ],
             },
           ],
@@ -298,6 +425,31 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'field(default_factory=list) — правильный способ задать изменяемое значение по умолчанию. items: list = [] вызовет ту же ошибку, что в обычном __init__(lst=[]): один список на все объекты.',
                 },
+                {
+                  type: 'p',
+                  text: '`@dataclass` — генератор кода, а не новый тип. По аннотациям он создаёт `__init__`, `__repr__`, `__eq__` (и по флагам `__lt__`, `__hash__`), а `field()` позволяет управлять каждым полем. `__post_init__` вызывается в конце сгенерированного `__init__` — там валидируют инварианты и вычисляют производные поля. Флаги `frozen=True` (неизменяемость и хешируемость), `slots=True` (память), `kw_only=True` (явные аргументы), `order=True` (сортировка) покрывают почти все бытовые случаи.',
+                },
+                {
+                  type: 'code',
+                  caption: 'frozen, slots, order и field',
+                  lang: 'python',
+                  code: 'from dataclasses import dataclass, field, replace, asdict\n\n@dataclass(frozen=True, slots=True, order=True)\nclass User:\n    email: str\n    age: int = 0\n    tags: list[str] = field(default_factory=list, compare=False)\n\n    def __post_init__(self):\n        if \'@\' not in self.email:\n            raise ValueError(f\'некорректный email: {self.email}\')\n\nu = User(\'a@x.com\', 30, [\'qa\'])\nprint(u)                            # User(email=\'a@x.com\', age=30, tags=[\'qa\'])\nprint(asdict(u))                    # {\'email\': \'a@x.com\', \'age\': 30, \'tags\': [\'qa\']}\nprint(replace(u, age=31))           # новая копия с age=31\nprint(u == User(\'a@x.com\', 30))     # True: tags не участвует в сравнении',
+                },
+                {
+                  type: 'p',
+                  text: 'Когда нужен pydantic, а не dataclass: dataclass не валидирует типы в рантайме и не умеет разбирать JSON. Pydantic v2 (`BaseModel`, `model_validate`, `model_dump`) проверяет и приводит типы, поддерживает alias, вложенные модели и сериализацию — это стандарт для API-схем. Dataclass — для внутренних структур и тестовых данных, где важна скорость создания и отсутствие внешних зависимостей.',
+                },
+                {
+                  type: 'table',
+                  head: ['Критерий', '@dataclass', 'pydantic.BaseModel'],
+                  rows: [
+                    ['Валидация типов', 'нет', 'да, в рантайме'],
+                    ['Разбор JSON', 'вручную', 'model_validate'],
+                    ['Скорость создания', 'высокая', 'ниже из-за валидации'],
+                    ['Зависимость', 'стандартная библиотека', 'внешний пакет'],
+                    ['Когда', 'DTO тестов, внутренние структуры', 'API-схемы, конфиги, входные данные'],
+                  ],
+                },
               ],
             },
             {
@@ -331,6 +483,26 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Если определяете __eq__ — Python по умолчанию обнулит __hash__ (объект станет нехешируемым). Для использования в set/dict добавьте @dataclass(frozen=True) или определите __hash__ вручную. Для автотестов это важно: тестовые данные часто кладут в set/dict.',
+                },
+                {
+                  type: 'p',
+                  text: 'Dunder-методы — реализация протоколов языка. Важно не «знать список», а понимать контракты: `__eq__` должен возвращать `NotImplemented` для чужих типов, а не `False`; `__hash__` обязан быть согласован с `__eq__` (равные объекты — равные хеши); `__lt__` не должен молча сравнивать несравнимое. Если определить `__eq__` и забыть `__hash__`, класс станет нехешируемым: Python выставит `__hash__ = None`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Согласованные __eq__, __lt__ и __hash__',
+                  lang: 'python',
+                  code: 'from functools import total_ordering\n\n@total_ordering\nclass Version:\n    def __init__(self, major: int, minor: int):\n        self.major, self.minor = major, minor\n\n    def _key(self):\n        return (self.major, self.minor)\n\n    def __eq__(self, other):\n        if not isinstance(other, Version):\n            return NotImplemented          # не False!\n        return self._key() == other._key()\n\n    def __lt__(self, other):\n        if not isinstance(other, Version):\n            return NotImplemented\n        return self._key() < other._key()\n\n    def __hash__(self):\n        return hash(self._key())\n\nprint(Version(1, 2) < Version(1, 10))   # True\nprint(len({Version(1, 2), Version(1, 2)}))   # 1',
+                },
+                {
+                  type: 'p',
+                  text: 'Контекстные менеджеры — тот же принцип: `with` вызывает `__enter__`, а `__exit__` получает тип, значение и traceback исключения. Если `__exit__` вернул истину, исключение подавляется; если нет — пробрасывается. `contextlib.contextmanager` позволяет написать менеджер как генератор: код до `yield` — это `__enter__`, после — `__exit__`, а исключение прилетает в точку `yield`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Два способа сделать контекстный менеджер',
+                  lang: 'python',
+                  code: 'from contextlib import contextmanager\nimport time\n\n@contextmanager\ndef timed(label: str):\n    start = time.perf_counter()\n    try:\n        yield                      # точка входа в блок with\n    finally:\n        print(f\'{label}: {time.perf_counter() - start:.3f} c\')\n\nwith timed(\'запрос\'):\n    time.sleep(0.1)\n\nclass Session:\n    def __enter__(self):\n        print(\'open\')\n        return self\n    def __exit__(self, exc_type, exc, tb):\n        print(\'close\')\n        return False               # не подавляем исключения',
                 },
               ],
             },
@@ -382,6 +554,20 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'Point(3, 4) — конструктор уже сгенерирован @dataclass',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'В практике важно не просто «создать dataclass», а зафиксировать инвариант. Поля с изменяемыми значениями — только через `default_factory`; производные значения — через `__post_init__` или `@property`; сравнение — по значимым полям, служебные (`id`, кэш) исключаются через `compare=False`. `dataclasses.asdict()` делает глубокую копию, `replace()` — замену полей, и это разные инструменты.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Вычисляемые свойства и безопасные значения по умолчанию',
+                  lang: 'python',
+                  code: 'from dataclasses import dataclass, field\n\n@dataclass\nclass TestRun:\n    name: str\n    results: list[bool] = field(default_factory=list)\n\n    @property\n    def passed(self) -> int:\n        return sum(self.results)\n\n    @property\n    def rate(self) -> float:\n        return self.passed / len(self.results) if self.results else 0.0\n\nrun = TestRun(\'smoke\')\nrun.results.extend([True, False, True])\nprint(run.passed, round(run.rate, 2))   # 2 0.67\nprint(run)   # TestRun(name=\'smoke\', results=[True, False, True])',
+                },
+                {
+                  type: 'p',
+                  text: 'Ловушка: `results: list[bool] = []` в dataclass — не «стиль», а `ValueError` при импорте: Python защищает от общего списка на все экземпляры. В обычном классе такой защиты нет — там ошибка проявится позже и тихо. Ещё тонкость: `@property` в dataclass не участвует в `__init__` и `__repr__`, поэтому вычисляемые поля не попадают в сравнение — это обычно и нужно.',
+                },
               ],
             },
           ],
@@ -422,6 +608,36 @@ export const pythonAdvancedCourse: Course = {
                     'expect_error, expect_success — читаемые проверки внутри класса',
                   ],
                 },
+                {
+                  type: 'p',
+                  text: 'Page Object — не «обёртка над локаторами», а слой, который переводит действия пользователя в методы на языке предметной области. Три правила: локаторы живут только внутри страницы, методы возвращают `self` для цепочек, проверки инкапсулированы в методах страницы. Экземпляр получает `Page` снаружи, поэтому страницу легко переиспользовать в разных тестах и подменять в юнит-тестах без браузера.',
+                },
+                {
+                  type: 'code',
+                  caption: 'LoginPage: локаторы, действия, проверки',
+                  lang: 'python',
+                  code: 'from dataclasses import dataclass\nfrom playwright.sync_api import Page, expect\n\n@dataclass(frozen=True)\nclass Credentials:\n    email: str\n    password: str\n\nclass LoginPage:\n    def __init__(self, page: Page):\n        self.page = page\n        self.email = page.get_by_label(\'Email\')\n        self.password = page.get_by_label(\'Password\')\n        self.submit = page.get_by_role(\'button\', name=\'Войти\')\n        self.error = page.get_by_role(\'alert\')\n\n    def open(self) -> \'LoginPage\':\n        self.page.goto(\'/login\')\n        return self\n\n    def login(self, creds: Credentials) -> \'LoginPage\':\n        self.email.fill(creds.email)\n        self.password.fill(creds.password)\n        self.submit.click()\n        return self\n\n    def expect_error(self, text: str) -> \'LoginPage\':\n        expect(self.error).to_have_text(text)\n        return self',
+                },
+                {
+                  type: 'list',
+                  items: [
+                    'Локатор объявлен один раз: изменилась вёрстка — правится одна строка, а не сто тестов',
+                    'Методы возвращают self — тест читается как сценарий: open().login(creds).expect_error(...)',
+                    'Проверки на странице, а не в тесте: одинаковые assert не дублируются',
+                    'Локаторы создаются в __init__ лениво — Playwright не обращается к DOM до действия',
+                    'Данные (Credentials) отделены от страницы: их можно переиспользовать в API-тестах',
+                  ],
+                },
+                {
+                  type: 'table',
+                  head: ['Что входит в Page Object', 'Что не входит'],
+                  rows: [
+                    ['локаторы и способы их найти', 'бизнес-правила (скидки, расчёты)'],
+                    ['действия пользователя (fill, click)', 'работа с БД и API'],
+                    ['проверки состояния страницы', 'генерация тестовых данных'],
+                    ['навигация и ожидания', 'настройка браузера и окружения'],
+                  ],
+                },
               ],
             },
             {
@@ -448,6 +664,31 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Это и есть смысл ООП в тестах: не «использовать классы, потому что так принято», а «вынести повторяющееся в одно место». Если тест из 5 строк используется один раз — можно и без класса. Если сценарий повторяется — Page Object оправдан.',
+                },
+                {
+                  type: 'p',
+                  text: 'Функции против класса — не религия, а вопрос дублирования и связности. Если сценарий повторяется, Page Object убирает дубли локаторов; если нужен один тест — функция короче. Но главный выигрыш глубже: класс задаёт точку расширения. Наследники, миксины, фабрики и реестры позволяют собирать страницы под разные окружения (web, mobile, staging), не переписывая тесты.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Реестр страниц: регистрация декоратором',
+                  lang: 'python',
+                  code: 'from typing import Callable\n\nPAGES: dict[str, Callable[..., object]] = {}\n\ndef register(name: str):\n    def deco(cls):\n        PAGES[name] = cls      # побочный эффект декоратора\n        return cls            # класс возвращается без изменений\n    return deco\n\n@register(\'login\')\nclass LoginPage:\n    def __init__(self, page):\n        self.page = page\n\ndef page_for(name: str, page):\n    return PAGES[name](page)   # фабрика по имени\n\nprint(page_for(\'login\', object()).__class__.__name__)   # LoginPage',
+                },
+                {
+                  type: 'p',
+                  text: 'Регистрация через декоратор — тот же паттерн, что `@pytest.fixture` или `@app.route`: декоратор кладёт объект в словарь, а код потом достаёт по имени. Это даёт расширяемость без правок фабрики: новый плагин сам себя регистрирует. Dependency injection в тестах — это фикстуры: тест объявляет зависимость в сигнатуре, pytest поставляет объект; подмена — через фикстуру-заглушку или `dependency_overrides` во фреймворках.',
+                },
+                {
+                  type: 'table',
+                  head: ['Критерий', 'Функции', 'Page Object + DI'],
+                  rows: [
+                    ['Дубли локаторов', 'в каждом тесте', 'одно место'],
+                    ['Правка при смене вёрстки', 'N тестов', 'один класс'],
+                    ['Замена окружения', 'правка тестов', 'подмена зависимости'],
+                    ['Порог входа', 'ниже', 'выше, нужен один класс'],
+                    ['Когда оправдан', '1–2 простых теста', 'повторяющиеся сценарии'],
+                  ],
                 },
               ],
             },
@@ -504,6 +745,20 @@ export const pythonAdvancedCourse: Course = {
                     hint: '@dataclass над классом + поля с аннотациями типов',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Тестовые данные — тоже объект. `Credentials` как `@dataclass(frozen=True)` даёт сравнение по полям, читаемый repr и защиту от случайной мутации посреди теста. Валидацию лучше держать в `__post_init__`: тогда некорректные данные падают при создании, а не на середине сценария, и сообщение об ошибке указывает на конкретное поле.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Валидируемый dataclass для тестовых данных',
+                  lang: 'python',
+                  code: 'from dataclasses import dataclass, field\n\n@dataclass(frozen=True, slots=True)\nclass Credentials:\n    email: str\n    password: str = field(repr=False)   # не светим пароль в логах\n\n    def __post_init__(self):\n        if \'@\' not in self.email:\n            raise ValueError(f\'некорректный email: {self.email}\')\n        if len(self.password) < 6:\n            raise ValueError(\'пароль короче 6 символов\')\n\nprint(Credentials(\'a@x.com\', \'secret\').email)   # a@x.com\nprint(Credentials(\'a@x.com\', \'secret\'))         # Credentials(email=\'a@x.com\')',
+                },
+                {
+                  type: 'p',
+                  text: 'Пароли и токены не храните в репозитории: берите из переменных окружения или фикстур, а в `repr` маскируйте (`field(repr=False)`). Для имён пользователей добавляйте уникальный суффикс (`uuid4().hex[:8]`) — это спасает при параллельном прогоне. И помните: `frozen=True` запрещает `dataclasses.replace`-подобную мутацию, но не защищает вложенные списки — их копируйте явно.',
+                },
               ],
             },
           ],
@@ -542,6 +797,30 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'inner — замыкание (closure): она «помнит» greeting из внешней функции, даже когда make_greeter уже завершилась. Это основа декораторов, фабрик функций и многого другого.',
                 },
+                {
+                  type: 'p',
+                  text: 'Функция — объект типа `function` с атрибутами `__name__`, `__doc__`, `__annotations__`, `__defaults__`, `__closure__`, `__code__`. Её можно вызывать, потому что у типа есть `__call__`. Замыкание — не «вложенная функция», а функция, чей `__closure__` содержит cell-объекты с переменными внешнего скоупа. Python решает, что замкнуть, на этапе компиляции: если имя присваивается внутри — оно локальное, если только читается — free variable.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Cell-объекты и nonlocal',
+                  lang: 'python',
+                  code: 'def make_counter(start=0):\n    count = start\n    def inc(step=1):\n        nonlocal count\n        count += step\n        return count\n    return inc\n\nc = make_counter(10)\nprint(c(), c(5))                        # 11 16\nprint(c.__closure__[0].cell_contents)   # 16\nprint(c.__code__.co_freevars)           # (\'count\',)',
+                },
+                {
+                  type: 'p',
+                  text: '`nonlocal` нужен, чтобы присваивание шло во внешнюю переменную, а не создавало локальную. Без него `count += step` бросит `UnboundLocalError`. Замыкания удерживают объекты живыми: если замкнуть большой список, он не освободится, пока живёт функция, — частая причина утечек. Для частичного применения без замыканий есть `functools.partial`, для методов — `operator.methodcaller`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Буква', 'Область', 'Пример'],
+                  rows: [
+                    ['L', 'local — внутри функции', 'count в inc'],
+                    ['E', 'enclosing — внешняя функция', 'count в make_counter'],
+                    ['G', 'global — модуль', 'константа MODULE_NAME'],
+                    ['B', 'builtins — встроенные', 'len, print'],
+                  ],
+                },
               ],
             },
             {
@@ -572,6 +851,31 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'В 90% случаев `map`/`filter` заменяются list comprehension: `[x * 2 for x in [1, 2, 3]]` читается лучше. `sorted(..., key=...)` — единственное, где функция-аргумент незаменима. На собеседовании junior: «что такое lambda?» — «анонимная функция из одного выражения, у которой неявный return».',
+                },
+                {
+                  type: 'p',
+                  text: 'Функция высшего порядка принимает или возвращает функцию. `sorted(key=...)` вызывает key ровно один раз на элемент (до сортировки), поэтому дорогой key считается N раз, а не N log N. `map`/`filter` ленивы в Python 3 — возвращают итераторы, а не списки. `functools.reduce` сворачивает последовательность, но чаще заменяется `sum`, `max` или обычным циклом.',
+                },
+                {
+                  type: 'code',
+                  caption: 'itemgetter, partial и reduce',
+                  lang: 'python',
+                  code: 'from functools import partial, reduce\nfrom operator import itemgetter\n\nusers = [{\'name\': \'Анна\', \'age\': 30}, {\'name\': \'Борис\', \'age\': 25}]\n\nprint(sorted(users, key=itemgetter(\'age\')))\n# [{\'name\': \'Борис\', \'age\': 25}, {\'name\': \'Анна\', \'age\': 30}]\nprint(sorted(users, key=lambda u: (-u[\'age\'], u[\'name\'])))\n\ndouble = partial(pow, exp=2)\nprint(double(5))                                  # 25\nprint(reduce(lambda acc, u: acc + u[\'age\'], users, 0))   # 55',
+                },
+                {
+                  type: 'p',
+                  text: '`operator.itemgetter` и `attrgetter` быстрее lambda за счёт C-реализации и читаемее в логах. `sorted` стабильна: равные элементы сохраняют исходный порядок, поэтому сортировку по двум ключам можно делать двумя проходами — сначала вторичный, затем первичный. `map`/`filter` с lambda почти всегда проигрывают генераторным выражениям по читаемости, но выигрывают, когда функция уже существует.',
+                },
+                {
+                  type: 'table',
+                  head: ['Инструмент', 'Что делает', 'Когда'],
+                  rows: [
+                    ['sorted(key=...)', 'сортирует по ключу', 'почти любая сортировка'],
+                    ['map(func, it)', 'лениво применяет func', 'функция уже определена'],
+                    ['filter(pred, it)', 'лениво фильтрует', 'предикат уже определён'],
+                    ['reduce(func, it, init)', 'сворачивает в одно значение', 'нестандартная агрегация'],
+                    ['partial(func, ...)', 'фиксирует часть аргументов', 'фабрика callable'],
+                  ],
                 },
               ],
             },
@@ -628,6 +932,24 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'inner замыкает greeting из внешней функции',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Классическая ловушка замыканий — позднее связывание в цикле. Функции запоминают переменную, а не её значение на момент создания: к моменту вызова цикл уже закончился. Лечится аргументом по умолчанию (`i=i`) или `functools.partial` — они фиксируют значение в момент создания.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Позднее связывание и его обход',
+                  lang: 'python',
+                  code: 'funcs = [lambda: i for i in range(3)]\nprint([f() for f in funcs])      # [2, 2, 2]\n\nfuncs = [lambda i=i: i for i in range(3)]\nprint([f() for f in funcs])      # [0, 1, 2]\n\nfrom functools import partial\nfuncs = [partial(lambda i: i, i) for i in range(3)]\nprint([f() for f in funcs])      # [0, 1, 2]',
+                },
+                {
+                  type: 'p',
+                  text: 'Второй нюанс — изменяемое значение по умолчанию: `def f(acc=[])` создаёт список один раз при определении функции. Для счётчика без `nonlocal` можно использовать mutable-контейнер, но это хуже читается; предпочтительнее `nonlocal` или класс. Замыкание хранит ссылку, а не копию, поэтому `cell_contents` меняется вместе с внешней переменной — и старое значение не «снимок».',
+                },
+                {
+                  type: 'p',
+                  text: 'Для отладки замыканий полезен `inspect.getclosurevars`: он показывает, какие имена замкнуты и чему равны. Если нужно «заморозить» значение, используйте `functools.partial` или аргумент по умолчанию, а не глобальную переменную. И не замыкайте `self` в цикле, создавая методы на лету: все они будут смотреть на последний объект.',
+                },
               ],
             },
           ],
@@ -673,6 +995,31 @@ export const pythonAdvancedCourse: Course = {
                     '@timer перед def slow_task — эквивалентно slow_task = timer(slow_task)',
                   ],
                 },
+                {
+                  type: 'p',
+                  text: 'Декоратор — синтаксический сахар: `@timer def f()` превращается в `f = timer(f)`. Обёртка — замыкание над исходной функцией. `functools.wraps` копирует `__module__`, `__name__`, `__qualname__`, `__doc__`, `__annotations__`, обновляет `__dict__` и ставит `__wrapped__`, благодаря чему `inspect.signature` видит исходную сигнатуру. Без wraps ломаются pytest-сбор тестов, Sphinx-документация и IDE-подсказки.',
+                },
+                {
+                  type: 'code',
+                  caption: 'wraps и интроспекция',
+                  lang: 'python',
+                  code: 'import functools\nimport inspect\n\ndef trace(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        print(\'->\', func.__name__, args, kwargs)\n        return func(*args, **kwargs)\n    return wrapper\n\n@trace\ndef add(a: int, b: int = 0) -> int:\n    \'Складывает числа.\'\n    return a + b\n\nprint(add(1, b=2))                 # -> add (1,) {\'b\': 2} / 3\nprint(add.__name__, add.__doc__)   # add Складывает числа.\nprint(add.__wrapped__ is not None) # True\nprint(inspect.signature(add))      # (a: int, b: int = 0) -> int',
+                },
+                {
+                  type: 'p',
+                  text: 'Порядок декораторов читается снизу вверх: `@a @b def f` — это `a(b(f))`, то есть `a` оборачивает результат `b`. Декоратор может быть классом с `__call__`; тогда `__init__` получает функцию и параметры, а `__call__` — аргументы вызова. `functools.wraps` работает и в этом случае, если применить его вручную или через `functools.update_wrapper`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Атрибут', 'Зачем копируется'],
+                  rows: [
+                    ['__name__, __qualname__', 'pytest и логи видят настоящее имя'],
+                    ['__doc__', 'справка и документация'],
+                    ['__annotations__', 'типы для mypy и IDE'],
+                    ['__dict__', 'пользовательские атрибуты функции'],
+                    ['__wrapped__', 'inspect добирается до оригинала'],
+                  ],
+                },
               ],
             },
             {
@@ -696,6 +1043,26 @@ export const pythonAdvancedCourse: Course = {
                   caption: 'Готовые декораторы из стандартной библиотеки',
                   code: 'import functools\n\n# lru_cache — кэширует результаты\n@functools.lru_cache(maxsize=128)\ndef slow_calc(n):\n    print("считаю...")\n    return n * n\n\nslow_calc(10)   # считаю... 100\nslow_calc(10)   # 100 (из кэша, без print)\n\n# property — превращает метод в атрибут\nclass User:\n    def __init__(self, first, last):\n        self.first = first\n        self.last = last\n\n    @property\n    def full_name(self):\n        return f"{self.first} {self.last}"\n\nu = User("Анна", "Иванова")\nprint(u.full_name)    # Анна Иванова (без скобок!)\n\n# staticmethod и classmethod\nclass Cart:\n    @staticmethod\n    def validate_price(p):\n        return p >= 0\n\n    @classmethod\n    def empty(cls):\n        return cls()',
                 },
+                {
+                  type: 'p',
+                  text: 'Декоратор с параметрами — фабрика: внешняя функция принимает настройки и возвращает декоратор. Отсюда три уровня: `retry(times=3)` → `decorator(func)` → `wrapper(*args)`. Ошибка новичка — забыть вызвать фабрику: `@retry` вместо `@retry()` передаст функцию в параметр `times`, и декоратор сломается на первом же вызове.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Параметризованный retry',
+                  lang: 'python',
+                  code: 'import functools\n\ndef retry(times=3, exceptions=(Exception,)):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            for attempt in range(1, times + 1):\n                try:\n                    return func(*args, **kwargs)\n                except exceptions:\n                    if attempt == times:\n                        raise\n        return wrapper\n    return decorator\n\n@retry(times=2, exceptions=(ConnectionError,))\ndef fetch():\n    raise ConnectionError(\'нет сети\')\n\ntry:\n    fetch()\nexcept ConnectionError as e:\n    print(e)      # нет сети (после 2 попыток)',
+                },
+                {
+                  type: 'p',
+                  text: 'Класс-декоратор: `__init__` запоминает функцию, `__call__` реализует обёртку. Если декоратор вешается на метод, нужен `__get__`, иначе `self` не передастся — это делает декоратор дескриптором. Готовые кирпичи: `functools.cached_property` (кэш на экземпляре), `lru_cache`/`cache` (кэш по аргументам), `singledispatch` (перегрузка по типу первого аргумента). Кэш требует хешируемых аргументов, держит ссылки на них и живёт в памяти процесса — для больших объектов и данных, зависящих от запроса, он не подходит.',
+                },
+                {
+                  type: 'code',
+                  caption: 'lru_cache: кэш по аргументам',
+                  lang: 'python',
+                  code: 'import functools\n\n@functools.lru_cache(maxsize=128)\ndef fib(n: int) -> int:\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\nprint(fib(30))              # 832040\nprint(fib.cache_info())     # hits, misses, maxsize, currsize\nfib.cache_clear()',
+                },
               ],
             },
             {
@@ -716,6 +1083,31 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'В pytest есть готовый плагин pytest-rerunfailures — не надо писать свой repeat. Но на собеседовании «как бы вы написали декоратор для повторного запуска?» — частый вопрос, и ответ требует понимания декораторов.',
+                },
+                {
+                  type: 'p',
+                  text: 'Декораторы pytest — те же декораторы, но с побочными эффектами в реестрах плагина. `@pytest.fixture` регистрирует фабрику, `@pytest.mark.parametrize` размножает тест, `@pytest.mark.skipif` и `xfail` вешают условие. Под капотом pytest собирает объекты `Function` и смотрит на `pytestmark` и атрибуты функции, поэтому `functools.wraps` и корректные аннотации здесь особенно важны.',
+                },
+                {
+                  type: 'code',
+                  caption: 'parametrize, skipif и xfail',
+                  lang: 'python',
+                  code: 'import sys\nimport pytest\n\n@pytest.mark.parametrize(\'email, valid\', [\n    pytest.param(\'a@b.com\', True, id=\'ok\'),\n    pytest.param(\'invalid\', False, id=\'no-at\'),\n])\ndef test_email(email, valid):\n    assert (\'@\' in email) == valid\n\n@pytest.mark.skipif(sys.version_info < (3, 11), reason=\'нужен TaskGroup\')\ndef test_taskgroup():\n    ...\n\n@pytest.mark.xfail(raises=ZeroDivisionError, strict=True)\ndef test_division():\n    1 / 0',
+                },
+                {
+                  type: 'p',
+                  text: 'Маркеры надо регистрировать в конфиге (`markers = slow: долгие тесты`), иначе `--strict-markers` превратит опечатку в ошибку — это защита от «маркер есть, а тесты по нему не отбираются». `pytest -m \'not slow\'` исключает группу. `parametrize(..., indirect=True)` передаёт параметр не в тест, а в фикстуру — удобно, когда от значения зависит setup. `pytest.param(..., marks=pytest.mark.skip)` пропускает один набор данных, не весь тест.',
+                },
+                {
+                  type: 'table',
+                  head: ['Декоратор', 'Что делает', 'Подводный камень'],
+                  rows: [
+                    ['@pytest.fixture', 'регистрирует фабрику по имени', 'имя важнее импорта'],
+                    ['@pytest.mark.parametrize', 'размножает тест по данным', 'несколько декораторов дают произведение'],
+                    ['@pytest.mark.skipif', 'пропускает по условию', 'условие вычисляется при сборе'],
+                    ['@pytest.mark.xfail', 'ожидает падение', 'strict превращает XPASS в провал'],
+                    ['@pytest.mark.usefixtures', 'подключает фикстуру без аргумента', 'не видно в сигнатуре теста'],
+                  ],
                 },
               ],
             },
@@ -754,6 +1146,24 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'wrapper(*args, **kwargs) вызывает func и умножает результат на 2',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Практика декоратора проверяет три вещи: умение принять любые аргументы (`*args, **kwargs`), вернуть результат исходной функции и сохранить метаданные. Если декоратор что-то считает (вызовы, время), счётчик должен жить в замыкании или в атрибуте обёртки, а не в глобальной переменной — иначе два декорированных объекта начнут делить состояние.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Счётчик вызовов в атрибуте обёртки',
+                  lang: 'python',
+                  code: 'import functools\n\ndef counted(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n\n@counted\ndef add(a, b):\n    return a + b\n\nadd(1, 2)\nadd(2, 3)\nprint(add.calls)      # 2\nprint(add(4, 5))      # 9 — результат не потерян',
+                },
+                {
+                  type: 'p',
+                  text: 'Если декоратор применяется к методу, `*args` уже содержит `self`; дополнительная магия не нужна, пока вы не заменяете декоратор классом. Для параметризованной версии не забудьте два `return`: внутренний возвращает `wrapper`, внешний — `decorator`. И помните: `@functools.wraps` нужно ставить на `wrapper`, а не на сам декоратор, иначе метаданные скопируются не туда.',
+                },
+                {
+                  type: 'p',
+                  text: 'Проверяйте декоратор юнит-тестом: `decorated.__name__ == \'add\'`, `decorated(2, 3) == 5`, `decorated.__wrapped__ is add`. Этого достаточно, чтобы поймать потерю аргументов, результата и метаданных — три самые частые ошибки в самодельных декораторах.',
+                },
               ],
             },
           ],
@@ -788,6 +1198,31 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Генератор одноразовый: пройдёт цикл — закончится. Повторно использовать нельзя, надо создавать заново. Это частая ошибка: сохранили gen = squares(5), прошлись в for — второй for уже пустой.',
                 },
+                {
+                  type: 'p',
+                  text: 'Итерация — протокол из двух методов: `__iter__` возвращает итератор, `__next__` отдаёт следующее значение или бросает `StopIteration`. `for` вызывает `iter(obj)` один раз, затем `next()` до исключения. Генератор — готовая реализация протокола: Python создаёт объект-генератор, который хранит кадр функции и точку остановки. Поэтому генератор нельзя «перемотать»: кадр один.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Свой итератор vs генератор',
+                  lang: 'python',
+                  code: 'class Countdown:\n    def __init__(self, start):\n        self.current = start\n    def __iter__(self):\n        return self\n    def __next__(self):\n        if self.current <= 0:\n            raise StopIteration\n        self.current -= 1\n        return self.current + 1\n\nprint(list(Countdown(3)))   # [3, 2, 1]\n\ndef countdown(start):\n    while start > 0:\n        yield start\n        start -= 1\n\nprint(list(countdown(3)))   # [3, 2, 1]\ng = countdown(3)\nprint(next(g), next(g), next(g))   # 3 2 1',
+                },
+                {
+                  type: 'p',
+                  text: '`iter()` умеет работать и с последовательностями: если у объекта нет `__iter__`, но есть `__getitem__`, Python создаёт итератор по индексам — устаревший, но рабочий протокол. Генератор имеет атрибуты `gi_frame`, `gi_code`, `gi_state`; после исчерпания `gi_frame` становится `None`. `StopIteration`, выброшенный внутри генератора, с Python 3.7 превращается в `RuntimeError`, поэтому завершайте генератор обычным `return`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Выражение', 'Что вернёт'],
+                  rows: [
+                    ['iter([1, 2])', 'list_iterator (не список)'],
+                    ['iter(generator)', 'сам генератор'],
+                    ['iter(Countdown(3))', 'self из __iter__'],
+                    ['next(g) после конца', 'StopIteration'],
+                    ['len(generator)', 'TypeError: длины нет'],
+                  ],
+                },
               ],
             },
             {
@@ -810,6 +1245,26 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Генератор идеален для обработки логов, потоков данных, пагинации API. Если функция возвращает «потенциально бесконечную» последовательность — это должен быть генератор, не список.',
+                },
+                {
+                  type: 'p',
+                  text: '`yield from` — не «сахар для цикла», а делегирование: генератор передаёт вложенному `send`, `throw` и `close` и возвращает его `return`-значение. Генераторное выражение `(x for x in it)` вычисляет первый итерируемый объект сразу, а выражения внутри — лениво. `send()` позволяет не только читать, но и передавать данные в генератор — на этом строились корутины до async/await.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Двусторонний генератор: send и return',
+                  lang: 'python',
+                  code: 'def inner():\n    received = yield 1\n    yield received * 2\n    return \'done\'\n\ndef outer():\n    result = yield from inner()\n    print(\'inner вернул:\', result)\n\ng = outer()\nprint(next(g))       # 1\nprint(g.send(10))    # 20\ntry:\n    next(g)\nexcept StopIteration:\n    pass            # inner вернул: done',
+                },
+                {
+                  type: 'p',
+                  text: '`send(None)` эквивалентен `next()`. `throw()` поднимает исключение в точке `yield`, `close()` генерирует `GeneratorExit`. `yield from` удобен для рекурсивного обхода дерева и делегирования подгенераторам; для плоского потока он заменяет вложенный `for`. Возвращаемое значение вложенного генератора доступно только через `yield from` — обычный `for` его теряет.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Ленивый конвейер на генераторах',
+                  lang: 'python',
+                  code: 'def read(lines):\n    yield from (line.strip() for line in lines)\n\ndef only_errors(lines):\n    for line in lines:\n        if \'ERROR\' in line:\n            yield line\n\nlines = [\'ok\', \' ERROR: db \', \'ERROR: net\']\nprint(list(only_errors(read(lines))))\n# [\'ERROR: db\', \'ERROR: net\']',
                 },
               ],
             },
@@ -866,6 +1321,24 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'yield i * i внутри for i in range(n)',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Практика генератора — про ленивость и одноразовость. `list(gen)` материализует всё: для 10 миллионов элементов вы получите те же 80 МБ, от которых убегали. Генератор нельзя индексировать и нельзя пройти дважды; если нужен повторный проход — сохраните данные или сделайте фабрику, возвращающую новый генератор.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Одноразовость и отсутствие индексации',
+                  lang: 'python',
+                  code: 'def squares(n):\n    for i in range(n):\n        yield i * i\n\ng = squares(5)\nprint(next(g), next(g))      # 0 1\nprint(list(g))               # [4, 9, 16] — остаток\nprint(list(g))               # [] — уже исчерпан\n\ntry:\n    g[0]\nexcept TypeError as e:\n    print(\'нет индексации:\', e)',
+                },
+                {
+                  type: 'p',
+                  text: 'Генераторное выражение — не «кортежное»: `(x for x in ...)` — генератор, `(x,)` — кортеж. Если генератор используется в `sum`/`any`/`all`, лишние скобки не нужны. И ещё: исключение внутри генератора завершает его навсегда — повторный `next` даст `StopIteration`, а не повторную ошибку.',
+                },
+                {
+                  type: 'p',
+                  text: 'Если нужно взять первые N значений, не материализуя всё, используйте `itertools.islice(gen, N)`; `next(gen, default)` читает один элемент без исключения. Для отладки печатайте `gen.gi_frame.f_lineno` — номер строки показывает, где генератор остановился. И помните: `return` в генераторе завершает его, а `raise StopIteration` внутри превращается в `RuntimeError`.',
+                },
               ],
             },
           ],
@@ -911,6 +1384,29 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Async не «магически ускоряет» — он позволяет делать несколько I/O одновременно в одном потоке. Если задача упирается в CPU (вычисления) — async бесполезен, Python в одном потоке всё равно выполнит одно ядро.',
                 },
+                {
+                  type: 'p',
+                  text: 'Разница между I/O-bound и CPU-bound — в том, чего ждёт программа. I/O-bound тратит время на ожидание внешнего события; процессор простаивает, и это время можно занять другими задачами. CPU-bound упирается в вычисления; параллелизм возможен только на нескольких ядрах. Отсюда закон Литтла: пропускная способность = параллельность / среднее время ответа — при 50 одновременных запросах по 100 мс получаем около 500 RPS.',
+                },
+                {
+                  type: 'table',
+                  head: ['Тип', 'Что делает процессор', 'Кто поможет', 'Предел ускорения'],
+                  rows: [
+                    ['I/O-bound', 'простаивает в ожидании', 'asyncio, потоки', 'число одновременных операций'],
+                    ['CPU-bound', 'загружен на 100%', 'процессы, C-расширения', 'число ядер'],
+                    ['Смешанный', 'частично', 'разделить слои', 'закон Амдала'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Закон Амдала: если доля работы p параллелится на N ядрах, ускорение не больше 1 / ((1 - p) + p / N). При p = 0,9 и N → ∞ предел — 10×. Поэтому «кинуть больше потоков» не спасает, если половина работы последовательна. Async не увеличивает пропускную способность CPU-задачи: он лишь переключает ожидание.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Замер: ожидание против счёта',
+                  lang: 'python',
+                  code: 'import time\n\ndef io_task():\n    time.sleep(0.1)          # ждём сеть\n\ndef cpu_task(n=1_000_000):\n    return sum(i * i for i in range(n))\n\nt = time.perf_counter()\nfor _ in range(10):\n    io_task()\nprint(\'I/O последовательно:\', round(time.perf_counter() - t, 2))\n\nt = time.perf_counter()\ncpu_task()\nprint(\'CPU:\', round(time.perf_counter() - t, 2))',
+                },
               ],
             },
             {
@@ -942,6 +1438,30 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Если внутри async def написать time.sleep(1) вместо await asyncio.sleep(1) — весь event loop встанет на секунду. Все остальные корутины ждут. Это главная ошибка новичков в async: блокирующие вызовы в async-коде убивают всю выгоду.',
+                },
+                {
+                  type: 'p',
+                  text: 'Event loop — однопоточный планировщик. Он держит очередь готовых колбэков и селектор (epoll/kqueue/IOCP). Цикл: забрать готовые события, выполнить колбэки до первой точки `await`, отдать управление ОС, если готовых задач нет. `await` приостанавливает корутину, сохраняя её кадр, и возвращает управление циклу; возобновление ставит задачу обратно в очередь.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Порядок запуска: create_task и await',
+                  lang: 'python',
+                  code: 'import asyncio\n\nasync def fetch(name):\n    print(\'start\', name)\n    await asyncio.sleep(0.1)   # уступаем управление\n    print(\'end\', name)\n    return name\n\nasync def main():\n    task = asyncio.create_task(fetch(\'A\'))  # планируем\n    await fetch(\'B\')                        # выполняем сейчас\n    print(await task)\n\nasyncio.run(main())\n# start B -> start A -> end B -> end A -> A',
+                },
+                {
+                  type: 'p',
+                  text: 'Блокирующий вызов (`time.sleep`, `requests.get`, тяжёлый `json.loads`) останавливает весь цикл: другие корутины не выполняются. Лечится `await asyncio.to_thread(func, ...)` или `loop.run_in_executor`, которые уводят вызов в пул потоков. С версии 3.11 для таймаутов есть `async with asyncio.timeout(seconds)`, а `asyncio.wait_for` остаётся для точечных случаев.',
+                },
+                {
+                  type: 'list',
+                  items: [
+                    'await — точка передачи управления, а не «сон»',
+                    'create_task — запустить корутину конкурентно и получить Task',
+                    'asyncio.sleep — неблокирующая пауза, time.sleep — блокирует цикл',
+                    'to_thread / run_in_executor — мост к блокирующему коду',
+                    'asyncio.run — создать цикл, выполнить корутину, закрыть цикл',
+                  ],
                 },
               ],
             },
@@ -998,6 +1518,24 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'import asyncio, await asyncio.sleep(0.1), asyncio.run(main())',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Корутина — это объект: вызов `async def` не выполняет тело, а создаёт coroutine. Пока её не передали в `await`, `asyncio.run` или `create_task`, она не начнётся; если объект уничтожить невыполненным, Python выдаст `RuntimeWarning: coroutine was never awaited`. Это самая частая ошибка при переходе на async.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Корутина и цикл',
+                  lang: 'python',
+                  code: 'import asyncio\n\nasync def hello():\n    return \'hi\'\n\nasync def main():\n    coro = hello()\n    print(type(coro))\n    print(await coro)\n\nasyncio.run(main())\n# <class \'coroutine\'>\n# hi',
+                },
+                {
+                  type: 'p',
+                  text: '`asyncio.run` создаёт и закрывает цикл, поэтому вызывать его внутри уже работающего цикла нельзя (`RuntimeError: asyncio.run() cannot be called from a running event loop`). В Jupyter и pytest-asyncio цикл уже запущен — используйте `await` напрямую. И не смешивайте sync/async: цикл внутри фикстуры и цикл теста — разные, объекты между ними переносить нельзя.',
+                },
+                {
+                  type: 'p',
+                  text: 'С Python 3.11 есть `asyncio.Runner`: он позволяет выполнить несколько корутин в одном цикле и корректно закрыть его. В тестах циклом управляет плагин, поэтому создавать свой через `asyncio.run` внутри теста нельзя — это типичная причина `RuntimeError` и «висящих» задач. В приложении держите один `asyncio.run` на точку входа: вложенные циклы и повторные запуски почти всегда означают ошибку архитектуры.',
+                },
               ],
             },
           ],
@@ -1033,6 +1571,29 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'gather по умолчанию пробрасывает первое исключение наверх и отменяет остальные задачи. С return_exceptions=True — собирает все результаты, ошибки остаются как объекты Exception в списке. Для тестов это удобнее: видно все проблемы, а не только первую.',
                 },
+                {
+                  type: 'p',
+                  text: '`asyncio.gather` превращает корутины в `Task` (если они ещё не Task) и запускает их конкурентно. Результаты возвращаются в порядке аргументов, а не завершения. Без `return_exceptions=True` первое исключение пробрасывается в точку `await`, но остальные задачи не отменяются автоматически — они продолжают работать, пока жив цикл. Это ключевое отличие от `TaskGroup`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'gather: параллельный запуск и порядок результатов',
+                  lang: 'python',
+                  code: 'import asyncio\n\nasync def fetch(name, delay):\n    await asyncio.sleep(delay)\n    print(\'done\', name)\n    return name\n\nasync def main():\n    results = await asyncio.gather(\n        fetch(\'A\', 0.2),\n        fetch(\'B\', 0.1),\n        fetch(\'C\', 0.3),\n    )\n    print(results)      # [\'A\', \'B\', \'C\'] — порядок аргументов\n\nasyncio.run(main())\n# done B -> done A -> done C -> [\'A\', \'B\', \'C\']',
+                },
+                {
+                  type: 'p',
+                  text: '`create_task` — когда нужен контроль: задачу можно отменить (`task.cancel()`), дождаться (`await task`), проверить `task.done()`. `gather(*[create_task(...)])` — то же, но явно. `Task.cancel()` не убивает мгновенно: она ставит `CancelledError` в точку `await`, и корутина должна дать себя отменить, не глотая исключение. `asyncio.shield` защищает критическую операцию от отмены, но не отменяет саму задачу.',
+                },
+                {
+                  type: 'table',
+                  head: ['Инструмент', 'Порядок результата', 'Ошибки', 'Когда'],
+                  rows: [
+                    ['gather', 'как в аргументах', 'первое или все при return_exceptions', 'простой параллельный набор'],
+                    ['create_task', 'по готовности', 'через await/result', 'нужен контроль и отмена'],
+                    ['asyncio.wait', 'множества done/pending', 'разбирать по задачам', 'таймауты, FIRST_COMPLETED'],
+                  ],
+                },
               ],
             },
             {
@@ -1055,6 +1616,26 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Semaphore — стандартный приём для «не убить сервер». 1000 параллельных запросов положат любой сервер — 10–50 одновременных дадут максимальную пропускную способность без риска. Используйте Semaphore в нагрузочных и API-тестах.',
+                },
+                {
+                  type: 'p',
+                  text: '`TaskGroup` (3.11+) — структурный параллелизм: задачи создаются внутри `async with`, и выход из блока гарантирует их завершение. Если одна падает, остальные отменяются, а наружу летит `ExceptionGroup` со всеми ошибками. Это безопаснее `gather`, где «осиротевшие» задачи продолжают работать после первого исключения.',
+                },
+                {
+                  type: 'code',
+                  caption: 'TaskGroup и except*',
+                  lang: 'python',
+                  code: 'import asyncio\n\nasync def boom():\n    await asyncio.sleep(0.1)\n    raise ValueError(\'bad\')\n\nasync def ok():\n    await asyncio.sleep(0.2)\n    return \'ok\'\n\nasync def main():\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(boom())\n            tg.create_task(ok())\n    except* ValueError as group:\n        print(\'ошибок:\', len(group.exceptions))\n\nasyncio.run(main())',
+                },
+                {
+                  type: 'p',
+                  text: '`except*` — синтаксис 3.11 для обработки `ExceptionGroup`: он ловит все подходящие исключения и оставляет остальные другим `except*`. Ограничение параллельности — `asyncio.Semaphore`: `async with sem:` вокруг операции, тогда одновременно выполняется не больше N операций. Таймаут — `async with asyncio.timeout(5):`, отмена — `TaskGroup` плюс `cancel()`, защита — `shield`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Semaphore + timeout внутри TaskGroup',
+                  lang: 'python',
+                  code: 'import asyncio\n\nasync def fetch(url, sem):\n    async with sem:\n        async with asyncio.timeout(5):\n            await asyncio.sleep(0.1)\n            return url\n\nasync def main():\n    sem = asyncio.Semaphore(10)\n    async with asyncio.TaskGroup() as tg:\n        tasks = [tg.create_task(fetch(f\'u{i}\', sem)) for i in range(100)]\n    print(len(tasks), \'готово\')\n\nasyncio.run(main())',
                 },
               ],
             },
@@ -1111,6 +1692,24 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'await asyncio.gather(coro1, coro2)',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Практика gather — про два разных порядка: порядок результатов (всегда как в аргументах) и порядок завершения (кто быстрее). Если нужен поток результатов по мере готовности — `asyncio.as_completed` или обработка внутри `TaskGroup`. Для частичных ошибок — `return_exceptions=True`, но тогда проверять `isinstance(r, Exception)` нужно явно.',
+                },
+                {
+                  type: 'code',
+                  caption: 'gather и as_completed',
+                  lang: 'python',
+                  code: 'import asyncio\n\nasync def fetch(name, delay):\n    await asyncio.sleep(delay)\n    return name\n\nasync def main():\n    results = await asyncio.gather(\n        fetch(\'A\', 0.3), fetch(\'B\', 0.1), fetch(\'C\', 0.2)\n    )\n    print(results)                       # [\'A\', \'B\', \'C\']\n\n    for coro in asyncio.as_completed([fetch(\'X\', 0.2), fetch(\'Y\', 0.1)]):\n        print(await coro)                # Y, затем X\n\nasyncio.run(main())',
+                },
+                {
+                  type: 'p',
+                  text: '`*[fetch(...) for ...]` — распаковка списка корутин в аргументы gather. Без звёздочки вы передадите один список, и gather попытается его итерировать. При `return_exceptions=False` исключение одной корутины пробрасывается, но остальные задачи остаются в цикле: в тесте добавьте `finally` с отменой задач или используйте `TaskGroup`.',
+                },
+                {
+                  type: 'p',
+                  text: '`return_exceptions=True` возвращает `list[T | BaseException]`, поэтому проверяйте `isinstance(r, BaseException)`, а не `Exception`: иначе пропустите `CancelledError`. Для отмены оставшихся задач сохраните их и вызовите `task.cancel()` в `finally` — иначе они продолжат работать после выхода из теста.',
+                },
               ],
             },
           ],
@@ -1138,6 +1737,31 @@ export const pythonAdvancedCourse: Course = {
                     'aiohttp.ClientSession — альтернатива, чуть старше',
                     'Параллельные запросы через gather — в 10–30 раз быстрее последовательных',
                     'Не забывайте закрывать клиент: async with или await client.aclose()',
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: '`httpx.AsyncClient` — не «asyncio-версия get», а пул соединений с настройками. Один клиент на приложение или тестовую сессию: он держит keep-alive соединения, лимиты и таймауты. Создавать клиент на каждый запрос — терять пул и получать лишние TLS-хендшейки. Закрывать обязательно: `async with` или `await client.aclose()`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Клиент с лимитами, таймаутами и HTTP/2',
+                  lang: 'python',
+                  code: 'import httpx\n\nasync def main():\n    limits = httpx.Limits(max_connections=20, max_keepalive_connections=10)\n    timeout = httpx.Timeout(5.0, connect=2.0)\n    async with httpx.AsyncClient(\n        base_url=\'https://api.example.com\',\n        limits=limits,\n        timeout=timeout,\n        http2=True,\n    ) as client:\n        r = await client.get(\'/users/1\')\n        r.raise_for_status()\n        return r.json()',
+                },
+                {
+                  type: 'p',
+                  text: '`raise_for_status()` обязателен: httpx не бросает исключение на 4xx/5xx, в отличие от `requests` с `response.raise_for_status()`, которого тоже нужно вызывать вручную. `http2=True` требует пакета `h2`. Ретраи настраиваются транспортом (`httpx.AsyncHTTPTransport(retries=3)`), а не аргументом клиента. `aiohttp` устроен похоже, но лимиты задаются в `TCPConnector(limit=...)`, а сессия обязана жить внутри `async with`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Критерий', 'httpx.AsyncClient', 'aiohttp.ClientSession', 'requests'],
+                  rows: [
+                    ['Стиль', 'async/await', 'async/await', 'sync'],
+                    ['Пул соединений', 'httpx.Limits', 'TCPConnector(limit=...)', 'HTTPAdapter'],
+                    ['HTTP/2', 'да, http2=True', 'нет', 'нет'],
+                    ['Проверка статуса', 'raise_for_status()', 'raise_for_status()', 'raise_for_status()'],
+                    ['Когда', 'новый async-код', 'уже есть в проекте', 'синхронные тесты'],
                   ],
                 },
               ],
@@ -1168,6 +1792,26 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'pytest-asyncio требует либо @pytest.mark.asyncio на каждом async-тесте, либо asyncio_mode = auto в конфиге — тогда все async-тесты запускаются автоматически. Для нового проекта — auto удобнее.',
+                },
+                {
+                  type: 'p',
+                  text: '`pytest-asyncio` даёт две модели: strict (по умолчанию) требует `@pytest.mark.asyncio` на каждом async-тесте, auto запускает все `async def test_*` автоматически. Async-фикстуры должны быть async-генераторами с `yield`, а в strict-режиме — помечены `@pytest_asyncio.fixture`. Цикл событий создаётся на тест (по умолчанию), поэтому объекты, привязанные к циклу, между тестами не переживают.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Async-фикстура и тест',
+                  lang: 'python',
+                  code: 'import pytest\nimport httpx\n\n@pytest.fixture\nasync def client():\n    async with httpx.AsyncClient(base_url=\'https://test.local\') as c:\n        yield c\n\nasync def test_user(client):\n    r = await client.get(\'/users/1\')\n    assert r.status_code == 200',
+                },
+                {
+                  type: 'code',
+                  caption: 'Конфигурация режима',
+                  lang: 'ini',
+                  code: '[pytest]\nasyncio_mode = auto\nasyncio_default_fixture_loop_scope = function',
+                },
+                {
+                  type: 'p',
+                  text: '`asyncio_default_fixture_loop_scope` задаёт область цикла для фикстур и убирает предупреждение о неопределённом scope. `loop_scope=\'session\'` нужен, если фикстура держит соединение на весь прогон, но тогда все тесты обязаны использовать тот же цикл. Альтернатива плагину — `anyio` (`@pytest.mark.anyio`, параметризация `anyio_backend`), она умеет и asyncio, и trio. В strict-режиме маркер обязателен, в auto — нет; смешивать режимы в одном проекте нельзя. Фикстуру `event_loop` в новых версиях плагина не переопределяют — для области цикла используйте `loop_scope`.',
                 },
               ],
             },
@@ -1232,6 +1876,24 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'В реальности ускорение чуть меньше `n` — из-за оверхеда на создание задач, ограничений сервера, DNS. На 50 запросах gather даст 10–30×. На 1000 запросах без Semaphore — сервер упадёт, а не ускорится. Правило: Semaphore(10–50) + gather — золотая середина.',
                 },
+                {
+                  type: 'p',
+                  text: 'Тайминг конкурентного кода считается волнами: `waves = ceil(n / limit)`, итог ≈ `waves × delay`. При 15 задачах, семафоре 5 и задержке 2 секунды получаем три волны и 6 секунд. Оверхед на создание Task — десятки микросекунд, поэтому на коротких задержках он заметен, а на сетевых — нет.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Проверка модели волн на реальном sleep',
+                  lang: 'python',
+                  code: 'import asyncio\nimport math\nimport time\n\nasync def fetch(sem, delay):\n    async with sem:\n        await asyncio.sleep(delay)\n\nasync def run(n, limit, delay):\n    sem = asyncio.Semaphore(limit)\n    start = time.perf_counter()\n    await asyncio.gather(*(fetch(sem, delay) for _ in range(n)))\n    return time.perf_counter() - start\n\nn, limit, delay = 15, 5, 0.2\nelapsed = asyncio.run(run(n, limit, delay))\nprint(f\'волн: {math.ceil(n / limit)}, факт: {elapsed:.2f} c\')\n# волн: 3, факт: ~0.60 c',
+                },
+                {
+                  type: 'p',
+                  text: 'На реальной сети модель ломается о три вещи: ограничение пула соединений (httpx по умолчанию 100, но сервер может держать меньше), DNS-резолвинг (он уходит в пул потоков и может стать бутылочным горлом) и p95-задержки. Поэтому `Semaphore(10–50)` обычно даёт лучшую пропускную способность, чем «запустить все 1000 сразу».',
+                },
+                {
+                  type: 'p',
+                  text: 'При неравномерных задержках волновая формула даёт нижнюю оценку: итог ближе к `max(waves × среднее, p95)`. Поэтому в отчётах смотрите p50 и p95, а не только среднее, и не забывайте про лимит соединений клиента.',
+                },
               ],
             },
           ],
@@ -1280,6 +1942,31 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Type hints НЕ проверяются во время выполнения. `greet(123, "25")` не упадёт — Python доверяет вам. Проверка — отдельным инструментом (mypy, pyright) в CI или в IDE. Это не «строгая типизация», а «подсказки + внешняя проверка».',
                 },
+                {
+                  type: 'p',
+                  text: 'Аннотации — это выражения, которые Python вычисляет при определении функции (если не включён `from __future__ import annotations`) и складывает в `__annotations__`. `Any` отключает проверку и распространяется как «зараза»; `object` — безопасный верхний тип, который принимает всё, но ничего не разрешает. `None` как аннотация — это `NoneType`, а не «ничего».',
+                },
+                {
+                  type: 'code',
+                  caption: 'Полезные конструкции типизации',
+                  lang: 'python',
+                  code: 'from collections.abc import Mapping, Sequence\nfrom typing import Annotated, Final, Literal, Never\n\nMode = Literal[\'r\', \'w\']\nMAX_RETRIES: Final = 3\nPort = Annotated[int, \'значение от 1 до 65535\']\n\ndef total(prices: Sequence[float]) -> float:\n    return sum(prices)\n\ndef find(uid: int) -> dict[str, str] | None:\n    return {\'id\': str(uid)} if uid else None\n\ndef fail(msg: str) -> Never:\n    raise RuntimeError(msg)',
+                },
+                {
+                  type: 'p',
+                  text: '`Sequence`, `Mapping`, `Iterable` из `collections.abc` — интерфейсы, а не конкретные типы: функция, принимающая `Sequence[str]`, согласится и со списком, и с кортежем, и со строкой. `Literal` фиксирует допустимые значения, `Final` запрещает переприсваивание, `Annotated` добавляет метаданные (их читают FastAPI, pydantic, click). `Never`/`NoReturn` означают «функция не возвращает управление» — mypy проверит, что после вызова код недостижим.',
+                },
+                {
+                  type: 'table',
+                  head: ['Тип', 'Смысл', 'Опасность'],
+                  rows: [
+                    ['Any', 'любой тип, проверка выключена', 'распространяется по коду'],
+                    ['object', 'любой объект, но без методов', 'нужен isinstance перед использованием'],
+                    ['Never', 'функция не возвращается', 'редко, только для raise/exit'],
+                    ['Literal[\'a\',\'b\']', 'ровно эти значения', 'ломается при расширении набора'],
+                    ['Final', 'константа', 'не заменяет runtime-защиту'],
+                  ],
+                },
               ],
             },
             {
@@ -1306,6 +1993,32 @@ export const pythonAdvancedCourse: Course = {
                     ['Protocol', 'Утиная типизация', 'Любой объект с методом'],
                     ['Callable', 'Функция как аргумент', 'Callable[[int], str]'],
                     ['Generic[T]', 'Параметризованный класс', 'для библиотек'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: 'Дженерики в Python описывают связь «вход — выход»: `TypeVar(\'T\')` говорит mypy, что тип результата зависит от типа аргумента. `Generic[T]` параметризует класс, `bound=` ограничивает тип сверху, а перечисление значений (`TypeVar(\'N\', int, float)`) — конкретными типами. Без этой связи `list` пришлось бы annotate как `list[Any]` и терять проверку.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Generic, Protocol и runtime_checkable',
+                  lang: 'python',
+                  code: 'from typing import Generic, Protocol, TypeVar, runtime_checkable\n\nT = TypeVar(\'T\')\n\nclass Box(Generic[T]):\n    def __init__(self, value: T) -> None:\n        self.value = value\n    def get(self) -> T:\n        return self.value\n\n@runtime_checkable\nclass Closeable(Protocol):\n    def close(self) -> None: ...\n\nclass File:\n    def close(self) -> None:\n        print(\'closed\')\n\ndef cleanup(resource: Closeable) -> None:\n    resource.close()\n\nprint(Box(42).get())                        # 42\ncleanup(File())\nprint(isinstance(File(), Closeable))        # True',
+                },
+                {
+                  type: 'p',
+                  text: 'Вариантность: `Sequence` ковариантен (список строк можно использовать как последовательность объектов), `list` инвариантен, `Callable` контравариантен по аргументам. `runtime_checkable` разрешает `isinstance`, но проверяет только наличие имён методов, а не сигнатуры — для строгой проверки нужен mypy. `Self` (3.11) возвращает «тот же тип», `ParamSpec` типизирует декораторы, `@overload` описывает разные сигнатуры одной функции.',
+                },
+                {
+                  type: 'table',
+                  head: ['Конструкция', 'Зачем'],
+                  rows: [
+                    ['TypeVar + Generic', 'связь типов входа и выхода'],
+                    ['Protocol', 'структурная типизация без наследования'],
+                    ['runtime_checkable', 'isinstance по наличию методов'],
+                    ['Self', 'возврат собственного типа (фабрики, fluent API)'],
+                    ['ParamSpec', 'типизация декораторов и *args'],
+                    ['overload', 'несколько сигнатур у одной функции'],
                   ],
                 },
               ],
@@ -1361,6 +2074,20 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'result = add(2, 3)',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'Аннотации хранятся в `__annotations__` функции или класса, но их значения могут быть строками — так работают forward references и `from __future__ import annotations`. Поэтому `get_type_hints()` предпочтительнее прямого чтения словаря: он разрешает строки в реальные объекты, учитывает `Optional` и модуль определения. Ошибка в аннотации (например, опечатка в имени типа) проявится при первом `get_type_hints`, а не при импорте.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Аннотации и их разрешение',
+                  lang: 'python',
+                  code: 'from typing import get_type_hints\n\nclass Node:\n    def __init__(self, value: int, next_node: \'Node | None\' = None) -> None:\n        self.value = value\n        self.next_node = next_node\n\nprint(Node.__init__.__annotations__)\n# {\'value\': <class \'int\'>, \'next_node\': \'Node | None\', \'return\': None}\nprint(get_type_hints(Node.__init__))\n# {\'value\': int, \'next_node\': Node | None, \'return\': NoneType}',
+                },
+                {
+                  type: 'p',
+                  text: '`from __future__ import annotations` делает все аннотации строками и ускоряет импорт, но ломает код, который читает их в рантайме (pydantic, dataclasses с `get_type_hints`, FastAPI). Современные версии этих библиотек умеют разрешать строки, но старые — нет. Если аннотации нужны только mypy, а рантайм-интроспекция не нужна, `from __future__` безопасен.',
+                },
               ],
             },
           ],
@@ -1393,6 +2120,33 @@ export const pythonAdvancedCourse: Course = {
                   caption: 'Типичные ошибки, которые ловит mypy',
                   code: 'error: Argument 1 to "greet" has incompatible type "int"; expected "str"\nerror: Incompatible return value type (got "int", expected "str")\nerror: Item "None" of "dict[str, str] | None" has no attribute "get"\nerror: Function is missing a type annotation',
                 },
+                {
+                  type: 'p',
+                  text: 'mypy — статический анализатор, который не запускает код. Он строит граф типов по аннотациям, проверяет вызовы, возвраты и совместимость, а неаннотированные функции в strict-режиме считает ошибкой. Работает инкрементально: кэш в `.mypy_cache` ускоряет повторные прогоны, `dmypy` держит демон для IDE-скорости. Ошибки кодируются (`arg-type`, `return-value`, `union-attr`), и код можно подавлять точечно.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Запуск и точечное подавление',
+                  lang: 'bash',
+                  code: '# проверить проект\nmypy src/\n\n# строгий режим\nmypy --strict src/\n\n# показать типы выражений\nmypy --strict --reveal-type src/app.py\n\n# демон для быстрых повторных проверок\ndmypy start\ndmypy check src/',
+                },
+                {
+                  type: 'code',
+                  caption: 'Ошибка и её подавление',
+                  lang: 'python',
+                  code: 'def greet(name: str) -> str:\n    return f\'Hi, {name}\'\n\ngreet(123)   # error: Argument 1 to "greet" has incompatible type "int"; expected "str"\n\nresult: int = greet(\'Анна\')\n# error: Incompatible types in assignment (expression has type "str", variable has type "int")\n\nvalue = \'x\'\nvalue = 1     # type: ignore[assignment]',
+                },
+                {
+                  type: 'table',
+                  head: ['Флаг strict', 'Что включает'],
+                  rows: [
+                    ['disallow_untyped_defs', 'запрет функций без аннотаций'],
+                    ['warn_return_any', 'предупреждение о возврате Any'],
+                    ['no_implicit_optional', 'не превращать None в Optional молча'],
+                    ['strict_equality', 'запрет сравнений несовместимых типов'],
+                    ['warn_unused_ignores', 'лишний type: ignore — ошибка'],
+                  ],
+                },
               ],
             },
             {
@@ -1419,6 +2173,33 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'В 2025 стандарт для Python — ruff (замена flake8+isort+black в одном) + mypy/pyright. ruff — в 10–100 раз быстрее flake8 (Rust), мой совет — начинать с него.',
+                },
+                {
+                  type: 'p',
+                  text: 'pyright написан на TypeScript и работает в разы быстрее mypy; в VS Code он встроен как Pylance. Уровни строгости: basic, standard, strict. pyright строже в одних местах (например, `Optional`), мягче в других (не требует аннотаций всех функций), поэтому выбор между mypy и pyright — вопрос команды, а не «правильности». basedpyright — форк с ещё более строгими правилами и поддержкой `reportAny`. pre-commit проверяет только изменённые файлы, поэтому быстр; `rev` фиксируйте тегом, а не веткой, иначе сборка однажды покраснеет без изменений в коде. В CI прогоняйте `pre-commit run --all-files`, чтобы проверить весь репозиторий.',
+                },
+                {
+                  type: 'code',
+                  caption: 'pyright локально и в pre-commit',
+                  lang: 'bash',
+                  code: 'pip install pyright\npyright src/\npyright --level error src/\n\n# проверка без установки\nnpx pyright src/',
+                },
+                {
+                  type: 'code',
+                  caption: 'pre-commit: ruff + mypy',
+                  lang: 'yaml',
+                  code: 'repos:\n  - repo: https://github.com/astral-sh/ruff-pre-commit\n    rev: v0.7.0\n    hooks:\n      - id: ruff\n      - id: ruff-format\n  - repo: https://github.com/pre-commit/mirrors-mypy\n    rev: v1.13.0\n    hooks:\n      - id: mypy\n        additional_dependencies: [types-requests]',
+                },
+                {
+                  type: 'table',
+                  head: ['Критерий', 'mypy', 'pyright'],
+                  rows: [
+                    ['Язык', 'Python', 'TypeScript'],
+                    ['Скорость', 'средняя (есть dmypy)', 'высокая'],
+                    ['Конфиг', '[tool.mypy]', '[tool.pyright] или pyrightconfig.json'],
+                    ['Строгий режим', '--strict', 'typeCheckingMode = strict'],
+                    ['Экосистема', 'stubs-пакеты types-*', 'встроен в VS Code (Pylance)'],
+                  ],
                 },
               ],
             },
@@ -1469,6 +2250,30 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Один pyproject.toml в корне — стандарт 2025. Если проект старый — можно оставить отдельные `mypy.ini`/`pytest.ini`. Но для новых — только pyproject.toml. На собеседовании junior Python: «где настраивается mypy?» — «в pyproject.toml, секция [tool.mypy]».',
                 },
+                {
+                  type: 'p',
+                  text: '`pyproject.toml` — не просто «ещё один конфиг». Это стандарт PEP 518/621: метаданные пакета, зависимости и настройки инструментов в одном файле. Каждый инструмент читает свою секцию `[tool.X]`, а `[project]` описывает пакет для сборки и публикации. Если файл лежит в корне, mypy, pytest, ruff и uv найдут его без флагов.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Один файл для сборки и инструментов',
+                  lang: 'toml',
+                  code: '[project]\nname = \'myapp\'\nversion = \'0.1.0\'\nrequires-python = \'>=3.11\'\ndependencies = [\'httpx==0.27.2\', \'pydantic==2.9.2\']\n\n[project.optional-dependencies]\ndev = [\'pytest==8.3.3\', \'mypy==1.13.0\', \'ruff==0.7.0\']\n\n[build-system]\nrequires = [\'hatchling\']\nbuild-backend = \'hatchling.build\'\n\n[tool.mypy]\nstrict = true\n\n[tool.pytest.ini_options]\nasyncio_mode = \'auto\'\ntestpaths = [\'tests\']\naddopts = \'-v --strict-markers\'\n\n[tool.ruff]\nline-length = 100',
+                },
+                {
+                  type: 'p',
+                  text: 'Приоритет конфигов: если есть и `mypy.ini`, и `[tool.mypy]`, mypy возьмёт `mypy.ini` — это частая причина «настройки не применились». `addopts` в pytest лучше держать минимальным: флаги вроде `-x` или `-n auto` в конфиге ломают локальный запуск и CI. Для покрытия — `[tool.coverage.run]`, для линтера — `[tool.ruff.lint]`.',
+                },
+                {
+                  type: 'list',
+                  items: [
+                    'pyproject.toml в корне — единая точка настройки',
+                    'mypy.ini/pytest.ini имеют приоритет над секциями pyproject',
+                    'addopts не должен менять поведение по умолчанию',
+                    'dev-зависимости — в optional-dependencies, не в основных',
+                    'lock-файл коммитится, .venv — в .gitignore',
+                  ],
+                },
               ],
             },
             {
@@ -1487,6 +2292,24 @@ export const pythonAdvancedCourse: Course = {
                     expected: { type: 'stdout', value: 'Hi, Anna' },
                     hint: 'def greet(name: str) -> str: return f"Hi, {name}"',
                   },
+                },
+                {
+                  type: 'p',
+                  text: 'Практика типизации начинается с честных аннотаций: если функция возвращает `Any`, mypy перестаёт видеть ошибки дальше по цепочке. `cast(T, value)` — обещание анализатору, что тип правильный, но это не проверка в рантайме: неверный cast приводит к падению в другом месте. `isinstance` — единственный способ сузить тип, который понимает и mypy, и интерпретатор.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Any, cast и сужение типа',
+                  lang: 'python',
+                  code: 'from typing import Any, cast\n\ndef parse(data: Any) -> int:\n    if isinstance(data, str):\n        return int(data)          # сужение: str\n    if isinstance(data, int):\n        return data               # сужение: int\n    raise TypeError(f\'не число: {type(data).__name__}\')\n\nraw: Any = \'42\'\nvalue = cast(int, parse(raw))     # cast не проверяет, а обещает\nprint(value + 1)                  # 43\n\nresult: int = parse(42)\n# result: str = parse(\'1\')        # mypy: несовместимое присваивание',
+                },
+                {
+                  type: 'p',
+                  text: '`Any` опасен тем, что «заражает» вызывающий код: `def get() -> Any`, и дальше любая операция разрешена. В strict-режиме mypy ругается на `warn_return_any`, поэтому возвращать `Any` из аннотированной функции — плохая практика. Для JSON-ответов лучше `TypedDict` или pydantic-модель, чем `dict[str, Any]`.',
+                },
+                {
+                  type: 'p',
+                  text: 'Подавляйте ошибки точечно: `# type: ignore[arg-type]` с кодом, а не общий `# type: ignore`, иначе скроете новую ошибку в той же строке. В strict-режиме `warn_unused_ignores` превращает лишний ignore в ошибку.',
                 },
               ],
             },
@@ -1522,6 +2345,32 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'В 2025 uv — стандарт для новых Python-проектов. Быстрее pip в 10–100 раз (Rust), умеет lock-файлы, работает как pip-замена. Для старых проектов — обычный venv + pip.',
                 },
+                {
+                  type: 'p',
+                  text: '`python -m venv .venv` создаёт каталог с `pyvenv.cfg`, копией/ссылкой на интерпретатор, скриптами активации и пустым `site-packages`. Активация — это только правка `PATH` и `VIRTUAL_ENV` в текущей оболочке; сам Python определяет окружение по расположению исполняемого файла. Поэтому «забыл активировать» — не приговор: `.venv/bin/python -m pytest` или `uv run pytest` работают без активации. Флаг `--system-site-packages` делает окружение «поверх» системного: удобно для отладки, но ломает воспроизводимость. `uv venv --python 3.12` фиксирует версию интерпретатора, а `uv python pin 3.12` записывает её в `.python-version`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'venv, uv и проверка окружения',
+                  lang: 'bash',
+                  code: '# стандартный venv\npython -m venv .venv\nsource .venv/bin/activate        # Linux/macOS\n# .venv\\\\Scripts\\\\Activate.ps1   # Windows PowerShell\npython -m pip install -r requirements.txt\n\n# uv: создаёт окружение и ставит зависимости\nuv venv\nuv pip install -r requirements.txt\nuv run pytest -q',
+                },
+                {
+                  type: 'code',
+                  caption: 'Откуда берутся пакеты',
+                  lang: 'python',
+                  code: 'import sys, site\n\nprint(sys.prefix)        # .../.venv\nprint(sys.base_prefix)   # системный Python\nprint(site.getsitepackages())\nfor p in sys.path:\n    print(p)\n# [\'\', \'.../.venv/lib/python3.12/site-packages\', ...]',
+                },
+                {
+                  type: 'table',
+                  head: ['Что', 'Где лежит', 'Зачем'],
+                  rows: [
+                    ['pyvenv.cfg', 'корень .venv', 'признак окружения'],
+                    ['site-packages', '.venv/lib/python3.x/', 'установленные пакеты'],
+                    ['activate', '.venv/bin или Scripts', 'меняет PATH оболочки'],
+                    ['sys.path', 'память процесса', 'порядок поиска модулей'],
+                  ],
+                },
               ],
             },
             {
@@ -1550,6 +2399,26 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Не устанавливайте «глобально» даже в dev. Каждый проект — свой .venv. В CI — тоже .venv или контейнер. «У меня стояло глобально» — самый частый источник «на CI не работает».',
+                },
+                {
+                  type: 'p',
+                  text: 'Импорт — это поиск по `sys.path`: каталог запускаемого скрипта или `\'\'`, затем `PYTHONPATH`, стандартная библиотека, `site-packages`. Найденный модуль загружается один раз и кладётся в `sys.modules`; повторный импорт возвращает закэшированный объект. Поэтому изменения в модуле не подхватываются без перезапуска, а `importlib.reload` — исключение.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Структура пакета',
+                  lang: 'text',
+                  code: 'project/\n  app/\n    __init__.py        # делает каталог пакетом, может реэкспортировать API\n    main.py\n    services/\n      __init__.py\n      users.py\n  tests/\n    test_users.py',
+                },
+                {
+                  type: 'code',
+                  caption: 'Абсолютный и относительный импорт',
+                  lang: 'python',
+                  code: '# app/services/users.py\nfrom app.services.base import BaseService   # абсолютный — предпочтительно\nfrom .base import BaseService               # относительный: тот же пакет\nfrom ..config import settings               # на уровень выше\n\n# app/main.py\nfrom app.services.users import UserService\n\ndef main() -> None:\n    ...\n\nif __name__ == \'__main__\':\n    main()',
+                },
+                {
+                  type: 'p',
+                  text: 'Относительный импорт работает только внутри пакета: `python app/main.py` запускает файл как `__main__`, и `__package__` пуст — относительные импорты падают с `ImportError`. Правильный запуск — `python -m app.main`: тогда Python знает пакет, а `sys.path` содержит корень проекта. Namespace-пакеты (PEP 420) обходятся без `__init__.py`, но у них нет общего модуля инициализации, поэтому для приложений обычный пакет предсказуемее.',
                 },
               ],
             },
@@ -1610,6 +2479,30 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Правило: lock-файл — обязательно в Git. Без него CI через месяц поставит другие транзитивные версии — «на моей машине работает, на CI — нет». lock-файл гарантирует, что все получат ровно те же версии. На собеседовании: «чем pyproject.toml отличается от requirements.txt?» — «pyproject — метаданные + все инструменты, requirements — только зависимости, lock-файл — точные версии».',
+                },
+                {
+                  type: 'p',
+                  text: 'Современный стек — `pyproject.toml` как источник истины и lock-файл как зафиксированное решение. `uv sync` читает `pyproject.toml`, обновляет `uv.lock` и приводит окружение к нему; `uv sync --frozen` запрещает менять lock (так делает CI). `pip install -e .` ставит проект в editable-режиме, а `uv add --dev pytest` добавляет зависимость и сразу обновляет lock.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Рабочий цикл uv',
+                  lang: 'bash',
+                  code: '# создать проект и окружение\nuv init\nuv venv\n\n# добавить зависимости (production и dev)\nuv add httpx pydantic\nuv add --dev pytest mypy ruff\n\n# воспроизвести окружение ровно по lock\nuv sync --frozen\n\n# запустить команду в окружении проекта\nuv run pytest -q',
+                },
+                {
+                  type: 'table',
+                  head: ['Инструмент', 'Формат lock', 'Команда синхронизации'],
+                  rows: [
+                    ['uv', 'uv.lock', 'uv sync --frozen'],
+                    ['Poetry', 'poetry.lock', 'poetry install --sync'],
+                    ['PDM', 'pdm.lock', 'pdm sync'],
+                    ['pip-tools', 'requirements.txt', 'pip-sync'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: '`uv.lock` коммитится, `.venv` — нет. `--frozen` в CI — не формальность: без него установка может обновить транзитивные зависимости и «неожиданно» сломать сборку. Для библиотек lock обычно не коммитят (зависимости должны быть гибкими), для приложений и тестовых проектов — обязательно. `uv lock --upgrade` обновляет lock осознанно, а `uv sync --locked` проверяет соответствие lock и `pyproject.toml` и падает при расхождении — это строже, чем `--frozen`.',
                 },
               ],
             },
@@ -1672,6 +2565,30 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'GIL освобождается на I/O-операциях (сеть, диск, sleep) — поэтому threading УСКОРЯЕТ I/O-bound. Но для CPU-bound (вычисления) — не поможет. Для CPU-bound нужен multiprocessing. Это ключевой момент на собеседовании.',
                 },
+                {
+                  type: 'p',
+                  text: 'GIL существует не «из вредности», а потому что управление памятью CPython не потокобезопасно. Каждый объект хранит счётчик ссылок `ob_refcnt`; `x = obj` увеличивает его, `del x` — уменьшает, и при нуле память освобождается. Без общей блокировки два потока могли бы одновременно менять счётчик и освободить объект дважды. GIL делает инкремент/декремент атомарным, а заодно защищает словари и списки от порчи.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Refcount, циклы и weakref',
+                  lang: 'python',
+                  code: 'import gc\nimport sys\nimport weakref\n\nclass Node:\n    pass\n\nn = Node()\nprint(sys.getrefcount(n))     # 2: n и аргумент getrefcount\nref = weakref.ref(n)          # слабая ссылка не увеличивает refcount\nprint(ref() is n)             # True\n\na, b = Node(), Node()\na.peer, b.peer = b, a         # цикл: refcount никогда не станет 0\ndel a, b\nprint(gc.collect() > 0)       # True — циклический сборщик нашёл мусор\nprint(ref() is None)          # False: n ещё жив',
+                },
+                {
+                  type: 'p',
+                  text: 'Циклический сборщик работает поколениями: новые объекты в поколении 0, пережившие сборку переезжают в 1, затем в 2. Пороги (`gc.get_threshold()` по умолчанию 700/10/10) задают частоту. `weakref` и `WeakValueDictionary` дают ссылки, не удерживающие объект: на них строят кэши и реестры, которые не должны течь. Опасное место — `__del__`: объект с финализатором в цикле до Python 3.4 не собирался, сейчас собирается, но порядок финализаторов не гарантирован.',
+                },
+                {
+                  type: 'table',
+                  head: ['Механизм', 'Что делает', 'Когда'],
+                  rows: [
+                    ['refcount', 'освобождает объект при нуле ссылок', 'всегда, детерминированно'],
+                    ['циклический GC', 'находит недостижимые циклы', 'периодически, по порогам'],
+                    ['weakref', 'ссылка без владения', 'кэши, реестры, наблюдатели'],
+                    ['__slots__', 'убирает __dict__', 'много мелких объектов'],
+                  ],
+                },
               ],
             },
             {
@@ -1702,6 +2619,32 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'GIL — это особенность CPython, не самого языка. В PyPy, Jython, IronPython GIL нет. Но 99% Python-разработчиков используют CPython. С 2024 в Python 3.13 появился "no-GIL mode" (PEP 703) — экспериментально, но пока не для продакшена.',
+                },
+                {
+                  type: 'p',
+                  text: 'GIL отпускается не «когда захочется», а в конкретных точках: при блокирующих системных вызовах (сеть, диск, `sleep`), в C-функциях, которые сами вызывают `Py_BEGIN_ALLOW_THREADS` (numpy, hashlib, zlib, sqlite3), и по таймеру переключения — по умолчанию каждые 5 мс (`sys.getswitchinterval()`). Чистый Python-цикл GIL не отпускает, поэтому потоки конкурируют за него и только замедляют друг друга.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Таймер переключения и его влияние',
+                  lang: 'python',
+                  code: 'import sys\nimport threading\nimport time\n\nprint(sys.getswitchinterval())   # 0.005 — 5 мс\nsys.setswitchinterval(1e-6)     # переключаться чаще (для демонстраций)\n\ncounter = 0\ndef bump():\n    global counter\n    for _ in range(100_000):\n        current = counter\n        time.sleep(0)           # гарантированная точка переключения\n        counter = current + 1\n\nthreads = [threading.Thread(target=bump) for _ in range(4)]\nfor t in threads: t.start()\nfor t in threads: t.join()\nprint(counter)   # меньше 400_000 — составная операция не атомарна',
+                },
+                {
+                  type: 'p',
+                  text: 'Из этого следуют практические правила. I/O-bound: потоки или asyncio, GIL не мешает. CPU-bound на чистом Python: только процессы. CPU-bound внутри C-расширения: потоки могут помочь, если расширение отпускает GIL, но это надо проверять замером. Начиная с Python 3.13 есть экспериментальная free-threaded сборка (PEP 703), но по умолчанию интерпретатор по-прежнему с GIL.',
+                },
+                {
+                  type: 'table',
+                  head: ['Операция', 'GIL отпускается?'],
+                  rows: [
+                    ['time.sleep', 'да'],
+                    ['socket / HTTP / БД', 'да'],
+                    ['numpy, hashlib, zlib', 'да (обычно)'],
+                    ['цикл на Python', 'нет'],
+                    ['json.loads', 'нет (чистый Python-парсер)'],
+                    ['os.read / запись файла', 'да'],
+                  ],
                 },
               ],
             },
@@ -1758,6 +2701,24 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'result = cpu_work(1000)',
                   },
                 },
+                {
+                  type: 'p',
+                  text: 'CPU-bound задача в потоках не ускоряется: GIL сериализует байткод, а переключения добавляют накладные расходы. Хуже того, на 4 потоках время может вырасти на 10–30% из-за конкуренции за блокировку. Проверять это надо замером, а не верой: один и тот же `cpu_work` последовательно, в потоках и в процессах.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Три способа выполнить одно и то же',
+                  lang: 'python',
+                  code: 'import time\nfrom concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor\n\ndef cpu_work(n):\n    return sum(i * i for i in range(n))\n\nDATA = [10_000_000] * 4\n\nif __name__ == \'__main__\':\n    for name, pool in [(\'threads\', ThreadPoolExecutor), (\'processes\', ProcessPoolExecutor)]:\n        start = time.perf_counter()\n        with pool(max_workers=4) as ex:\n            list(ex.map(cpu_work, DATA))\n        print(name, round(time.perf_counter() - start, 2), \'c\')',
+                },
+                {
+                  type: 'p',
+                  text: 'На 4 ядрах процессы дают ускорение примерно в 2–3,8 раза: сказываются запуск интерпретаторов, pickling аргументов и результатов, синхронизация. На Windows запуск процесса дороже, чем на Linux, поэтому для мелких задач оверхед может съесть весь выигрыш. Порог целесообразности — задача хотя бы на десятки миллисекунд.',
+                },
+                {
+                  type: 'p',
+                  text: 'Замеры повторяйте 3–5 раз и берите минимум: первый прогон включает прогрев импортов и кэшей. Для честного сравнения выносите замер в отдельный процесс — фоновые потоки и GC исказят результат.',
+                },
               ],
             },
           ],
@@ -1803,6 +2764,20 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Если не вызвать join() — главный поток завершится, а дочерние продолжат работать. Программа «зависнет», пока они не закончатся. Или, если они daemon, будут убиты при выходе. Всегда join() для управляемых потоков.',
                 },
+                {
+                  type: 'p',
+                  text: '`Thread` — объект с жизненным циклом: создан, запущен (`start`), выполняется, завершён. Повторный `start` на том же объекте бросает `RuntimeError`. Исключение внутри потока не пробрасывается в главный: Python печатает traceback в stderr и завершает поток, а `join` возвращает управление как ни в чём не бывало. Поэтому ошибки в воркерах надо ловить и складывать в очередь или список.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Ошибка в потоке и её перехват',
+                  lang: 'python',
+                  code: 'import threading\nimport time\n\ndef worker(name, errors):\n    try:\n        time.sleep(0.05)\n        if name == \'B\':\n            raise RuntimeError(\'boom\')\n    except Exception as exc:\n        errors.append((name, exc))\n\nerrors = []\nthreads = [threading.Thread(target=worker, args=(n, errors), name=n) for n in \'ABC\']\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\n\nprint(errors)                    # [(\'B\', RuntimeError(\'boom\'))]\nprint(threading.active_count())  # 1 — остался только main',
+                },
+                {
+                  type: 'p',
+                  text: '`daemon=True` означает «не мешать выходу»: при завершении главного потока такие потоки убиваются без `finally` и очистки. `join(timeout=...)` возвращается по таймауту, даже если поток жив, — проверяйте `is_alive()`. Потоки делят память, поэтому любые общие изменяемые структуры требуют синхронизации; неизменяемые данные и очереди — безопасный обмен.',
+                },
               ],
             },
             {
@@ -1829,6 +2804,20 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'queue.Queue — потокобезопасная очередь «из коробки». Используйте её, а не общий list/dict. Queue решает и race condition, и проблему «как собрать результаты из потоков».',
+                },
+                {
+                  type: 'p',
+                  text: '`queue.Queue` — не просто список с блокировкой, а канал с backpressure. `maxsize` заставляет `put` ждать, пока потребитель не заберёт элемент; это защищает память от взрывного роста, когда продюсер быстрее консьюмера. `task_done()` и `join()` дают барьер: `join` ждёт, пока на каждый `put` не пришёл `task_done`. Для сигнала завершения используют sentinel — уникальный объект, который потребитель узнаёт по `is`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Producer-consumer с sentinel и task_done',
+                  lang: 'python',
+                  code: 'import queue\nimport threading\n\nq = queue.Queue(maxsize=10)\nDONE = object()\n\ndef producer():\n    for i in range(5):\n        q.put(i)\n    q.put(DONE)\n\ndef consumer(out):\n    while True:\n        item = q.get()\n        if item is DONE:\n            q.task_done()\n            return\n        out.append(item * 2)\n        q.task_done()\n\nout = []\nt = threading.Thread(target=consumer, args=(out,))\nt.start()\nproducer()\nt.join()\nq.join()\nprint(out)      # [0, 2, 4, 6, 8]',
+                },
+                {
+                  type: 'p',
+                  text: 'Варианты: `LifoQueue` (стек), `PriorityQueue` (куча), `SimpleQueue` (без `task_done`, чуть быстрее). В `PriorityQueue` элементы сравниваются, поэтому кортежи `(priority, payload)` падают с `TypeError`, если приоритеты равны и payload несравним; добавляйте счётчик: `(priority, next(counter), payload)`. `Queue` потокобезопасна, обычный `list` — нет: `append` в CPython атомарен, но `+=`, `pop`, `sort` — уже составные операции.',
                 },
               ],
             },
@@ -1892,6 +2881,24 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: '5 потоков по 0.5 сек = 5× ускорение (в идеале). На практике — 4–4.5× из-за оверхеда на создание, GIL при маленьких операциях. Для I/O-bound (sleep, HTTP) — близко к n. Для CPU-bound — ~1× (GIL). Без join() — вообще 0, но результаты потеряются.',
                 },
+                {
+                  type: 'p',
+                  text: 'Время параллельного запуска считается по самой долгой ветке: `max(T_i)`, а не сумме. Без `join` главный поток может завершиться раньше, и тогда не-daemon потоки продолжат работу, а daemon будут убиты. `join` превращает «фон» в детерминированное ожидание, но не отменяет поток: остановить его снаружи нельзя, только попросить через `Event`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Замер с join и без',
+                  lang: 'python',
+                  code: 'import threading\nimport time\n\ndef work(seconds):\n    time.sleep(seconds)\n\nstart = time.perf_counter()\nthreads = [threading.Thread(target=work, args=(0.1,)) for _ in range(5)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\nprint(\'с join:\', round(time.perf_counter() - start, 2), \'c\')   # ~0.1\n\nstart = time.perf_counter()\nfor _ in range(5):\n    work(0.1)\nprint(\'последовательно:\', round(time.perf_counter() - start, 2), \'c\')   # ~0.5',
+                },
+                {
+                  type: 'p',
+                  text: 'На практике 5 потоков по 0,1 с дадут около 0,1–0,12 с: создание потока — десятки микросекунд, переключения — ещё немного. Для сотен коротких задач выгоднее пул, а не создание потока на каждую. И помните: порядок `print` из потоков недетерминирован, поэтому тесты не должны полагаться на последовательность вывода без синхронизации.',
+                },
+                {
+                  type: 'p',
+                  text: '`join(timeout=1)` не гарантирует завершение — проверяйте `is_alive()` и логируйте «зависшие» потоки. Для остановки воркера по сигналу используйте `threading.Event`: поток проверяет `event.is_set()` в цикле, а главный вызывает `event.set()`.',
+                },
               ],
             },
           ],
@@ -1926,6 +2933,30 @@ export const pythonAdvancedCourse: Course = {
                     'max_workers по умолчанию = min(32, CPU + 4) — для I/O часто мало, задавайте явно',
                   ],
                 },
+                {
+                  type: 'p',
+                  text: '`ThreadPoolExecutor` держит фиксированный набор воркеров и очередь задач. Потоки создаются лениво, до `max_workers`, и переиспользуются: задача за задачей. Для потоков по умолчанию `min(32, os.cpu_count() + 4)`, но для I/O это часто мало, а для CPU-bound — бессмысленно. `with` вызывает `shutdown(wait=True)`: дожидается задач и только потом отпускает ресурсы.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Пул с именованными воркерами и initializer',
+                  lang: 'python',
+                  code: 'import threading\nimport time\nfrom concurrent.futures import ThreadPoolExecutor\n\ndef init_worker():\n    # ресурс на поток: сессия, соединение, буфер\n    threading.current_thread().session = object()\n\ndef fetch(url):\n    time.sleep(0.05)\n    return f\'{url}:{threading.current_thread().name}\'\n\nwith ThreadPoolExecutor(\n    max_workers=4,\n    thread_name_prefix=\'io\',\n    initializer=init_worker,\n) as ex:\n    print(list(ex.map(fetch, [f\'u{i}\' for i in range(4)])))',
+                },
+                {
+                  type: 'p',
+                  text: 'Очередь пула не ограничена: если отправить миллион задач, они все окажутся в памяти. Backpressure делают снаружи — семафором, чанками или `submit` порциями. `initializer` полезен для thread-local ресурсов: `requests.Session`, соединения БД, буферы. `thread_name_prefix` упрощает логи и профайлинг.',
+                },
+                {
+                  type: 'table',
+                  head: ['Сценарий', 'max_workers'],
+                  rows: [
+                    ['HTTP/API, ожидание сети', '10–50'],
+                    ['БД, блокирующий драйвер', '5–20 (по лимиту пула)'],
+                    ['CPU-bound', 'не потоки, а процессы'],
+                    ['Смешанная нагрузка', 'разделить на два пула'],
+                  ],
+                },
               ],
             },
             {
@@ -1955,6 +2986,32 @@ export const pythonAdvancedCourse: Course = {
                   lang: 'python',
                   caption: 'Таймаут на задачу',
                   code: 'from concurrent.futures import ThreadPoolExecutor, TimeoutError\n\nwith ThreadPoolExecutor(max_workers=3) as executor:\n    future = executor.submit(fetch, "slow_url")\n    try:\n        result = future.result(timeout=2)\n    except TimeoutError:\n        print("Задача не уложилась в 2 секунды")',
+                },
+                {
+                  type: 'p',
+                  text: '`Future` — объект-обещание: он хранит состояние (`PENDING`, `RUNNING`, `FINISHED`), результат или исключение. `result()` блокирует до завершения и повторно поднимает исключение; `exception()` возвращает его без raise. `cancel()` срабатывает, только если задача ещё не начала выполняться, иначе вернёт `False`. Колбэки `add_done_callback` выполняются в потоке воркера, а не в главном.',
+                },
+                {
+                  type: 'code',
+                  caption: 'submit, as_completed и wait',
+                  lang: 'python',
+                  code: 'from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait\nimport time\n\ndef fetch(url, delay):\n    time.sleep(delay)\n    return url\n\nurls = {\'a\': 0.2, \'b\': 0.1, \'c\': 0.3}\nwith ThreadPoolExecutor(max_workers=3) as ex:\n    futures = {ex.submit(fetch, u, d): u for u, d in urls.items()}\n\n    done, not_done = wait(futures, timeout=0.15, return_when=FIRST_COMPLETED)\n    print(\'готовы:\', len(done), \'в работе:\', len(not_done))\n\n    for fut in as_completed(futures):\n        print(\'готово:\', futures[fut], fut.result())',
+                },
+                {
+                  type: 'p',
+                  text: '`as_completed` даёт итератор по мере готовности, `wait` — снимок множеств на момент таймаута. `future.result(timeout=5)` не отменяет задачу: по таймауту вы получите `TimeoutError`, а работа продолжится. Отмена уже запущенной задачи в Python-пуле невозможна — это ограничение `concurrent.futures`, в отличие от asyncio, где `Task.cancel()` ставит `CancelledError` в точку `await`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Вызов', 'Поведение'],
+                  rows: [
+                    ['future.result()', 'блокирует, поднимает исключение'],
+                    ['future.result(timeout=2)', 'TimeoutError, задача продолжает работать'],
+                    ['future.exception()', 'исключение или None'],
+                    ['future.cancel()', 'True только до старта'],
+                    ['as_completed(fs)', 'порядок завершения'],
+                    ['wait(fs, ...)', 'done/not_done снимком'],
+                  ],
                 },
               ],
             },
@@ -2000,6 +3057,24 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Если задач 8, а воркеров 4 — 2 волны по 0.5 сек = 1.0 сек. Если 8 задач, 8 воркеров — 1 волна, 0.5 сек. Но: 8 воркеров ≠ 8× ускорение, если задача — CPU-bound (GIL). Для I/O (sleep, HTTP) — близко к идеалу. На собеседовании: «сколько воркеров ставить?» — «для I/O 10–50, для CPU-bound — не потоки, а процессы».',
+                },
+                {
+                  type: 'p',
+                  text: 'Пул работает волнами: `waves = ceil(n / workers)`, время ≈ `waves × T`, если задачи одинаковые. При 8 задачах, 4 воркерах и 0,5 с получаем 2 волны и 1 с. Если задачи разной длины, волновая модель ломается: короткие задачи «добирают» освободившихся воркеров, и итог ближе к `max(сумма / workers, самая долгая)`.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Проверка волновой модели',
+                  lang: 'python',
+                  code: 'import math\nimport time\nfrom concurrent.futures import ThreadPoolExecutor\n\ndef task(seconds):\n    time.sleep(seconds)\n\ndef run(n, workers, seconds):\n    start = time.perf_counter()\n    with ThreadPoolExecutor(max_workers=workers) as ex:\n        list(ex.map(task, [seconds] * n))\n    return time.perf_counter() - start\n\nn, workers, seconds = 8, 4, 0.5\nprint(\'волн:\', math.ceil(n / workers))\nprint(\'факт:\', round(run(n, workers, seconds), 2), \'c\')',
+                },
+                {
+                  type: 'p',
+                  text: 'Выбор числа воркеров — не «чем больше, тем лучше». Для I/O-задач потолок задаёт внешняя система: пул соединений, лимиты API, БД. Для CPU-bound потоки бесполезны, а процессы ограничены числом ядер и памятью. Закон Литтла подсказывает: чтобы держать 500 RPS при среднем ответе 100 мс, нужно около 50 одновременных запросов, а не 500 потоков.',
+                },
+                {
+                  type: 'p',
+                  text: 'Пул не создаёт «магическую» параллельность: если задач меньше, чем воркеров, лишние потоки простаивают. Для смешанной нагрузки держите два пула — I/O и CPU — и не давайте им делить одни и те же лимиты.',
                 },
               ],
             },
@@ -2058,6 +3133,32 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Race condition — самая коварная категория багов: проявляется не всегда, зависит от скорости, нагрузки, удачи. В тестах — то самое «падает через раз». Использование Lock — обязательная практика при работе с общими данными в потоках.',
                 },
+                {
+                  type: 'p',
+                  text: 'Race condition — это не «одновременная запись», а потерянное обновление из-за чередования шагов. `counter += 1` компилируется в несколько байткодов: загрузить значение, сложить, сохранить. GIL гарантирует атомарность отдельного байткода, но не последовательности, поэтому между load и store поток может быть вытеснен, и два потока запишут одно и то же число.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Воспроизводимая гонка',
+                  lang: 'python',
+                  code: 'import threading\nimport time\n\ncounter = 0\n\ndef bump():\n    global counter\n    for _ in range(100_000):\n        current = counter      # read\n        time.sleep(0)          # уступаем GIL — окно для гонки\n        counter = current + 1  # write\n\nthreads = [threading.Thread(target=bump) for _ in range(4)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\n\nprint(counter)   # заметно меньше 400_000 — обновления потеряны',
+                },
+                {
+                  type: 'p',
+                  text: 'В тестах гонка проявляется как flaky: на быстрой машине проходит, на загруженной CI падает. Ловить её стресс-тестом (много итераций, маленький switch interval, несколько прогонов), а не одним запуском. В свободнопоточной сборке Python 3.13+ гонки вылезают чаще, потому что потоки действительно идут параллельно.',
+                },
+                {
+                  type: 'table',
+                  head: ['Операция', 'Атомарна в CPython?'],
+                  rows: [
+                    ['list.append', 'да (деталь реализации)'],
+                    ['d[k] = v', 'да'],
+                    ['x += 1', 'нет: load/add/store'],
+                    ['lst[0] += 1', 'нет: get/set'],
+                    ['d[k] = d.get(k, 0) + 1', 'нет'],
+                    ['len(lst)', 'да'],
+                  ],
+                },
               ],
             },
             {
@@ -2088,6 +3189,32 @@ export const pythonAdvancedCourse: Course = {
                   lang: 'python',
                   caption: 'Rate limiting через Semaphore',
                   code: 'import threading\nimport time\nimport requests\n\nsem = threading.Semaphore(5)   # не больше 5 запросов одновременно\n\ndef fetch(url):\n    with sem:\n        return requests.get(url, timeout=10)\n\nthreads = [threading.Thread(target=fetch, args=(u,)) for u in urls]\nfor t in threads: t.start()\nfor t in threads: t.join()\n# 100 запросов, но не более 5 одновременно — сервер не упадёт',
+                },
+                {
+                  type: 'p',
+                  text: '`Lock` — бинарный семафор: `acquire` ждёт, пока другой поток не отпустит. `RLock` запоминает владельца и счётчик, поэтому тот же поток может войти повторно, а другой — нет. `Semaphore(N)` разрешает N входов, `BoundedSemaphore` запрещает отпускать больше, чем захвачено (ловит баги). `Event` — флаг с оповещением, `Condition` — ожидание произвольного условия, `Barrier` — синхронная точка для N потоков.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Единый порядок захвата против дедлока',
+                  lang: 'python',
+                  code: 'import threading\n\nlock_a = threading.Lock()\nlock_b = threading.Lock()\n\ndef transfer(src, dst, amount, first, second):\n    # всегда захватываем в одном и том же порядке\n    with first:\n        with second:\n            src[0] -= amount\n            dst[0] += amount\n\nacc1, acc2 = [100], [50]\nt1 = threading.Thread(target=transfer, args=(acc1, acc2, 10, lock_a, lock_b))\nt2 = threading.Thread(target=transfer, args=(acc2, acc1, 5, lock_a, lock_b))\nt1.start(); t2.start()\nt1.join(); t2.join()\nprint(acc1, acc2)     # [95] [55]',
+                },
+                {
+                  type: 'p',
+                  text: 'Дедлок возникает, когда два потока держат по одной блокировке и ждут вторую. Лечится глобальным порядком захвата, `acquire(timeout=...)` с повторной попыткой или сведением к одной блокировке. GIL не спасает от дедлока: это логическая взаимоблокировка, а не гонка за байткод. И не держите Lock во время сетевого вызова — это сериализует всю секцию и убивает конкурентность.',
+                },
+                {
+                  type: 'table',
+                  head: ['Примитив', 'Смысл', 'Типичное применение'],
+                  rows: [
+                    ['Lock', 'один вход', 'счётчик, общий буфер'],
+                    ['RLock', 'повторный вход того же потока', 'рекурсивные методы'],
+                    ['Semaphore(N)', 'N входов', 'rate limiting, пул ресурсов'],
+                    ['Event', 'флаг + оповещение', 'старт/стоп воркеров'],
+                    ['Condition', 'ожидание условия', 'producer-consumer'],
+                    ['Barrier', 'точка встречи N потоков', 'фазовые тесты'],
+                  ],
                 },
               ],
             },
@@ -2151,6 +3278,24 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: '100 инкрементаций «парами» → 50 пар → 50 потеряно → 50 осталось. Это упрощённая модель, но она показывает суть: без Lock результат непредсказуем и обычно меньше ожидаемого. С Lock — всегда 100. Именно поэтому Lock обязателен для счётчиков, буферов, любых общих mutable-структур в потоках.',
                 },
+                {
+                  type: 'p',
+                  text: 'Модель потерь проста: если два потока прочитали одно значение до записи, одна инкрементация теряется. При N инкрементах парами теряется около половины — именно это показывает учебный расчёт. В реальности потери зависят от планировщика: может теряться 1 из 1000, а может 1 из 2 — поэтому баг и нестабилен.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Счётчик с Lock и замер цены',
+                  lang: 'python',
+                  code: 'import threading\nimport time\n\ncounter = 0\nlock = threading.Lock()\n\ndef bump():\n    global counter\n    for _ in range(100_000):\n        with lock:\n            counter += 1\n\nstart = time.perf_counter()\nthreads = [threading.Thread(target=bump) for _ in range(4)]\nfor t in threads: t.start()\nfor t in threads: t.join()\nprint(counter, round(time.perf_counter() - start, 3), \'c\')   # 400000',
+                },
+                {
+                  type: 'p',
+                  text: 'Lock гарантирует корректность, но стоит времени: на 400 тысячах инкрементов накладные расходы заметны, а при высокой конкуренции потоки простаивают в ожидании. Если счётчик нужен только для статистики, часто лучше `queue.Queue` или атомарные операции на уровне БД. Если операция тяжёлая — уменьшайте критическую секцию: считайте локально, а под lock только обновляйте общий результат.',
+                },
+                {
+                  type: 'p',
+                  text: 'При высокой конкуренции помогает striped counter: N независимых счётчиков, поток берёт `hash(threading.get_ident()) % N`, а итог суммируется в конце — ожидания на одном lock меньше.',
+                },
               ],
             },
           ],
@@ -2178,6 +3323,31 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'if __name__ == "__main__": — ОБЯЗАТЕЛЬНО для multiprocessing на Windows и macOS. Без этого дочерние процессы при импорте модуля снова создадут процессы — бесконечная рекурсия и краш. Это не прихоть, а требование spawn-модели.',
+                },
+                {
+                  type: 'p',
+                  text: 'Процесс — это отдельный интерпретатор с собственной памятью и собственным GIL. Поэтому CPU-bound реально распараллеливается, но данные не разделяются: аргументы и результаты передаются через pickle и IPC. Запуск процесса стоит десятки миллисекунд (на Windows — дороже), поэтому пул процессов почти всегда лучше, чем `Process` на каждую задачу.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Process с очередью результатов',
+                  lang: 'python',
+                  code: 'import multiprocessing as mp\n\ndef work(x, q):\n    q.put(x * x)\n\nif __name__ == \'__main__\':\n    q = mp.Queue()\n    procs = [mp.Process(target=work, args=(i, q)) for i in range(4)]\n    for p in procs:\n        p.start()\n    results = [q.get() for _ in procs]\n    for p in procs:\n        p.join()\n    print(sorted(results))   # [0, 1, 4, 9]',
+                },
+                {
+                  type: 'p',
+                  text: 'Стартовые методы: `spawn` (Windows и macOS по умолчанию) запускает новый интерпретатор и импортирует модуль — отсюда обязательный `if __name__ == \'__main__\'`; `fork` (Linux) копирует процесс со всей памятью, быстрее, но небезопасен с потоками и на 3.14+ перестал быть методом по умолчанию; `forkserver` — компромисс. Выбирать явно: `mp.get_context(\'spawn\')`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Свойство', 'Потоки', 'Процессы'],
+                  rows: [
+                    ['Память', 'общая', 'раздельная, через IPC'],
+                    ['GIL', 'один', 'у каждого свой'],
+                    ['CPU-bound', 'не ускоряет', 'ускоряет'],
+                    ['Создание', 'микросекунды', 'десятки миллисекунд'],
+                    ['Windows', 'работает', 'нужен __main__'],
+                  ],
                 },
               ],
             },
@@ -2209,6 +3379,31 @@ export const pythonAdvancedCourse: Course = {
                     ['Создание', 'Микросекунды', 'Десятки миллисекунд'],
                     ['Обмен данными', 'Общая память (нужен Lock)', 'IPC (Queue, Manager, shared memory)'],
                     ['Windows', 'Работает', 'Только через if __name__'],
+                  ],
+                },
+                {
+                  type: 'p',
+                  text: '`Pool` — пул процессов с методами `map`, `starmap`, `imap`, `imap_unordered`, `apply_async`. `map` режет вход на чанки (`chunksize`), чтобы не гонять IPC на каждый элемент; для больших задач это критично. `imap_unordered` отдаёт результаты по мере готовности и не держит весь список в памяти — то, что нужно для потоковой обработки.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Потоковая обработка через imap_unordered',
+                  lang: 'python',
+                  code: 'from multiprocessing import Pool\n\ndef work(x):\n    return x * x\n\nif __name__ == \'__main__\':\n    with Pool(4) as pool:\n        for result in pool.imap_unordered(work, range(10), chunksize=2):\n            print(result, end=\' \')\n    print()',
+                },
+                {
+                  type: 'p',
+                  text: 'Обмен данными: `Queue`/`Pipe` — потоки байтов через pickle, `Manager` — прокси к словарю/списку (удобно, но медленно: каждый доступ — IPC), `Value`/`Array` — разделяемая память для простых типов, `shared_memory` — для numpy-массивов без копирования. Ограничения: нельзя передать лямбду, открытый файл, сокет или объект с несериализуемым состоянием; исключения тоже должны быть picklable.',
+                },
+                {
+                  type: 'table',
+                  head: ['Способ обмена', 'Скорость', 'Когда'],
+                  rows: [
+                    ['Queue / Pipe', 'средняя', 'сообщения, задачи'],
+                    ['Manager.dict/list', 'низкая', 'редкие обновления'],
+                    ['Value / Array', 'высокая', 'числа, фиксированные буферы'],
+                    ['shared_memory', 'высокая', 'numpy-массивы, изображения'],
+                    ['Pool.map', 'высокая на чанках', 'пакетная обработка'],
                   ],
                 },
               ],
@@ -2274,6 +3469,24 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: '20 сек / 4 ядра × 1.1 = 5.5 сек. В идеале было бы 5 сек. Оверхед — создание процессов, передача данных через IPC, синхронизация. Для реальных задач: 4× ускорение на 4 ядрах — уже хорошо. 8× на 8 ядрах — редкость (амдал: не всё параллелится). На собеседовании: «какое ускорение ожидать?» — «2–3× на 4 ядрах — реалистично, 4× — идеал».',
                 },
+                {
+                  type: 'p',
+                  text: 'Идеальное ускорение `T / N` почти недостижимо: запуск процессов, pickling аргументов и результатов, синхронизация и неравномерность задач съедают 10–30%. Закон Амдала добавляет второй предел: последовательная часть работы не параллелится, поэтому при 10% последовательного кода максимум — около 10× даже на бесконечном числе ядер.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Оценка с оверхедом и закон Амдала',
+                  lang: 'python',
+                  code: 'def amdahl(p, n):\n    return 1 / ((1 - p) + p / n)\n\nfor n in (1, 2, 4, 8, 16):\n    print(n, round(amdahl(0.9, n), 2))\n# 1 1.0 / 2 1.82 / 4 3.08 / 8 4.71 / 16 6.4',
+                },
+                {
+                  type: 'p',
+                  text: 'Память тоже ограничивает: каждый процесс — это интерпретатор и копия данных, десятки мегабайт минимум. Четыре процесса на задачу с большим DataFrame могут утроить потребление RAM. Для I/O-задач процессы не нужны вовсе: 1000 HTTP-запросов в 1000 процессов — это гигабайты памяти и секунды на запуск, тогда как asyncio обойдётся одним процессом.',
+                },
+                {
+                  type: 'p',
+                  text: 'Передача больших объектов через IPC стоит дорого: pickle копирует данные, а `Manager`-прокси делает IPC на каждый доступ. Для numpy-массивов используйте `shared_memory`, для больших результатов — запись в файл или БД, а не возврат через `Pool`. `chunksize` уменьшайте только когда задач много и они короткие. Перед выбором N процессов проверьте, что задача действительно CPU-bound: если она ждёт сеть, процессы только добавят оверхед.',
+                },
               ],
             },
           ],
@@ -2309,6 +3522,31 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Правило: если задача — «много запросов к API», asyncio или ThreadPoolExecutor. Если «много вычислений», multiprocessing. Не пытайтесь обойти GIL через threading для CPU — это не работает. И не используйте multiprocessing для I/O — это оверкилл.',
+                },
+                {
+                  type: 'p',
+                  text: 'Выбор инструмента начинается с измерения, а не с интуиции. `timeit` меряет микробенчмарки, `cProfile` + `pstats` — где именно сосредоточено время, `py-spy` снимает профиль работающего процесса без правок кода, `tracemalloc` и `memray` ищут утечки памяти. Без профиля оптимизация превращается в угадывание: часто «медленное место» — не тот цикл, на который думали.',
+                },
+                {
+                  type: 'code',
+                  caption: 'timeit, cProfile, py-spy',
+                  lang: 'bash',
+                  code: '# микробенчмарк\npython -m timeit -s \'data = list(range(1000))\' \'sum(data)\'\n\n# профиль функций\npython -m cProfile -o prof.out app.py\npython -c \'import pstats; pstats.Stats("prof.out").sort_stats("cumtime").print_stats(10)\'\n\n# профиль работающего процесса\npy-spy top --pid 12345',
+                },
+                {
+                  type: 'p',
+                  text: 'Порядок оптимизации: алгоритм и структура данных, батчинг I/O, кэширование, C-расширения (numpy), и только потом конкурентность. Преждевременный `-n auto` или `multiprocessing` на задаче, которая выполняется 50 мс, даст замедление. Правило: сначала профиль, потом гипотеза, потом замер до/после на одном и том же окружении.',
+                },
+                {
+                  type: 'table',
+                  head: ['Инструмент', 'Что измеряет', 'Когда'],
+                  rows: [
+                    ['timeit', 'микробенчмарк', 'сравнить два выражения'],
+                    ['cProfile', 'время по функциям', 'найти горячие функции'],
+                    ['py-spy', 'сэмплы стека', 'профиль без перезапуска'],
+                    ['tracemalloc', 'выделения памяти', 'утечки и пики'],
+                    ['pytest --durations=10', 'медленные тесты', 'ускорить прогон'],
+                  ],
                 },
               ],
             },
@@ -2347,6 +3585,31 @@ export const pythonAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Если тесты зелёные последовательно, но падают с -n auto — это shared state. 90% случаев: два теста одновременно пишут в одну строку БД или используют один файл. Фикс — уникальные данные на тест. Это одна из самых частых задач в QA-автоматизации.',
                 },
+                {
+                  type: 'p',
+                  text: 'pytest-xdist запускает тесты в отдельных процессах-воркерах, поэтому реально использует все ядра. `-n auto` берёт число CPU, `--dist loadfile` раздаёт целыми файлами (меньше конфликтов и быстрее старт), `loadscope` держит вместе тесты одного класса или модуля, `loadgroup` — по маркеру `xdist_group`. Главное правило: тесты не должны делить состояние.',
+                },
+                {
+                  type: 'code',
+                  caption: 'conftest.py: уникальные данные и каталог воркера',
+                  lang: 'python',
+                  code: 'import uuid\nimport pytest\n\n@pytest.fixture\ndef unique_email():\n    return f\'user_{uuid.uuid4().hex[:8]}@example.com\'\n\n@pytest.fixture(scope=\'session\')\ndef worker_dir(tmp_path_factory, worker_id):\n    return tmp_path_factory.mktemp(f\'worker-{worker_id}\')',
+                },
+                {
+                  type: 'p',
+                  text: '`worker_id` — фикстура xdist: `gw0`, `gw1`, а при запуске без xdist — `master`. `scope=\'session\'` в xdist означает «на процесс», а не «на весь прогон»: база данных, браузер, кэш создаются N раз. Отсюда классические грабли: фикстура с `DROP TABLE` в session-скоупе роняет параллельные тесты.',
+                },
+                {
+                  type: 'table',
+                  head: ['Режим --dist', 'Как распределяет', 'Когда'],
+                  rows: [
+                    ['load', 'по одному тесту', 'максимальный параллелизм'],
+                    ['loadfile', 'целыми файлами', 'быстрый старт, меньше конфликтов'],
+                    ['loadscope', 'модуль/класс целиком', 'общие фикстуры'],
+                    ['loadgroup', 'по маркеру xdist_group', 'связанные тесты на одном воркере'],
+                    ['worksteal', 'динамически забирает', 'неравномерные тесты'],
+                  ],
+                },
               ],
             },
             {
@@ -2379,6 +3642,31 @@ export const pythonAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'Playwright сам по себе поддерживает параллельные контексты в одном браузере (context). Но pytest-xdist с несколькими процессами — быстрее: каждый процесс использует своё ядро. Комбинация: N процессов × M контекстов = N×M параллельных тестов.',
+                },
+                {
+                  type: 'p',
+                  text: 'Playwright параллелит двумя способами: несколько процессов xdist, в каждом свой браузер, и несколько контекстов внутри одного браузера. Контекст изолирует cookies, localStorage и кэш, поэтому тесты не мешают друг другу. Браузер — дорогой ресурс (сотни мегабайт RAM), его создают один раз на процесс, а страницу — на каждый тест.',
+                },
+                {
+                  type: 'code',
+                  caption: 'conftest.py: браузер на процесс, страница на тест',
+                  lang: 'python',
+                  code: 'import pytest\nfrom playwright.sync_api import sync_playwright\n\n@pytest.fixture(scope=\'session\')\ndef browser():\n    with sync_playwright() as p:\n        b = p.chromium.launch(headless=True)\n        yield b\n        b.close()\n\n@pytest.fixture\ndef page(browser):\n    context = browser.new_context()\n    page = context.new_page()\n    yield page\n    context.close()',
+                },
+                {
+                  type: 'p',
+                  text: 'С `pytest-playwright` фикстуры `browser` и `page` уже есть, а `--browser chromium|firefox|webkit` выбирает движок. Не создавайте браузер в function-scope: запуск Chromium — 1–3 секунды на тест. Тяжёлые артефакты (trace, video) включайте только при падении: они замедляют прогон и занимают диск. Для отладки локально — `--headed` и `--slowmo`.',
+                },
+                {
+                  type: 'table',
+                  head: ['Ресурс', 'Scope', 'Почему'],
+                  rows: [
+                    ['playwright', 'session', 'процесс-драйвер один'],
+                    ['browser', 'session', 'дорогой запуск'],
+                    ['context', 'function', 'изоляция cookies и storage'],
+                    ['page', 'function', 'свежее состояние DOM'],
+                    ['trace/video', 'on failure', 'скорость и диск'],
+                  ],
                 },
               ],
             },
@@ -2610,6 +3898,30 @@ export const pythonAdvancedCourse: Course = {
                     hint: 'Внутри метода total напишите: return self.price * self.qty',
                   },
                 },
+                {
+                  type: 'p',
+                  text: '`@property` в dataclass — это обычный data-дескриптор класса, а не поле. Он не попадает в `__init__`, `__repr__`, `asdict` и сравнение, потому что dataclass смотрит только на аннотации полей. Это удобно для вычисляемых значений: `total = price * qty` не нужно хранить и синхронизировать. Если значение дорогое, кэшируйте его явно — `cached_property` требует `__dict__` и несовместим со `slots=True`. Определить property с тем же именем, что и поле, в теле dataclass нельзя: аннотация не создаёт имя, `@price.setter` упадёт с `NameError`, а dataclass всё равно перезапишет атрибут.',
+                },
+                {
+                  type: 'code',
+                  caption: 'Вычисляемое свойство и валидация в __post_init__',
+                  lang: 'python',
+                  code: 'from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    price: int\n    qty: int = 1\n\n    def __post_init__(self):\n        if self.price < 0:\n            raise ValueError(\'цена отрицательная\')\n\n    @property\n    def total(self) -> int:\n        return self.price * self.qty\n\nitem = Item(250, 4)\nprint(item.total)      # 1000\nprint(item)            # Item(price=250, qty=4)',
+                },
+                {
+                  type: 'p',
+                  text: 'Тонкость: property с именем поля конфликтует с dataclass — аннотация не создаёт атрибут, а сгенерированный `__init__` пишет в `self.price`. Если определить `price = property(...)` уже после создания класса, сеттер заработает, но внутри тела dataclass это сделать нельзя. Надёжнее валидировать в `__post_init__`, а property заводить для вычисляемых имён, которые не входят в поля.',
+                },
+                {
+                  type: 'table',
+                  head: ['Способ', 'Входит в repr/eq', 'Когда'],
+                  rows: [
+                    ['@property', 'нет', 'вычисляемое, дешёвое'],
+                    ['field(init=False) + __post_init__', 'да', 'значение нужно хранить'],
+                    ['cached_property', 'нет', 'дорогое вычисление, есть __dict__'],
+                    ['обычное поле', 'да', 'входные данные'],
+                  ],
+                },
               ],
             },
             {
@@ -2642,6 +3954,31 @@ export const pythonAdvancedCourse: Course = {
                     solution: 'uv venv\nmypy --strict src/\npytest -n auto',
                     hint: 'Последовательность: uv venv → mypy --strict src/ → pytest -n auto.',
                   },
+                },
+                {
+                  type: 'p',
+                  text: 'Рабочий цикл зрелого проекта: `uv sync --frozen` воспроизводит окружение, `ruff check` и `ruff format --check` проверяют стиль, `mypy --strict src/` — типы, `pytest -n auto` — тесты. Порядок важен: линтер и типы падают за секунды и экономят минуты тестов. В CI каждый шаг — отдельная команда, чтобы по логу было видно, что именно сломалось.',
+                },
+                {
+                  type: 'code',
+                  caption: 'CI: установка, линт, типы, тесты',
+                  lang: 'yaml',
+                  code: 'steps:\n  - uses: astral-sh/setup-uv@v3\n  - run: uv sync --frozen\n  - run: uv run ruff check .\n  - run: uv run ruff format --check .\n  - run: uv run mypy --strict src/\n  - run: uv run pytest -n auto --maxfail=1 -q',
+                },
+                {
+                  type: 'p',
+                  text: '`uv run` выполняет команду в окружении проекта без активации — это удобно и в CI, и локально. `--frozen` обязателен: иначе CI может обновить lock и получить другие версии. `-n auto` не стоит включать для тестов, которые пишут в общую БД без изоляции: сначала уникальные данные и фикстуры, потом параллелизм. Кэшируйте зависимости (`uv cache`, `.mypy_cache`, `.pytest_cache`) между запусками CI: это часто ускоряет сборку в разы. И не запускайте `--maxfail=1` в nightly-прогоне — там нужен полный список падений.',
+                },
+                {
+                  type: 'table',
+                  head: ['Шаг', 'Команда', 'Что ловит'],
+                  rows: [
+                    ['Окружение', 'uv sync --frozen', 'расхождение зависимостей'],
+                    ['Стиль', 'ruff check / format', 'ошибки и форматирование'],
+                    ['Типы', 'mypy --strict src/', 'несовместимые типы'],
+                    ['Тесты', 'pytest -n auto', 'регрессии'],
+                    ['Покрытие', 'pytest --cov=src', 'непокрытые ветки'],
+                  ],
                 },
               ],
             },

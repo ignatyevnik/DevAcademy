@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
+import { safeGetItem, safeSetItem } from './storage';
 
 const STORAGE_KEY = 'devlearn-font-size';
 export type FontSize = 's' | 'm' | 'l';
 
 function getInitial(): FontSize {
-  if (typeof window === 'undefined') return 'm';
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = safeGetItem(STORAGE_KEY);
   if (stored === 's' || stored === 'm' || stored === 'l') return stored;
   return 'm';
 }
@@ -20,7 +20,7 @@ export function useFontSize() {
   const [size, setSize] = useState<FontSize>(getInitial);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, size);
+    safeSetItem(STORAGE_KEY, size);
     document.documentElement.style.setProperty('--reading-font-size', SIZES[size]);
   }, [size]);
 

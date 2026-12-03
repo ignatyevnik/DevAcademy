@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import {
   Check, Info, CircleHelp, Lightbulb, ArrowUp, ArrowDown, Code2, Copy,
 } from 'lucide-react';
@@ -8,14 +8,16 @@ import type {
 } from '@/data';
 import { useProgress } from '@/lib/progress';
 import type { QuizResult } from '@/lib/progress';
+import { answerMatches, makeMatchingOrder, makeSortingOrder } from '@/lib/quiz';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { useTheme } from '@/lib/theme';
 import { SandboxView } from '@/components/SandboxView';
 import { PythonView } from '@/components/PythonView';
+import { RuntimeView } from '@/components/RuntimeView';
 import { TerminalView } from '@/components/TerminalView';
+import { MermaidDiagram } from '@/components/MermaidDiagram';
 import { useExamMode } from '@/lib/exam-mode';
 
 type ResultType = 'ok' | 'partial' | 'fail';
@@ -88,46 +90,6 @@ function CodeBlock({ code, caption }: { code: string; caption?: string }) {
         </button>
         <pre><code>{code}</code></pre>
       </div>
-    </figure>
-  );
-}
-
-// Компонент Mermaid
-function MermaidDiagram({ code, caption }: { code: string; caption?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { theme } = useTheme(); // Получаем текущую тему
-
-  useEffect(() => {
-    let isMounted = true;
-    const render = async () => {
-      const mermaid = (await import('mermaid')).default;
-
-      // Инициализируем с нужной темой
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: theme === 'dark' ? 'dark' : 'default',
-        themeVariables: {
-          fontFamily: 'inherit', // Чтобы шрифт был как в приложении
-        }
-      });
-
-      if (ref.current && isMounted) {
-        try {
-          const { svg } = await mermaid.render(`mermaid-${Math.random().toString(36).substr(2, 9)}`, code);
-          ref.current.innerHTML = svg;
-        } catch (e: any) {
-          ref.current.innerHTML = `<div class="text-destructive text-sm p-4 border border-destructive/30 rounded bg-destructive/10">Ошибка в синтаксисе Mermaid: ${e.message || e}</div>`;
-        }
-      }
-    };
-    render();
-    return () => { isMounted = false; };
-  }, [code, theme]); // <-- Добавили theme в зависимости, чтобы перерисовывать при смене
-
-  return (
-    <figure className="my-6">
-      <div ref={ref} className="flex justify-center overflow-x-auto p-4 bg-muted/10 rounded-lg border border-border" />
-      {caption && <figcaption className="mt-2 text-center text-xs text-muted-foreground">{caption}</figcaption>}
     </figure>
   );
 }
@@ -205,6 +167,8 @@ export function TextBlocks({
             return <SandboxView key={i} sandbox={b.sandbox} onResult={onResult} />;
           case 'python':
             return <PythonView key={i} python={b.python} onResult={onResult} />;
+          case 'runtime':
+            return <RuntimeView key={i} runtime={b.runtime} onResult={onResult} />;
           case 'terminal':
             return <TerminalView key={i} terminal={b.terminal} onResult={onResult} />;
         }
@@ -245,13 +209,22 @@ export function QuizView({ slug, step, onResult }: QuizViewProps) {
 
 function useQuizState(slug: string, stepId: string, onResult?: (result: ResultType) => void) {
   const examMode = useExamMode();
-  const { quizResult, setQuizResult, completeStep, recordSrsAnswer } = useProgress();
+  const { quizResult, setQuizResult, completeStep, recordSrsAnswer, preview } = useProgress();
   const prev = examMode ? undefined : quizResult(slug, stepId);
+  // В экзамене ответ фиксируется с первой попытки: иначе можно подсмотреть
+  // правильные варианты, переотвечать и «доиграть» экзамен до 100%.
+  const [locked, setLocked] = useState(false);
+
+  useEffect(() => {
+    setLocked(false);
+  }, [stepId]);
 
   const finish = (result: ResultType) => {
-    if (!examMode) {
+    if (examMode) {
+      setLocked(true);
+    } else if (!preview) {
       setQuizResult(slug, stepId, result);
-      recordSrsAnswer(slug, stepId, result === 'ok');
+      recordSrsAnswer(slug, stepId, result);
       if (result === 'ok') {
         completeStep(slug, stepId);
         toast.success('Верно! Шаг засчитан');
@@ -262,7 +235,19 @@ function useQuizState(slug: string, stepId: string, onResult?: (result: ResultTy
     onResult?.(result);
   };
 
-  return { prev, finish };
+  return { prev, finish, examMode, locked };
+}
+
+/** Сообщение вместо объяснения в режиме экзамена (не раскрывает правильный ответ). */
+function ExamAnswerAccepted() {
+  return (
+    <div className="mt-4 rounded-lg border border-border bg-muted/30 p-4 text-sm" role="status" aria-live="polite">
+      <p className="font-semibold">Ответ принят.</p>
+      <p className="mt-1 text-muted-foreground">
+        Переходите к следующему вопросу — результаты будут в конце экзамена.
+      </p>
+    </div>
+  );
 }
 
 function ChoiceQuiz({
@@ -276,7 +261,7 @@ function ChoiceQuiz({
   quiz: Quiz & { kind: 'single' | 'multiple' };
   onResult?: (result: ResultType) => void;
 }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
   const [selected, setSelected] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
   const [result, setResult] = useState<ResultType | null>(null);
@@ -291,6 +276,7 @@ function ChoiceQuiz({
   const partialEnabled = multi && (quiz as MultipleQuiz).partial;
 
   const toggle = (id: string) => {
+    if (locked) return;
     if (checked && result === 'ok') return;
     setChecked(false);
     setSelected((s) => {
@@ -300,6 +286,7 @@ function ChoiceQuiz({
   };
 
   const check = () => {
+    if (locked) return;
     const correctSet = new Set(quiz.correct);
     const right = selected.filter((id) => correctSet.has(id)).length;
     const wrong = selected.filter((id) => !correctSet.has(id)).length;
@@ -318,13 +305,16 @@ function ChoiceQuiz({
       if (num >= 1 && num <= quiz.options.length) {
         const opt = quiz.options[num - 1];
         if (opt) toggle(opt.id);
-      } else if (e.key === 'Enter' && selected.length > 0 && !(checked && result === 'ok')) {
+      } else if (e.key === 'Enter' && selected.length > 0 && !(checked && result === 'ok') && !locked) {
+        // preventDefault: иначе Enter на сфокусированной кнопке «Проверить»
+        // вызовет check() ещё раз через click.
+        e.preventDefault();
         check();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selected, checked, result, quiz.options]);
+  }, [selected, checked, result, quiz.options, locked]);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
@@ -344,13 +334,14 @@ function ChoiceQuiz({
         {quiz.options.map((opt) => {
           const active = selected.includes(opt.id);
           const right = quiz.correct.includes(opt.id);
-          const showState = checked;
+          const showState = checked && !examMode;
           return (
             <button
               key={opt.id}
               type="button"
               role={multi ? 'checkbox' : 'radio'}
               aria-checked={active}
+              disabled={locked}
               onClick={() => toggle(opt.id)}
               className={cn(
                 'flex w-full min-h-[48px] items-center gap-3 rounded-lg border px-4 py-3 text-left text-[15px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -378,7 +369,7 @@ function ChoiceQuiz({
         })}
       </div>
 
-      {checked && result && (
+      {checked && result && !examMode && (
         <div
           className={cn(
             'mt-4 rounded-lg border p-4 text-sm leading-relaxed',
@@ -401,8 +392,10 @@ function ChoiceQuiz({
         </div>
       )}
 
+      {examMode && checked && <ExamAnswerAccepted />}
+
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button onClick={check} disabled={selected.length === 0 || (checked && result === 'ok')} className="min-h-[44px] px-6">
+        <Button onClick={check} disabled={selected.length === 0 || (checked && result === 'ok') || locked} className="min-h-[44px] px-6">
           Проверить
         </Button>
         {prev && prev !== 'fail' && !checked && (
@@ -417,7 +410,7 @@ function ChoiceQuiz({
 }
 
 function FillStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: string; quiz: FillQuiz; onResult?: (result: ResultType) => void }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
   const [value, setValue] = useState('');
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(false);
@@ -429,8 +422,8 @@ function FillStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: stri
   }, [stepId]);
 
   const check = () => {
-    const norm = value.trim().toLowerCase();
-    const isOk = quiz.accepted.some((a) => a.trim().toLowerCase() === norm);
+    if (locked) return;
+    const isOk = answerMatches(value, quiz.accepted);
     setOk(isOk);
     setChecked(true);
     finish(isOk ? 'ok' : 'fail');
@@ -459,19 +452,22 @@ function FillStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: stri
           onChange={(e) => { setValue(e.target.value); setChecked(false); }}
           placeholder={quiz.placeholder ?? 'Ваш ответ…'}
           aria-label="Ответ"
+          disabled={locked}
           className="h-11 min-h-[44px] font-mono"
         />
-        <Button type="submit" disabled={!value.trim() || (checked && ok)} className="min-h-[44px] px-6">
+        <Button type="submit" disabled={!value.trim() || (checked && ok) || locked} className="min-h-[44px] px-6">
           Проверить
         </Button>
       </form>
 
-      {checked && (
+      {checked && !examMode && (
         <div className={cn('mt-4 rounded-lg border p-4 text-sm leading-relaxed', ok ? 'border-primary/30 bg-accent/50' : 'border-destructive/30 bg-destructive/5')} role="status" aria-live="polite">
           <p className={cn('font-bold', ok ? 'text-primary' : 'text-destructive')}>{ok ? 'Верно!' : 'Пока неверно.'}</p>
           <p className="mt-1.5"><InlineText text={quiz.explanation} /></p>
         </div>
       )}
+
+      {examMode && checked && <ExamAnswerAccepted />}
 
       {prev === 'ok' && !checked && (
         <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
@@ -483,12 +479,13 @@ function FillStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: stri
 }
 
 function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: string; quiz: MatchingQuiz; onResult?: (result: ResultType) => void }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
   const rights = useMemo(() => {
-    const arr = quiz.pairs.map((p) => p.right);
-    if (quiz.shuffle === false) return arr;
-    return [...arr].sort((a, b) => a.localeCompare(b, 'ru'));
-  }, [quiz]);
+    if (quiz.shuffle === false) return quiz.pairs.map((p) => p.right);
+    // Детерминированно перемешиваем: алфавитный порядок и совпадение
+    // с порядком пар слишком упрощают задание.
+    return makeMatchingOrder(quiz.pairs, `matching:${stepId}`);
+  }, [quiz, stepId]);
 
   const [assign, setAssign] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
@@ -499,6 +496,7 @@ function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: 
   const allAssigned = quiz.pairs.every((_, i) => assign[i]);
 
   const check = () => {
+    if (locked) return;
     let right = 0;
     quiz.pairs.forEach((p, i) => { if (assign[i] === p.right) right++; });
     setScore({ right, total: quiz.pairs.length });
@@ -509,6 +507,7 @@ function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: 
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (locked) return;
       if (e.key === 'Enter' && allAssigned && !(checked && score?.right === score?.total)) {
         e.preventDefault();
         check();
@@ -516,7 +515,10 @@ function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: 
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [allAssigned, checked, score]);
+    // assign в зависимостях: после смены одного select Enter должен
+    // проверять актуальные соответствия, а не старые.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allAssigned, checked, score, assign, locked]);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
@@ -540,6 +542,7 @@ function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: 
               <span className="flex items-center text-sm font-medium"><InlineText text={pair.left} /></span>
               <select
                 value={value}
+                disabled={locked}
                 onChange={(e) => { setChecked(false); setAssign((a) => ({ ...a, [i]: e.target.value })); }}
                 aria-label={`Соответствие для «${pair.left.replace(/`/g, '')}»`}
                 className="h-11 min-h-[44px] w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -552,7 +555,7 @@ function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: 
         })}
       </div>
 
-      {checked && score && (
+      {checked && score && !examMode && (
         <div className={cn('mt-4 rounded-lg border p-4 text-sm leading-relaxed', score.right === score.total ? 'border-primary/30 bg-accent/50' : score.right > 0 ? 'border-amber-500/30 bg-amber-500/10' : 'border-destructive/30 bg-destructive/5')} role="status" aria-live="polite">
           <p className={cn('font-bold', score.right === score.total ? 'text-primary' : score.right > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-destructive')}>
             Верно {score.right} из {score.total}.
@@ -561,8 +564,10 @@ function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: 
         </div>
       )}
 
+      {examMode && checked && <ExamAnswerAccepted />}
+
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button onClick={check} disabled={!allAssigned || (checked && score?.right === score?.total)} className="min-h-[44px] px-6">Проверить</Button>
+        <Button onClick={check} disabled={!allAssigned || (checked && score?.right === score?.total) || locked} className="min-h-[44px] px-6">Проверить</Button>
         {prev && prev !== 'fail' && !checked && (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-primary">
             <Check className="h-4 w-4" aria-hidden="true" />{prev === 'ok' ? 'Решено ранее' : 'Был частичный зачёт'}
@@ -574,12 +579,19 @@ function MatchingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: 
 }
 
 function SortingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: string; quiz: SortingQuiz; onResult?: (result: ResultType) => void }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
-  const [items, setItems] = useState(() => [...quiz.items]);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
+  const [items, setItems] = useState(() => makeSortingOrder(quiz.items, quiz.correct, `sorting:${stepId}`));
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(false);
 
+  useEffect(() => {
+    setItems(makeSortingOrder(quiz.items, quiz.correct, `sorting:${stepId}`));
+    setChecked(false);
+    setOk(false);
+  }, [stepId, quiz]);
+
   const move = (index: number, dir: -1 | 1) => {
+    if (locked) return;
     if (index + dir < 0 || index + dir >= items.length) return;
     const next = [...items];
     [next[index], next[index + dir]] = [next[index + dir], next[index]];
@@ -589,6 +601,7 @@ function SortingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: s
   };
 
   const check = () => {
+    if (locked) return;
     const isOk = items.every((item, i) => item === quiz.correct[i]);
     setOk(isOk);
     setChecked(true);
@@ -613,22 +626,24 @@ function SortingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: s
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent text-xs font-bold text-primary">{i + 1}</span>
             <span className="flex-1 font-mono text-sm"><InlineText text={item} /></span>
             <div className="flex flex-col gap-1">
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-30" aria-label="Выше"><ArrowUp className="h-4 w-4" /></button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} className="text-muted-foreground hover:text-foreground disabled:opacity-30" aria-label="Ниже"><ArrowDown className="h-4 w-4" /></button>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0 || locked} className="text-muted-foreground hover:text-foreground disabled:opacity-30" aria-label="Выше"><ArrowUp className="h-4 w-4" /></button>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1 || locked} className="text-muted-foreground hover:text-foreground disabled:opacity-30" aria-label="Ниже"><ArrowDown className="h-4 w-4" /></button>
             </div>
           </div>
         ))}
       </div>
 
-      {checked && (
+      {checked && !examMode && (
         <div className={cn('mt-4 rounded-lg border p-4 text-sm leading-relaxed', ok ? 'border-primary/30 bg-accent/50' : 'border-destructive/30 bg-destructive/5')} role="status">
           <p className={cn('font-bold', ok ? 'text-primary' : 'text-destructive')}>{ok ? 'Верно!' : 'Пока неверно.'}</p>
           <p className="mt-1.5"><InlineText text={quiz.explanation} /></p>
         </div>
       )}
 
+      {examMode && checked && <ExamAnswerAccepted />}
+
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button onClick={check} disabled={checked && ok} className="min-h-[44px] px-6">Проверить</Button>
+        <Button onClick={check} disabled={(checked && ok) || locked} className="min-h-[44px] px-6">Проверить</Button>
         {prev === 'ok' && !checked && <span className="text-sm font-medium text-primary flex items-center gap-1.5"><Check className="h-4 w-4" />Решено ранее</span>}
       </div>
     </div>
@@ -636,12 +651,19 @@ function SortingStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: s
 }
 
 function TableStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: string; quiz: TableQuiz; onResult?: (result: ResultType) => void }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(false);
 
+  useEffect(() => {
+    setSelected(new Set());
+    setChecked(false);
+    setOk(false);
+  }, [stepId]);
+
   const toggle = (rIdx: number, col: string) => {
+    if (locked) return;
     if (checked && ok) return;
     const key = `${rIdx}-${col}`;
     const next = new Set(selected);
@@ -652,6 +674,7 @@ function TableStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
   };
 
   const check = () => {
+    if (locked) return;
     let isOk = true;
     quiz.rows.forEach((row, rIdx) => {
       quiz.columns.forEach(col => {
@@ -693,7 +716,9 @@ function TableStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
                     <input
                       type="checkbox"
                       checked={selected.has(`${rIdx}-${col}`)}
+                      disabled={locked}
                       onChange={() => toggle(rIdx, col)}
+                      aria-label={`${row.label}: ${col}`}
                       className="h-5 w-5 rounded border-input text-primary focus:ring-primary cursor-pointer"
                     />
                   </td>
@@ -704,15 +729,17 @@ function TableStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
         </table>
       </div>
 
-      {checked && (
+      {checked && !examMode && (
         <div className={cn('mt-4 rounded-lg border p-4 text-sm leading-relaxed', ok ? 'border-primary/30 bg-accent/50' : 'border-destructive/30 bg-destructive/5')} role="status">
           <p className={cn('font-bold', ok ? 'text-primary' : 'text-destructive')}>{ok ? 'Верно!' : 'Пока неверно.'}</p>
           <p className="mt-1.5"><InlineText text={quiz.explanation} /></p>
         </div>
       )}
 
+      {examMode && checked && <ExamAnswerAccepted />}
+
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button onClick={check} disabled={checked && ok} className="min-h-[44px] px-6">Проверить</Button>
+        <Button onClick={check} disabled={(checked && ok) || locked} className="min-h-[44px] px-6">Проверить</Button>
         {prev === 'ok' && !checked && <span className="text-sm font-medium text-primary flex items-center gap-1.5"><Check className="h-4 w-4" />Решено ранее</span>}
       </div>
     </div>
@@ -720,12 +747,19 @@ function TableStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
 }
 
 function NumberStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: string; quiz: NumberQuiz; onResult?: (result: ResultType) => void }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
   const [val, setVal] = useState('');
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(false);
 
+  useEffect(() => {
+    setVal('');
+    setChecked(false);
+    setOk(false);
+  }, [stepId]);
+
   const check = () => {
+    if (locked) return;
     const num = parseFloat(val.replace(',', '.'));
     if (isNaN(num)) return;
     const tol = quiz.tolerance ?? 0;
@@ -754,17 +788,21 @@ function NumberStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: st
           value={val}
           onChange={e => { setVal(e.target.value); setChecked(false); setOk(false); }}
           placeholder={quiz.placeholder ?? 'Введите число…'}
+          aria-label="Числовой ответ"
+          disabled={locked}
           className="h-11 min-h-[44px] w-full rounded-md border border-input bg-transparent px-3 py-1 font-mono text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
-        <Button type="submit" disabled={!val.trim() || (checked && ok)} className="min-h-[44px] px-6">Проверить</Button>
+        <Button type="submit" disabled={!val.trim() || (checked && ok) || locked} className="min-h-[44px] px-6">Проверить</Button>
       </form>
 
-      {checked && (
+      {checked && !examMode && (
         <div className={cn('mt-4 rounded-lg border p-4 text-sm leading-relaxed max-w-md', ok ? 'border-primary/30 bg-accent/50' : 'border-destructive/30 bg-destructive/5')} role="status">
           <p className={cn('font-bold', ok ? 'text-primary' : 'text-destructive')}>{ok ? 'Верно!' : `Неверно. Правильный ответ: ${quiz.correct}`}</p>
           <p className="mt-1.5"><InlineText text={quiz.explanation} /></p>
         </div>
       )}
+
+      {examMode && checked && <ExamAnswerAccepted />}
 
       {prev === 'ok' && !checked && <p className="mt-3 text-sm font-medium text-primary flex items-center gap-1.5"><Check className="h-4 w-4" />Решено ранее</p>}
     </div>
@@ -772,16 +810,22 @@ function NumberStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: st
 }
 
 function ClozeStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: string; quiz: ClozeQuiz; onResult?: (result: ResultType) => void }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
   const [vals, setVals] = useState<string[]>(() => Array(quiz.blanks.length).fill(''));
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(false);
   const parts = quiz.text.split('____');
 
+  // Сброс при смене шага: число пропусков у следующего cloze может отличаться.
+  useEffect(() => {
+    setVals(Array(quiz.blanks.length).fill(''));
+    setChecked(false);
+    setOk(false);
+  }, [stepId, quiz.blanks.length]);
+
   const check = () => {
-    const isOk = quiz.blanks.every((b, i) =>
-      b.accepted.some(a => a.trim().toLowerCase() === vals[i].trim().toLowerCase())
-    );
+    if (locked) return;
+    const isOk = quiz.blanks.every((b, i) => answerMatches(vals[i] ?? '', b.accepted));
     setOk(isOk);
     setChecked(true);
     finish(isOk ? 'ok' : 'fail');
@@ -806,7 +850,8 @@ function ClozeStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
             {i < quiz.blanks.length && (
               <input
                 type="text"
-                value={vals[i]}
+                value={vals[i] ?? ''}
+                disabled={locked}
                 onChange={e => { const n = [...vals]; n[i] = e.target.value; setVals(n); setChecked(false); setOk(false); }}
                 placeholder={quiz.blanks[i].hint || '...'}
                 className="mx-1 inline-block w-24 rounded border-b-2 border-primary bg-transparent px-1 text-center font-mono text-sm outline-none focus:bg-background"
@@ -817,15 +862,17 @@ function ClozeStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
         ))}
       </div>
 
-      {checked && (
+      {checked && !examMode && (
         <div className={cn('mt-4 rounded-lg border p-4 text-sm leading-relaxed', ok ? 'border-primary/30 bg-accent/50' : 'border-destructive/30 bg-destructive/5')} role="status">
           <p className={cn('font-bold', ok ? 'text-primary' : 'text-destructive')}>{ok ? 'Верно!' : 'Пока неверно.'}</p>
           <p className="mt-1.5"><InlineText text={quiz.explanation} /></p>
         </div>
       )}
 
+      {examMode && checked && <ExamAnswerAccepted />}
+
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button onClick={check} disabled={checked && ok} className="min-h-[44px] px-6">Проверить</Button>
+        <Button onClick={check} disabled={(checked && ok) || locked} className="min-h-[44px] px-6">Проверить</Button>
         {prev === 'ok' && !checked && <span className="text-sm font-medium text-primary flex items-center gap-1.5"><Check className="h-4 w-4" />Решено ранее</span>}
       </div>
     </div>
@@ -833,13 +880,21 @@ function ClozeStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
 }
 
 function CodeStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: string; quiz: CodeQuiz; onResult?: (result: ResultType) => void }) {
-  const { prev, finish } = useQuizState(slug, stepId, onResult);
+  const { prev, finish, examMode, locked } = useQuizState(slug, stepId, onResult);
   const [code, setCode] = useState(quiz.starterCode || '');
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  useEffect(() => {
+    setCode(quiz.starterCode || '');
+    setChecked(false);
+    setOk(false);
+    setErrorMsg('');
+  }, [stepId, quiz]);
+
   const check = () => {
+    if (locked) return;
     let error = '';
     try {
       for (const rule of quiz.mustInclude) {
@@ -874,20 +929,24 @@ function CodeStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: stri
       <textarea
         value={code}
         onChange={e => { setCode(e.target.value); setChecked(false); setOk(false); }}
+        readOnly={locked}
         placeholder={quiz.placeholder ?? 'Напишите код…'}
+        aria-label="Код решения"
         className="w-full min-h-[180px] rounded-lg border border-input bg-card p-4 font-mono text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         spellCheck={false}
       />
 
-      {checked && (
+      {checked && !examMode && (
         <div className={cn('mt-4 rounded-lg border p-4 text-sm leading-relaxed', ok ? 'border-primary/30 bg-accent/50' : 'border-destructive/30 bg-destructive/5')} role="status">
           <p className={cn('font-bold', ok ? 'text-primary' : 'text-destructive')}>{ok ? 'Верно!' : errorMsg}</p>
           <p className="mt-1.5"><InlineText text={quiz.explanation} /></p>
         </div>
       )}
 
+      {examMode && checked && <ExamAnswerAccepted />}
+
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Button onClick={check} disabled={!code.trim() || (checked && ok)} className="min-h-[44px] px-6">Проверить</Button>
+        <Button onClick={check} disabled={!code.trim() || (checked && ok) || locked} className="min-h-[44px] px-6">Проверить</Button>
         {prev === 'ok' && !checked && <span className="text-sm font-medium text-primary flex items-center gap-1.5"><Check className="h-4 w-4" />Решено ранее</span>}
       </div>
     </div>

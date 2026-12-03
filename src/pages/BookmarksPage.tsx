@@ -26,12 +26,12 @@ export default function BookmarksPage() {
 
   // Сортируем закладки: недавно посещенные — сверху
   items.sort((a, b) => {
-    const keyA = `${a.course.slug}:${a.lesson.id}`;
-    const keyB = `${b.course.slug}:${b.lesson.id}`;
-
-    // lastVisited хранит объект, нам нужно достать из него время (ts)
-    const timeA = state.lastVisited[keyA]?.ts || 0;
-    const timeB = state.lastVisited[keyB]?.ts || 0;
+    // lastVisited хранит запись по slug курса: { lessonId, stepIndex, ts }.
+    // Раньше ключ собирался как `slug:lessonId` — такого ключа нет, и сортировка не работала.
+    const visitA = state.lastVisited[a.course.slug];
+    const visitB = state.lastVisited[b.course.slug];
+    const timeA = visitA && visitA.lessonId === a.lesson.id ? visitA.ts : 0;
+    const timeB = visitB && visitB.lessonId === b.lesson.id ? visitB.ts : 0;
 
     return timeB - timeA; // По убыванию (сначала новые)
   });
@@ -41,6 +41,7 @@ export default function BookmarksPage() {
       <Header />
       <main className="mx-auto max-w-4xl px-4 py-8 pb-24">
         <button
+          type="button"
           onClick={() => navigate('/')}
           className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground mb-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
         >
