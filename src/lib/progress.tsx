@@ -7,8 +7,13 @@ import { calculateSrs } from './srs';
 import { useStreak } from './streak';
 import { MAX_NOTE_LENGTH, parseStoredProgress, stripDangerousKeys } from './progress-schema';
 import { safeGetItem, safeSetItem } from './storage';
+import { useAuthOptional } from './auth';
 
 const STORAGE_KEY = 'devlearn-progress-v1';
+
+function storageKeyFor(userId?: number): string {
+  return userId ? `${STORAGE_KEY}:u${userId}` : STORAGE_KEY;
+}
 
 export type QuizResult = 'ok' | 'partial' | 'fail';
 
@@ -27,10 +32,10 @@ export function stepKey(slug: string, stepId: string) {
   return `${slug}:${stepId}`;
 }
 
-function load(): ProgressState {
+function load(storageKey: string): ProgressState {
   // Импорт и localStorage валидируются одной схемой: битая форма
   // (например, "done": null) не должна ронять приложение.
-  return parseStoredProgress(safeGetItem(STORAGE_KEY)) ?? empty;
+  return parseStoredProgress(safeGetItem(storageKey)) ?? empty;
 }
 
 const RANK: Record<QuizResult, number> = { fail: 0, partial: 1, ok: 2 };
@@ -61,7 +66,9 @@ interface ProgressApi {
 const Ctx = createContext<ProgressApi | null>(null);
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<ProgressState>(load);
+  const auth = useAuthOptional();
+  const storageKey = storageKeyFor(auth?.user?.id);
+  const [state, setState] = useState<ProgressState>(() => load(storageKey));
   const { recordActivity } = useStreak();
   const prevDoneRef = useRef(state.done);
   // Импорт/синхронизация вкладок не должны начислять «активность» за все шаги.
@@ -87,12 +94,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   }, [state.done, recordActivity]);
 
   useEffect(() => {
-    const saved = safeSetItem(STORAGE_KEY, JSON.stringify(state));
+    const saved = safeSetItem(storageKey, JSON.stringify(state));
     if (!saved && !storageWarnedRef.current) {
       storageWarnedRef.current = true;
       toast.error('Не удалось сохранить прогресс: хранилище браузера переполнено или недоступно');
     }
-  }, [state]);
+  }, [state, storageKey]);
 
   // Стабилен, пока не изменились заметки: черновик в textarea не стирается
   // при ответах на квизы и прочих изменений прогресса.
@@ -119,7 +126,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   // прогресс из свежей своим полным снапшотом.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      if (event.key !== storageKey || !event.newValue) return;
       const incoming = parseStoredProgress(event.newValue);
       if (!incoming) return;
       skipActivityRef.current = true;
@@ -127,7 +134,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [storageKey]);
 
   const completeStep = useCallback((slug: string, stepId: string) => {
     setState((s) => {

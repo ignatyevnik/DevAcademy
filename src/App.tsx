@@ -1,9 +1,12 @@
 import { SearchProvider } from '@/components/SearchProvider';
-import { Routes, Route, useLocation } from 'react-router';
+import { Routes, Route, useLocation, Navigate } from 'react-router';
 import { Suspense, lazy, useEffect, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 import { ProgressProvider } from '@/lib/progress';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { AuthGate } from '@/components/AuthGate';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 import { getCatalogVersion, subscribeCatalog } from '@/data/catalog-events';
 
@@ -18,6 +21,12 @@ const TrackPage = lazy(() => import('./pages/TrackPage'));
 const ExamPage = lazy(() => import('@/pages/ExamPage'));
 const BookmarksPage = lazy(() => import('@/pages/BookmarksPage'));
 const NotesPage = lazy(() => import('./pages/NotesPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+function RequireAdmin({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return user?.role === 'admin' ? <>{children}</> : <Navigate to="/" replace />;
+}
 
 function RouteFallback() {
   return (
@@ -53,7 +62,8 @@ function AppContent() {
           <Route path="/course/:slug/lesson/:lessonId" element={<LessonPage />} />
           <Route path="*" element={<Home />} />
           <Route path="/review" element={<ReviewPage />} />
-          <Route path="/editor" element={<EditorPage />} />
+          <Route path="/editor" element={<RequireAdmin><EditorPage /></RequireAdmin>} />
+          <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
           <Route path="/track/:slug" element={<TrackPage />} />
           <Route path="/course/:slug/exam" element={<ExamPage />} />
           <Route path="/bookmarks" element={<BookmarksPage />} />
@@ -68,11 +78,15 @@ function AppContent() {
 export default function App() {
   return (
     <ThemeProvider>
-      <ProgressProvider>
-        <SearchProvider>
-          <AppContent />
-        </SearchProvider>
-      </ProgressProvider>
+      <AuthProvider>
+        <AuthGate>
+          <ProgressProvider>
+            <SearchProvider>
+              <AppContent />
+            </SearchProvider>
+          </ProgressProvider>
+        </AuthGate>
+      </AuthProvider>
     </ThemeProvider>
   );
 }
