@@ -1007,7 +1007,7 @@ nslookup backend`,
           steps: [
             {
               id: 'k8-l16-s1',
-              title: 'Эфемерные volumes и когда их мало',
+              title: 'Эфемерные volumes: когда их мало',
               type: 'theory',
               blocks: [
                 {
@@ -1201,7 +1201,7 @@ kubectl delete pv my-pv`,
                 },
                 {
                   type: 'table',
-                  caption: 'Фазы PV и что они значат',
+                  caption: 'Что означают фазы PV',
                   head: ['Фаза', 'Что значит', 'Что делать'],
                   rows: [
                     ['Available', 'свободен, ждёт PVC', 'ничего, это нормальное состояние'],
