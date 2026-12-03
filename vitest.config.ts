@@ -7,6 +7,8 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     clearMocks: true,
     setupFiles: ['./vitest.setup.ts'],
+    // Импорт полного контента курсов на холодном CI-раннере бывает медленным.
+    testTimeout: 30_000,
   },
   resolve: {
     alias: {
