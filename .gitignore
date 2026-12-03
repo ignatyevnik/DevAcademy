@@ -1,3 +1,15 @@
+# Зависимости и сборка
 node_modules/
-.continue
 dist/
+coverage/
+
+# Служебные каталоги DSH (DeepSeek Harness)
+.dsh-plugins/
+.dsh-cache/
+
+# Локальные/редакторные артефакты
+.continue
+.eslintcache
+*.log
+.DS_Store
+Thumbs.db

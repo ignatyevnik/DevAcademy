@@ -85,6 +85,28 @@ const textBlockSchema = z.discriminatedUnion('type', [
     }),
   }),
   z.object({
+    type: z.literal('runtime'),
+    runtime: z.object({
+      language: z.enum(['javascript', 'typescript']),
+      task: z.string().min(1, 'runtime.task пустой'),
+      starterCode: z.string().optional(),
+      solution: z.string().min(1, 'runtime.solution пустой'),
+      functionName: z.string().min(1).optional(),
+      tests: z
+        .array(
+          z.object({
+            name: z.string().optional(),
+            args: z.array(z.unknown()),
+            expected: z.unknown(),
+          }),
+        )
+        .min(1, 'runtime.tests: нужен хотя бы 1 тест'),
+      hint: z.string().optional(),
+      forbidden: z.array(z.string()).optional(),
+      caption: z.string().optional(),
+    }),
+  }),
+  z.object({
     type: z.literal('terminal'),
     terminal: z.object({
       prompt: z.string().optional(),
@@ -349,6 +371,17 @@ const moduleSchema = z
     }
   });
 
+/** Возвращает список значений, которые встречаются больше одного раза. */
+function duplicates(values: string[]): string[] {
+  const seen = new Set<string>();
+  const dups = new Set<string>();
+  for (const v of values) {
+    if (seen.has(v)) dups.add(v);
+    seen.add(v);
+  }
+  return [...dups];
+}
+
 // ─────────────────────────────────────────────
 // Course — верхний уровень
 // ─────────────────────────────────────────────
@@ -393,10 +426,24 @@ export const courseSchema = z
         'observability',
         'ai',
         'proxy',
+        'fastapi',
+        'redis',
+        'api',
+        'sre',
+        'aws',
+        'go',
+        'broker',
+        'mongo',
+        'algo',
+        'html',
+        'js',
+        'ts',
+        'capstone',
+        'csharp',
       ],
       {
         message:
-          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior',
+          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior | fastapi | redis | api | sre | aws | go | broker | mongo | algo | html | js | ts | capstone | csharp',
       },
     ),
     modules: z.array(moduleSchema).min(1, 'course: нужен хотя бы 1 модуль'),
@@ -407,11 +454,35 @@ export const courseSchema = z
   })
   .superRefine((c, ctx) => {
     const ids = c.modules.map((m) => m.id);
-    if (new Set(ids).size !== ids.length) {
+    const dupModules = duplicates(ids);
+    if (dupModules.length > 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['modules'],
-        message: `module.id должны быть уникальны: ${ids.join(', ')}`,
+        message: `module.id должны быть уникальны: повторяются ${dupModules.join(', ')}`,
+      });
+    }
+
+    // Важно: lesson.id и step.id используются как ключи прогресса/заметок/SRS
+    // (slug:stepId), поэтому они обязаны быть уникальны в пределах всего курса,
+    // а не только внутри модуля/урока.
+    const lessonIds = c.modules.flatMap((m) => m.lessons.map((l) => l.id));
+    const dupLessons = duplicates(lessonIds);
+    if (dupLessons.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['modules'],
+        message: `lesson.id должны быть уникальны во всём курсе: повторяются ${dupLessons.join(', ')}`,
+      });
+    }
+
+    const stepIds = c.modules.flatMap((m) => m.lessons.flatMap((l) => l.steps.map((s) => s.id)));
+    const dupSteps = duplicates(stepIds);
+    if (dupSteps.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['modules'],
+        message: `step.id должны быть уникальны во всём курсе: повторяются ${dupSteps.join(', ')}`,
       });
     }
   });

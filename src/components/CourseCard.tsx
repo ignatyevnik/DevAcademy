@@ -1,16 +1,14 @@
 import { Link } from 'react-router';
 import { Clock, Layers, CheckCircle2 } from 'lucide-react';
-import type { Course } from '@/data';
-import { courseStats, allLessons } from '@/data';
+import type { CourseMeta } from '@/data/catalog';
 import { useProgress } from '@/lib/progress';
 import { CourseIcon } from './CourseIcon';
 import { Badge } from '@/components/ui/badge';
 
-export function CourseCard({ course }: { course: Course }) {
+export function CourseCard({ course }: { course: CourseMeta }) {
   const { courseProgress } = useProgress();
-  const { lessons, steps } = courseStats(course);
+  const { lessons, steps, minutes } = course;
   const { pct, done } = courseProgress(course.slug);
-  const minutes = allLessons(course).reduce((a, l) => a + l.minutes, 0);
 
   return (
     <Link

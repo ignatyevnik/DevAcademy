@@ -1,10 +1,10 @@
 import { Link, useLocation, useNavigate } from 'react-router';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, GraduationCap, Menu, X, Bookmark, StickyNote } from 'lucide-react';
 import { useSearch } from '@/components/SearchProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useProgress } from '@/lib/progress';
-import { courses, allLessons } from '@/data';
+import { getCatalog } from '@/data/catalog';
 
 export function Header() {
   const navigate = useNavigate();
@@ -12,20 +12,25 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { openSearch } = useSearch();
   const { state } = useProgress();
+  const scrollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+    };
+  }, []);
 
   // Считаем общий прогресс по всем курсам
   const globalPct = useMemo(() => {
+    const catalog = getCatalog();
     let total = 0;
+    for (const c of catalog) total += c.steps;
+    const known = new Set(catalog.map((c) => c.slug));
     let done = 0;
-    for (const c of courses) {
-      for (const l of allLessons(c)) {
-        total += l.steps.length;
-        for (const s of l.steps) {
-          if (state.done[`${c.slug}:${s.id}`]) done++;
-        }
-      }
+    for (const key of Object.keys(state.done)) {
+      if (known.has(key.split(':')[0])) done++;
     }
-    return total > 0 ? Math.round((done / total) * 100) : 0;
+    return total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
   }, [state.done]);
   const bookmarksCount = Object.keys(state.bookmarks).length;
 
@@ -39,7 +44,7 @@ export function Header() {
     };
     if (location.pathname !== '/') {
       navigate('/');
-      setTimeout(scroll, 120);
+      scrollTimerRef.current = window.setTimeout(scroll, 120);
     } else {
       scroll();
     }
@@ -150,18 +155,24 @@ export function Header() {
             >
               Моё обучение
             </button>
-            {/* Переключатель в мобильном меню */}
             <div className="flex items-center px-3 py-1">
               <ThemeToggle />
               <span className="ml-2 text-sm font-medium">Сменить тему</span>
-              <Link
-                to="/notes"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-md px-3 py-3 text-left text-sm font-medium hover:bg-accent"
-              >
-                Мои заметки {notesCount > 0 && `(${notesCount})`}
-              </Link>
             </div>
+            <Link
+              to="/notes"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-md px-3 py-3 text-left text-sm font-medium hover:bg-accent"
+            >
+              Мои заметки {notesCount > 0 && `(${notesCount})`}
+            </Link>
+            <Link
+              to="/bookmarks"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-md px-3 py-3 text-left text-sm font-medium hover:bg-accent"
+            >
+              Закладки {bookmarksCount > 0 && `(${bookmarksCount})`}
+            </Link>
           </div>
         </div>
       )}

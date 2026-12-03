@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
 import { getCourse } from '@/data';
@@ -27,7 +27,8 @@ export function pickQuestions(modules: Course['modules']): ExamQuestion[] {
       }
     }
   }
-  if (all.length <= MAX_QUESTIONS) return all;
+  // Перемешиваем всегда — даже если вопросов ≤20, экзамен не должен идти
+  // в порядке уроков.
   const shuffled = [...all];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -41,10 +42,14 @@ export default function ExamPage() {
   const course = getCourse(slug ?? '');
   const navigate = useNavigate();
 
-  const questions = useMemo<ExamQuestion[]>(
-    () => (course ? pickQuestions(course.modules) : []),
-    [course],
+  const [questions, setQuestions] = useState<ExamQuestion[]>(() =>
+    course ? pickQuestions(course.modules) : [],
   );
+
+  // Смена курса в адресе — новый набор вопросов.
+  useEffect(() => {
+    setQuestions(course ? pickQuestions(course.modules) : []);
+  }, [course]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [results, setResults] = useState<Record<string, 'ok' | 'partial' | 'fail'>>({});
@@ -72,6 +77,7 @@ export default function ExamPage() {
   };
 
   const restart = () => {
+    setQuestions(course ? pickQuestions(course.modules) : []);
     setCurrentIndex(0);
     setResults({});
     setAnsweredCurrent(false);
@@ -186,6 +192,7 @@ export default function ExamPage() {
             className="h-full bg-primary transition-[width] duration-300"
             style={{ width: `${progressPct}%` }}
             role="progressbar"
+            aria-label="Прогресс экзамена"
             aria-valuenow={progressPct}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -197,7 +204,12 @@ export default function ExamPage() {
         <p className="mb-3 text-xs text-muted-foreground">Урок: {current.lessonTitle}</p>
 
         <ExamModeProvider>
-          <QuizView slug={course.slug} step={current.step} onResult={onResult} />
+          <QuizView
+            key={`${current.lessonTitle}:${current.step.id}`}
+            slug={course.slug}
+            step={current.step}
+            onResult={onResult}
+          />
         </ExamModeProvider>
 
         {answeredCurrent && (

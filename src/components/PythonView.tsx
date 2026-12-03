@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, Play, Square } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Loader2, Play, RotateCw, Square } from 'lucide-react';
 import type { PythonBlock } from '@/data/types';
 import type { QuizResult } from '@/lib/progress';
 import {
@@ -23,6 +23,7 @@ export function PythonView({ python, onResult }: Props) {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
+  const [initAttempt, setInitAttempt] = useState(0);
   const [code, setCode] = useState(python.starterCode ?? '');
   const [result, setResult] = useState<PythonRunResult | null>(null);
   const [check, setCheck] = useState<'ok' | 'fail' | null>(null);
@@ -30,49 +31,51 @@ export function PythonView({ python, onResult }: Props) {
   const [showSolution, setShowSolution] = useState(false);
   const { theme } = useTheme();
 
+  // Синхронный «замок»: setRunning успевает не всегда (двойной клик/Ctrl+Enter).
+  const runningRef = useRef(false);
+
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        await initPythonWorker();
-        if (cancelled) return;
-        setLoading(false);
-      } catch (e) {
+    setLoading(true);
+    setInitError(null);
+    initPythonWorker()
+      .then(() => {
+        if (!cancelled) setLoading(false);
+      })
+      .catch((e) => {
         if (cancelled) return;
         setInitError(e instanceof Error ? e.message : 'Не удалось загрузить Python');
         setLoading(false);
-      }
-    })();
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initAttempt]);
 
   function handleStop() {
+    // terminatePythonWorker немедленно завершит активный прогон ошибкой
+    // «Выполнение прервано»; результат подставится в setResult из handleRun.
     terminatePythonWorker();
+    runningRef.current = false;
     setRunning(false);
-    setResult({
-      stdout: '',
-      stderr: '',
-      error: 'Выполнение принудительно остановлено пользователем.',
-      namespace: null,
-    });
   }
 
   async function handleRun() {
-    if (!code.trim() || running) return;
+    if (!code.trim() || runningRef.current) return;
+    runningRef.current = true;
     setCheck(null);
     setRunning(true);
     try {
       const r = await runPythonInWorker(code, python.expected);
       setResult(r);
     } finally {
+      runningRef.current = false;
       setRunning(false);
     }
   }
 
   async function handleCheck() {
-    if (!code.trim() || running) return;
+    if (!code.trim() || runningRef.current) return;
 
     const forbiddenError = checkForbidden(code, python.forbidden);
     if (forbiddenError) {
@@ -83,6 +86,7 @@ export function PythonView({ python, onResult }: Props) {
       return;
     }
 
+    runningRef.current = true;
     setRunning(true);
     try {
       const r = await runPythonInWorker(code, python.expected);
@@ -95,6 +99,7 @@ export function PythonView({ python, onResult }: Props) {
         onResult?.('fail');
       }
     } finally {
+      runningRef.current = false;
       setRunning(false);
     }
   }
@@ -115,9 +120,22 @@ export function PythonView({ python, onResult }: Props) {
       <div className="my-6 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
         <p className="font-semibold text-destructive">Не удалось загрузить Python</p>
         <p className="mt-1 text-sm text-muted-foreground">{initError}</p>
+        <Button
+          className="mt-3"
+          variant="outline"
+          size="sm"
+          onClick={() => setInitAttempt((n) => n + 1)}
+        >
+          <RotateCw className="h-4 w-4" /> Повторить загрузку
+        </Button>
       </div>
     );
   }
+
+  const expectedVariable = python.expected.type === 'variable' ? python.expected : null;
+  const actualVariable = expectedVariable
+    ? result?.variables?.[expectedVariable.name]
+    : undefined;
 
   return (
     <div className="my-6 overflow-hidden rounded-xl border border-border bg-card">
@@ -176,10 +194,17 @@ export function PythonView({ python, onResult }: Props) {
         {check === 'fail' && !result?.error && (
           <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
             <span className="font-semibold">Пока не совпадает.</span> Сверьте вывод или значение переменной.
+            {expectedVariable && (
+              <span className="mt-1 block font-mono text-xs">
+                Получено: {expectedVariable.name} ={' '}
+                {actualVariable === undefined ? '(переменная не найдена)' : actualVariable}
+              </span>
+            )}
           </div>
         )}
 
-        {result && !result.error && (
+        {/* stdout/stderr показываем всегда — в том числе при ошибке выполнения */}
+        {result && (
           <div className="rounded-lg border border-border bg-background p-3">
             <p className="mb-1 text-xs font-semibold text-muted-foreground">stdout</p>
             <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-sm">

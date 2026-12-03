@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SandboxEditor } from '@/components/editor/SandboxEditor';
 import { PythonEditor } from '@/components/editor/PythonEditor';
+import { RuntimeEditor } from '@/components/editor/RuntimeEditor';
 import { TerminalEditor } from '@/components/editor/TerminalEditor';
 import type { TextBlock } from '@/data';
 
@@ -203,6 +204,10 @@ export function BlockEditor({ block, onChange, onDelete }: Props) {
 
       {block.type === 'python' && (
         <PythonEditor python={block.python} onChange={(next) => field('python', next)} />
+      )}
+
+      {block.type === 'runtime' && (
+        <RuntimeEditor runtime={block.runtime} onChange={(next) => field('runtime', next)} />
       )}
 
       {block.type === 'terminal' && (

@@ -1,13 +1,14 @@
 import { Link } from 'react-router';
 import { useMemo } from 'react';
-import { getCourse, courseStats } from '@/data';
 import { useProgress } from '@/lib/progress';
 import type { Track } from '@/data/tracks';
+import { getCatalog } from '@/data/catalog';
 import { lessonsWord, coursesWord } from '@/lib/pluralize';
 import { ChevronRight } from 'lucide-react';
 
 export function TrackCard({ track }: { track: Track }) {
   const { courseProgress } = useProgress();
+  const catalog = useMemo(() => getCatalog(), []);
 
   const { totalSteps, doneSteps, totalLessons, courseCount } = useMemo(() => {
     let totalSteps = 0;
@@ -16,17 +17,16 @@ export function TrackCard({ track }: { track: Track }) {
     let courseCount = 0;
 
     for (const tc of track.courses) {
-      const c = getCourse(tc.slug);
+      const c = catalog.find((x) => x.slug === tc.slug);
       if (!c) continue;
       courseCount += 1;
-      const stats = courseStats(c);
-      totalSteps += stats.steps;
-      totalLessons += stats.lessons;
+      totalSteps += c.steps;
+      totalLessons += c.lessons;
       doneSteps += courseProgress(tc.slug).done;
     }
 
     return { totalSteps, doneSteps, totalLessons, courseCount };
-  }, [track, courseProgress]);
+  }, [track, courseProgress, catalog]);
 
   const pct = totalSteps ? Math.round((doneSteps / totalSteps) * 100) : 0;
   const started = doneSteps > 0;
@@ -35,7 +35,7 @@ export function TrackCard({ track }: { track: Track }) {
   return (
     <Link
       to={`/track/${track.slug}`}
-      className="group flex flex-col rounded-xl border border-border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex h-full flex-col rounded-xl border border-border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-base font-bold tracking-tight group-hover:text-primary transition-colors line-clamp-2 break-words">
@@ -57,26 +57,30 @@ export function TrackCard({ track }: { track: Track }) {
         {courseCount} {coursesWord(courseCount)} · {totalLessons} {lessonsWord(totalLessons)}
       </p>
 
-      {started && (
-        <div className="mt-3">
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-secondary"
-            role="progressbar"
-            aria-valuenow={pct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Прогресс трека"
-          >
+      <div className="mt-auto pt-3">
+        {started ? (
+          <>
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-300"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
-            {pct}% пройдено
-          </p>
-        </div>
-      )}
+              className="h-1.5 overflow-hidden rounded-full bg-secondary"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Прогресс трека"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+              {pct}% пройдено
+            </p>
+          </>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">Ещё не начат</p>
+        )}
+      </div>
     </Link>
   );
 }

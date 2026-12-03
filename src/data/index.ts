@@ -8,6 +8,13 @@ import { k8sAdvancedCourse } from './kubernetes-advanced';
 import { agentsCourse } from './agents';
 import { pythonBasicsCourse } from './python-basics';
 import { pythonAdvancedCourse } from './python-advanced';
+import { fastapiBackendCourse } from './fastapi-backend';
+import { goCourse } from './go';
+import { csharpBasicsCourse } from './csharp-basics';
+import { csharpAdvancedCourse } from './csharp-advanced';
+import { htmlCssCourse } from './html-css';
+import { javascriptCourse } from './javascript';
+import { typescriptCourse } from './typescript';
 import { gitCourse } from './git';
 import { linuxCourse } from './linux';
 import { networksCourse } from './networks';
@@ -17,14 +24,22 @@ import { sqlBasicsCourse } from './sql-basics';
 import { sqlAdvancedCourse } from './sql-advanced';
 import { designCourse } from './design';
 import { systemDesignCourse } from './system-design';
+import { capstoneProjectCourse } from './capstone-project';
+import { apiDesignCourse } from './api-design';
 import { validateAllCourses } from './validate';
 import { terraformBasicsCourse } from './terraform';
 import { postgresqlDeepCourse } from './postgresql';
+import { redisCourse } from './redis';
+import { mongodbCourse } from './mongodb';
 import { ansibleBasicsCourse } from './ansible';
 import { kafkaBasicsCourse } from './kafka';
 import { csBasicsCourse } from './cs-basics';
+import { algorithmsCourse } from './algorithms';
 import { observabilityCourse } from './observability';
 import { aiPracticalCourse } from './ai-practical';
+import { sreCourse } from './sre';
+import { awsCloudCourse } from './aws-cloud';
+import { rabbitmqNatsCourse } from './rabbitmq-nats';
 import { nginxEnvoyCourse } from './nginx-envoy';
 import { courseSchema } from './schemas'; // <-- импорт схемы для кастомных курсов
 
@@ -35,15 +50,25 @@ const baseCourses: Course[] = [
   gitCourse,
   linuxCourse,
   networksCourse,
+  algorithmsCourse,
 
   // 2. Данные
   sqlBasicsCourse,
   sqlAdvancedCourse,
   postgresqlDeepCourse,
+  redisCourse,
+  mongodbCourse,
 
   // 3. Языки программирования
   pythonBasicsCourse,
   pythonAdvancedCourse,
+  fastapiBackendCourse,
+  goCourse,
+  csharpBasicsCourse,
+  csharpAdvancedCourse,
+  htmlCssCourse,
+  javascriptCourse,
+  typescriptCourse,
 
 
   // 4. QA
@@ -66,6 +91,9 @@ const baseCourses: Course[] = [
   gitopsCourse,
   observabilityCourse,
   nginxEnvoyCourse,
+  sreCourse,
+  awsCloudCourse,
+  rabbitmqNatsCourse,
 
   // 8. AI
   agentsCourse,
@@ -74,14 +102,20 @@ const baseCourses: Course[] = [
   // 9. Архитектура
   designCourse,
   systemDesignCourse,
+  apiDesignCourse,
+  capstoneProjectCourse,
 ];
 
+import { notifyCatalogChanged } from './catalog-events';
+import { CUSTOM_COURSES_STORAGE_KEY } from './catalog';
+
+export { CUSTOM_COURSES_STORAGE_KEY };
 export const baseSlugs = new Set(baseCourses.map((c) => c.slug));
 
 // Загружаем кастомные курсы из localStorage
 function loadCustomCourses(): Course[] {
   try {
-    const raw = localStorage.getItem('dev-academy-custom-courses');
+    const raw = localStorage.getItem(CUSTOM_COURSES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -104,23 +138,63 @@ function loadCustomCourses(): Course[] {
       if (result.success) valid.push(result.data as Course);
       else console.warn('Кастомный курс не прошёл валидацию:', result.error.issues);
     }
-    return valid;
+    // Один slug — один курс: иначе дубли в `courses` ломают навигацию и прогресс.
+    const bySlug = new Map<string, Course>();
+    for (const c of valid) {
+      if (bySlug.has(c.slug)) {
+        console.warn(`Дублирующийся slug кастомного курса «${c.slug}» — оставлена последняя версия`);
+      }
+      bySlug.set(c.slug, c);
+    }
+    return [...bySlug.values()];
   } catch {
     return [];
   }
 }
 
-// 1. Загружаем кастомные
-const customCourses = loadCustomCourses();
-const customSlugs = new Set(customCourses.map(c => c.slug));
+function buildCourseList(custom: Course[]): { activeBase: Course[]; all: Course[] } {
+  // 1. Кастомные курсы заменяют базовые с тем же slug
+  const customSlugs = new Set(custom.map((c) => c.slug));
 
-// 2. Берём базовые, которых нет среди кастомных
-const activeBaseCourses = baseCourses.filter(c => !customSlugs.has(c.slug));
+  // 2. Берём базовые, которых нет среди кастомных
+  const activeBase = baseCourses.filter((c) => !customSlugs.has(c.slug));
 
-// 3. Итоговый список: базовые + кастомные (которые заменяют базовые)
-export const courses: Course[] = [...activeBaseCourses, ...customCourses];
+  // 3. Итоговый список: базовые + кастомные
+  return { activeBase, all: [...activeBase, ...custom] };
+}
 
-validateAllCourses(activeBaseCourses);
+// Массив экспортируется как константа, поэтому обновляем его содержимое
+// на месте: компоненты, импортировавшие `courses`, видят актуальный каталог.
+export const courses: Course[] = [];
+
+export {
+  getCatalogVersion as getCoursesVersion,
+  subscribeCatalog as subscribeCourses,
+} from './catalog-events';
+
+function applyCourseList(): void {
+  const { activeBase, all } = buildCourseList(loadCustomCourses());
+  courses.splice(0, courses.length, ...all);
+  try {
+    validateAllCourses(activeBase);
+  } catch (error) {
+    // Не роняем всё приложение из-за ошибки контента: детали — в консоль,
+    // а данные прогоняются в тестах (integrity/schemas).
+    console.error('Ошибки валидации базовых курсов:', error);
+  }
+}
+
+/**
+ * Перечитывает кастомные курсы из localStorage и обновляет каталог.
+ * Вызывается редактором после сохранения/удаления локальной копии,
+ * чтобы новые курсы появлялись без перезагрузки страницы.
+ */
+export function refreshCustomCourses(): void {
+  applyCourseList();
+  notifyCatalogChanged();
+}
+
+applyCourseList();
 
 export function getCourse(slug: string) {
   return courses.find((c) => c.slug === slug);
