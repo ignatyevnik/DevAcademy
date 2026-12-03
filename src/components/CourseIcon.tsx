@@ -599,6 +599,17 @@ export function CourseIcon({
         </svg>
       );
 
+    case 'react':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <circle cx="24" cy="24" r="3.4" fill={accent} />
+          <g fill="none" stroke={accent} strokeWidth="2">
+            <ellipse cx="24" cy="24" rx="18" ry="6.6" />
+            <ellipse cx="24" cy="24" rx="18" ry="6.6" transform="rotate(60 24 24)" />
+            <ellipse cx="24" cy="24" rx="18" ry="6.6" transform="rotate(120 24 24)" />
+          </g>
+        </svg>
+      );
     case 'js':
       return (
         <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">

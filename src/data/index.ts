@@ -15,6 +15,7 @@ import { csharpAdvancedCourse } from './csharp-advanced';
 import { htmlCssCourse } from './html-css';
 import { javascriptCourse } from './javascript';
 import { typescriptCourse } from './typescript';
+import { reactCourse } from './react';
 import { gitCourse } from './git';
 import { linuxCourse } from './linux';
 import { networksCourse } from './networks';
@@ -69,6 +70,7 @@ const baseCourses: Course[] = [
   htmlCssCourse,
   javascriptCourse,
   typescriptCourse,
+  reactCourse,
 
 
   // 4. QA

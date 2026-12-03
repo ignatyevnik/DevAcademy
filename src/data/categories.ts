@@ -21,7 +21,7 @@ export const categories: Category[] = [
   { id: 'fundamentals', title: 'Фундамент', description: 'Git, Linux, сети — нужны везде' },
   { id: 'data', title: 'Данные', description: 'SQL и PostgreSQL' },
   { id: 'languages', title: 'Языки', description: 'Python от основ до продвинутого' },
-  { id: 'frontend', title: 'Frontend', description: 'HTML, CSS и TypeScript' },
+  { id: 'frontend', title: 'Frontend', description: 'HTML, CSS, TypeScript и React' },
   { id: 'qa', title: 'QA', description: 'Тестирование, автоматизация, senior' },
   { id: 'containers', title: 'Контейнеры', description: 'Docker и Kubernetes' },
   { id: 'iac', title: 'IaC и автоматизация', description: 'Terraform и Ansible' },
@@ -54,6 +54,7 @@ export const courseCategory: Record<string, CategoryId> = {
   'html-css': 'frontend',
   'javascript': 'frontend',
   'typescript': 'frontend',
+  'react': 'frontend',
 
   'qa-fundamentals': 'qa',
   'qa-automation': 'qa',

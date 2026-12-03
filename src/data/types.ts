@@ -113,6 +113,7 @@ export type CourseIcon =
   | 'html'
   | 'js'
   | 'ts'
+  | 'react'
   | 'capstone'
   | 'csharp';
 

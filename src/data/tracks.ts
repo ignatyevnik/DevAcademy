@@ -166,11 +166,12 @@ export const tracks: Track[] = [
   {
     slug: 'frontend',
     title: 'Frontend',
-    description: 'HTML/CSS, JavaScript и TypeScript — от вёрстки до типизированного клиента',
+    description: 'HTML/CSS, JavaScript, TypeScript и React — от вёрстки до компонентного приложения',
     courses: [
       { slug: 'html-css', label: 'Основы вёрстки: HTML и CSS' },
       { slug: 'javascript', label: 'JavaScript: основы' },
       { slug: 'typescript', label: 'TypeScript' },
+      { slug: 'react', label: 'React 19' },
       { slug: 'git-basics', label: 'Git' },
     ],
   },

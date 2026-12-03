@@ -109,7 +109,7 @@ export const baseCatalog: CourseMeta[] = [
     "slug": "sql-basics",
     "title": "SQL: основы",
     "subtitle": "SELECT, JOIN, агрегаты, строки, даты и UNION — от первого запроса до реальных задач",
-    "description": "Курс для тех, кто хочет уверенно писать SQL-запросы с нуля: от простого SELECT до JOIN-ов, агрегатов, строковых и датовых функций, UNION и CASE. Каждая тема закрепляется практикой на реальной схеме интернет-магазина. Без «академического» SQL — только то, что нужно QA, backend-разработчику и аналитику.",
+    "description": "Курс для тех, кто хочет уверенно писать SQL-запросы с нуля: от простого SELECT до JOIN-ов, агрегатов, строковых функций и функций для работы с датами, UNION и CASE. Каждая тема закрепляется практикой на реальной схеме интернет-магазина. Без «академического» SQL — только то, что нужно QA, backend-разработчику и аналитику.",
     "level": "Новичок",
     "tags": [
       "SQL",
@@ -364,6 +364,25 @@ export const baseCatalog: CourseMeta[] = [
     "lessons": 12,
     "steps": 60,
     "minutes": 412
+  },
+  {
+    "slug": "react",
+    "title": "React 19: компоненты и приложения",
+    "subtitle": "JSX, состояние, эффекты, данные, роутинг и тесты на современном React",
+    "description": "Практический курс по React 19 для тех, кто уже знает JavaScript и TypeScript: компоненты и JSX, состояние и формы, эффекты и загрузка данных, Context/useReducer, React Router, производительность, Suspense и тестирование через Vitest + Testing Library.",
+    "level": "Средний",
+    "tags": [
+      "React",
+      "JSX",
+      "Hooks",
+      "Frontend",
+      "TypeScript"
+    ],
+    "accent": "#61DAFB",
+    "icon": "react",
+    "lessons": 12,
+    "steps": 60,
+    "minutes": 420
   },
   {
     "slug": "qa-fundamentals",
