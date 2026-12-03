@@ -67,6 +67,42 @@ docker build -t devacademy-judge judge
 docker run --rm -p 5188:8080 -e JUDGE_API_KEY=secret devacademy-judge
 ```
 
+## Где запускать: GitHub Pages vs контейнер
+
+- **GitHub Pages** — только статические файлы, сервис там работать не может.
+- **GitHub Actions** — может собрать и запушить образ в GHCR (workflow `Judge image`), но не держит постоянный API.
+- **GitHub Codespaces** — может временно запустить контейнер и пробросить публичный порт; подходит для демо, но Codespace засыпает.
+- **Постоянный вариант** — любой контейнер-хостинг (Fly.io, Render, Railway, VPS, Kubernetes) с HTTPS.
+
+Образ после пуша в `main` доступен как:
+
+```text
+ghcr.io/ignatyevnik/devacademy-judge:latest
+```
+
+Запуск на VPS/любом Docker-хосте:
+
+```bash
+docker run -d --name devacademy-judge --restart unless-stopped \
+  -p 8080:8080 -e JUDGE_API_KEY=secret \
+  ghcr.io/ignatyevnik/devacademy-judge:latest
+```
+
+Дальше поставьте HTTPS-reverse-proxy (Caddy/Nginx) на `8080` и задайте в GitHub:
+**Settings → Secrets and variables → Actions → Variables → `VITE_JUDGE_URL`** = `https://judge.example.com`.
+CI передаст её в `npm run build`, и C/C#-задания будут ходить на этот адрес вместо localhost.
+
+Для Fly.io:
+
+```bash
+fly launch --image ghcr.io/ignatyevnik/devacademy-judge:latest \
+  --internal-port 8080 --no-deploy
+fly secrets set JUDGE_API_KEY=secret
+fly deploy
+```
+
+Важно: не публикуйте judge без лимитов и изоляции. Учебный сервис запускает произвольный код; для публичного трафика нужен контейнер/VM с ограничениями CPU/RAM, без доступа к внутренней сети и с rate limit на прокси.
+
 ## CORS
 
 По умолчанию разрешены любые origin (удобно для локальной разработки). На продакшене ограничьте политику в `Program.cs` или reverse proxy.

@@ -473,6 +473,8 @@ dotnet run --project judge/Judge.csproj --urls http://127.0.0.1:5188
 VITE_JUDGE_URL=https://judge.example.com npm run build
 ```
 
+Для GitHub Pages: **Settings → Secrets and variables → Actions → Variables → `VITE_JUDGE_URL`**. Workflow `Judge image` собирает контейнер в GHCR; сам GitHub Pages контейнер не запускает, поэтому judge нужно разместить на контейнер-хостинге (Fly.io/Render/Railway/VPS) — см. [judge/README.md](judge/README.md).
+
 Сервис исполняет произвольный C#/C-код, поэтому в интернет его можно выставлять только в изолированном контейнере/VM с лимитами, `JUDGE_API_KEY` и ограниченным CORS — подробности в [judge/README.md](judge/README.md).
 
 ## Как добавить диаграмму (Mermaid)

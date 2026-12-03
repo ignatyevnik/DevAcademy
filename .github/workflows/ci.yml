@@ -1,4 +1,4 @@
-﻿name: CI/CD
+name: CI/CD
 
 on:
   push:
@@ -36,6 +36,8 @@ jobs:
       - name: Test
         run: npm run test
       - name: Build
+        env:
+          VITE_JUDGE_URL: ${{ vars.VITE_JUDGE_URL }}
         run: npm run build
       
       - name: Upload build artifact
