@@ -40,7 +40,12 @@ export default function ReviewPage() {
     <div className="min-h-dvh bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
-          <button onClick={() => navigate('/')} className="grid h-10 w-10 place-items-center rounded-md hover:bg-accent">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="grid h-10 w-10 place-items-center rounded-md hover:bg-accent"
+            aria-label="На главную"
+          >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="flex-1">
@@ -55,6 +60,7 @@ export default function ReviewPage() {
 
       <main className="mx-auto max-w-3xl px-4 py-8 pb-24">
         <QuizView
+          key={`${current.slug}:${current.lessonId}:${current.step.id}`}
           slug={current.slug}
           step={current.step}
           onResult={() => setAnswered(true)}

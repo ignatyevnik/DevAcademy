@@ -8,6 +8,7 @@ import { getCourse, findLesson, allLessons } from '@/data';
 import type { Step } from '@/data';
 import { useProgress, stepKey } from '@/lib/progress';
 import type { QuizResult } from '@/lib/progress';
+import { MAX_NOTE_LENGTH } from '@/lib/progress-schema';
 import { TextBlocks, QuizView } from '@/components/StepContent';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -20,16 +21,52 @@ function StepNotes({ slug, stepId }: { slug: string; stepId: string }) {
   const [text, setText] = useState(() => getNote(slug, stepId));
   const [saved, setSaved] = useState(false);
 
+  // Сбрасываем черновик только при смене шага/курса: getNote стабилен и не
+  // пересоздаётся на каждый апдейт прогресса, поэтому ввод больше не стирается.
   useEffect(() => {
     setText(getNote(slug, stepId));
     setSaved(false);
   }, [slug, stepId, getNote]);
 
+  // Автосохранение с дебаунсом: текст не теряется при браузерном «назад»,
+  // закрытии вкладки или ответе на квиз во время набора.
+  useEffect(() => {
+    if (text === getNote(slug, stepId)) return;
+    const timer = setTimeout(() => {
+      setNote(slug, stepId, text);
+      setSaved(true);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [text, slug, stepId, getNote, setNote]);
+
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 2000);
+    return () => clearTimeout(timer);
+  }, [saved]);
+
   const handleSave = () => {
-    setNote(slug, stepId, text);
+    if (text !== getNote(slug, stepId)) setNote(slug, stepId, text);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
   };
+
+  // Сохраняем несохранённый хвост при уходе со страницы (unmount),
+  // не дожидаясь дебаунса — закрытие вкладки и переход по ссылкам не теряют текст.
+  const latestRef = useRef({ slug, stepId, text });
+  const noteApiRef = useRef({ getNote, setNote });
+  useEffect(() => {
+    latestRef.current = { slug, stepId, text };
+    noteApiRef.current = { getNote, setNote };
+  });
+  useEffect(() => {
+    return () => {
+      const latest = latestRef.current;
+      const api = noteApiRef.current;
+      if (latest.text !== api.getNote(latest.slug, latest.stepId)) {
+        api.setNote(latest.slug, latest.stepId, latest.text);
+      }
+    };
+  }, []);
 
   return (
     <div className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-5">
@@ -41,11 +78,13 @@ function StepNotes({ slug, stepId }: { slug: string; stepId: string }) {
         value={text}
         onChange={(e) => { setText(e.target.value); setSaved(false); }}
         onBlur={handleSave}
+        maxLength={MAX_NOTE_LENGTH}
+        aria-label="Заметка к шагу"
         placeholder="Запишите важное: команды, ссылки, свои мысли..."
         className="w-full min-h-[100px] resize-y rounded-lg border border-input bg-background p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <div className="mt-2 flex justify-between items-center text-xs text-muted-foreground">
-        <span>Сохраняется автоматически при клике вне поля</span>
+        <span>Сохраняется автоматически</span>
         {saved && <span className="text-primary font-medium flex items-center gap-1"><Check className="h-3 w-3" /> Сохранено</span>}
       </div>
     </div>
@@ -64,6 +103,7 @@ export default function LessonPage() {
   } = useProgress();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const h1Ref = useRef<HTMLHeadingElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   const lesson = found?.lesson;
   const totalSteps = lesson?.steps.length ?? 1;
@@ -89,17 +129,32 @@ export default function LessonPage() {
     step?.type === "theory" &&
     step.blocks.some((b) => b.type === "sandbox" || b.type === "python" || b.type === "terminal");
 
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // Теорию без интерактива засчитываем не сразу при открытии, а когда читатель
+  // доскроллил до конца шага. Короткий шаг помещается на экран — засчитается
+  // сразу, длинный требует прокрутки.
   useEffect(() => {
-    if (
-      course &&
-      step &&
-      step.type === 'theory' &&
-      !hasSandbox &&
-      !isStepDone(course.slug, step.id)
-    ) {
-      completeStep(course.slug, step.id);
-    }
-  }, [course?.slug, step?.id, step?.type, hasSandbox, isStepDone, completeStep, step]);
+    if (!course || !step || step.type !== 'theory' || hasSandbox) return;
+    if (isStepDone(course.slug, step.id)) return;
+
+    const markIfRead = () => {
+      const el = contentRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom <= window.innerHeight + 40) {
+        completeStep(course.slug, step.id);
+      }
+    };
+
+    markIfRead();
+    window.addEventListener('scroll', markIfRead, { passive: true });
+    window.addEventListener('resize', markIfRead);
+    return () => {
+      window.removeEventListener('scroll', markIfRead);
+      window.removeEventListener('resize', markIfRead);
+    };
+  }, [course, step, hasSandbox, isStepDone, completeStep]);
 
   useEffect(() => {
     if (step) h1Ref.current?.focus();
@@ -121,16 +176,55 @@ export default function LessonPage() {
   }, [course, lesson, stepIndex]);
 
   useEffect(() => {
+    if (!sidebarOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const drawer = drawerRef.current;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !drawer) return;
+      const focusables = Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => !el.hasAttribute('disabled'));
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus?.();
+    };
+  }, [sidebarOpen]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target as HTMLElement | null;
       if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        (e.target as HTMLElement).isContentEditable
+        target &&
+        (target.isContentEditable ||
+          target.closest('input, textarea, select, button, [contenteditable="true"]'))
       ) return;
+      // Не листаем урок под открытым диалогом (поиск, шторка шагов).
+      if (document.querySelector('[role="dialog"]')) return;
 
       if (e.key === 'ArrowLeft' && nav?.prev) {
+        e.preventDefault();
         navigate(nav.prev);
       } else if (e.key === 'ArrowRight' && nav?.next) {
+        e.preventDefault();
         navigate(nav.next);
       }
     };
@@ -285,9 +379,10 @@ export default function LessonPage() {
           </div>
           <h1 ref={h1Ref} tabIndex={-1} className="mt-2 text-2xl font-extrabold tracking-tight focus:outline-none">{step.title}</h1>
 
-          <div className="mt-6">
+          <div className="mt-6" ref={contentRef}>
             {step.type === 'theory' ? (
               <TextBlocks
+                key={step.id}
                 blocks={step.blocks}
                 onResult={(result: QuizResult) => {
                   if (result === 'ok') {
@@ -298,9 +393,15 @@ export default function LessonPage() {
                 }}
               />
             ) : (
-              <QuizView slug={course.slug} step={step} />
+              <QuizView key={step.id} slug={course.slug} step={step} />
             )}
           </div>
+
+          {step.type === 'theory' && !hasSandbox && !isStepDone(course.slug, step.id) && (
+            <p className="mt-6 rounded-lg border border-dashed border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+              Прокрутите шаг до конца, чтобы отметить его пройденным.
+            </p>
+          )}
 
           <StepNotes slug={course.slug} stepId={step.id} />
 
@@ -337,10 +438,12 @@ export default function LessonPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Шаги урока"
-          onKeyDown={(e) => { if (e.key === 'Escape') setSidebarOpen(false); }}
         >
           <div className="absolute inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
-          <div className="absolute inset-y-0 right-0 w-[85%] max-w-xs overflow-y-auto bg-card p-4 shadow-xl">
+          <div
+            ref={drawerRef}
+            className="absolute inset-y-0 right-0 w-[85%] max-w-xs overflow-y-auto bg-card p-4 shadow-xl"
+          >
             <div className="mb-3 flex items-center justify-between">
               <p className="text-sm font-bold tracking-tight">Шаги урока · {doneCount}/{lesson.steps.length}</p>
               <button

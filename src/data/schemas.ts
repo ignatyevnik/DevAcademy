@@ -349,6 +349,17 @@ const moduleSchema = z
     }
   });
 
+/** Возвращает список значений, которые встречаются больше одного раза. */
+function duplicates(values: string[]): string[] {
+  const seen = new Set<string>();
+  const dups = new Set<string>();
+  for (const v of values) {
+    if (seen.has(v)) dups.add(v);
+    seen.add(v);
+  }
+  return [...dups];
+}
+
 // ─────────────────────────────────────────────
 // Course — верхний уровень
 // ─────────────────────────────────────────────
@@ -407,11 +418,35 @@ export const courseSchema = z
   })
   .superRefine((c, ctx) => {
     const ids = c.modules.map((m) => m.id);
-    if (new Set(ids).size !== ids.length) {
+    const dupModules = duplicates(ids);
+    if (dupModules.length > 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['modules'],
-        message: `module.id должны быть уникальны: ${ids.join(', ')}`,
+        message: `module.id должны быть уникальны: повторяются ${dupModules.join(', ')}`,
+      });
+    }
+
+    // Важно: lesson.id и step.id используются как ключи прогресса/заметок/SRS
+    // (slug:stepId), поэтому они обязаны быть уникальны в пределах всего курса,
+    // а не только внутри модуля/урока.
+    const lessonIds = c.modules.flatMap((m) => m.lessons.map((l) => l.id));
+    const dupLessons = duplicates(lessonIds);
+    if (dupLessons.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['modules'],
+        message: `lesson.id должны быть уникальны во всём курсе: повторяются ${dupLessons.join(', ')}`,
+      });
+    }
+
+    const stepIds = c.modules.flatMap((m) => m.lessons.flatMap((l) => l.steps.map((s) => s.id)));
+    const dupSteps = duplicates(stepIds);
+    if (dupSteps.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['modules'],
+        message: `step.id должны быть уникальны во всём курсе: повторяются ${dupSteps.join(', ')}`,
       });
     }
   });

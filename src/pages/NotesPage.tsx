@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { getCourse } from '@/data';
 import type { Course, Lesson } from '@/data';
 import { useProgress } from '@/lib/progress';
+import { MAX_NOTE_LENGTH } from '@/lib/progress-schema';
 import { exportNotesMarkdown, notesFilename, downloadText } from '@/lib/progress-io';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
@@ -95,6 +96,7 @@ export default function NotesPage() {
       <Header />
       <main className="mx-auto max-w-4xl px-4 py-8 pb-24">
         <button
+          type="button"
           onClick={() => navigate('/')}
           className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground mb-6"
         >
@@ -155,6 +157,8 @@ export default function NotesPage() {
                     value={draft}
                     onChange={(e) => handleChange(item.key, e.target.value)}
                     onBlur={() => handleSave(item.key, item.slug, item.stepId)}
+                    maxLength={MAX_NOTE_LENGTH}
+                    aria-label={`Заметка: ${item.course?.title ?? item.slug} — ${item.stepTitle ?? item.stepId}`}
                     placeholder="Текст заметки"
                     className="w-full min-h-[80px] resize-y rounded-lg border border-input bg-background p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />

@@ -5,6 +5,8 @@ import {
   parseProgressFile,
   formatExportedAt,
   progressFilename,
+  sanitizeProgressState,
+  exportNotesMarkdown,
 } from './progress-io';
 import type { ProgressState } from './progress';
 
@@ -160,5 +162,85 @@ describe('formatExportedAt', () => {
 
   it('возвращает исходную строку, если ISO пустой', () => {
     expect(formatExportedAt('')).toBe('');
+  });
+});
+
+describe('sanitizeProgressState', () => {
+  it('оставляет только существующие курсы, уроки и шаги', () => {
+    const state: ProgressState = {
+      done: {
+        'python-basics:py-l1-s1': true,
+        'unknown-course:step': true,
+        'python-basics:deleted-step': true,
+      },
+      lastVisited: {
+        'python-basics': { lessonId: 'py-l1', stepIndex: 999, ts: 5 },
+        'unknown-course': { lessonId: 'x', stepIndex: 0, ts: 1 },
+      },
+      quizResults: {
+        'python-basics:py-l1-s2': 'ok',
+        'bad:key': 'ok',
+      },
+      bookmarks: {
+        'python-basics:py-l1': true,
+        'python-basics:no-such-lesson': true,
+      },
+      notes: {
+        'python-basics:py-l1-s1': 'заметка',
+        'other:step': 'чужая',
+      },
+      srs: {
+        'python-basics:py-l1-s2': {
+          interval: 1,
+          nextReview: 1730000000000,
+          ease: 2.5,
+          repetitions: 1,
+        },
+      },
+    };
+
+    const cleaned = sanitizeProgressState(state);
+
+    expect(cleaned.done).toEqual({ 'python-basics:py-l1-s1': true });
+    expect(Object.keys(cleaned.lastVisited)).toEqual(['python-basics']);
+    expect(cleaned.lastVisited['python-basics'].stepIndex).toBeLessThan(999);
+    expect(cleaned.quizResults).toEqual({ 'python-basics:py-l1-s2': 'ok' });
+    expect(cleaned.bookmarks).toEqual({ 'python-basics:py-l1': true });
+    expect(cleaned.notes).toEqual({ 'python-basics:py-l1-s1': 'заметка' });
+    expect(cleaned.srs).toEqual(state.srs);
+  });
+
+  it('выбрасывает опасные ключи', () => {
+    const state = JSON.parse(
+      '{"done":{"__proto__":true,"python-basics:py-l1-s1":true},"lastVisited":{},"quizResults":{},"bookmarks":{},"notes":{},"srs":{}}',
+    ) as ProgressState;
+
+    const cleaned = sanitizeProgressState(state);
+
+    expect(cleaned.done['python-basics:py-l1-s1']).toBe(true);
+    expect(Object.prototype.hasOwnProperty.call(cleaned.done, '__proto__')).toBe(false);
+  });
+});
+
+describe('exportNotesMarkdown', () => {
+  it('не теряет заметки удалённых курсов и шагов', () => {
+    const state: ProgressState = {
+      done: {},
+      lastVisited: {},
+      quizResults: {},
+      bookmarks: {},
+      notes: {
+        'python-basics:py-l1-s1': 'заметка по курсу',
+        'gone-course:step-1': 'важный текст удалённого курса',
+      },
+      srs: {},
+    };
+
+    const { markdown, count } = exportNotesMarkdown(state);
+
+    expect(count).toBe(2);
+    expect(markdown).toContain('Без курса');
+    expect(markdown).toContain('важный текст удалённого курса');
+    expect(markdown).toContain('заметка по курсу');
   });
 });

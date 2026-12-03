@@ -1,18 +1,22 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router';
 import { Plus, Trash2, Download, Save, ArrowLeft, RotateCcw, Clock, Eye, Edit, Copy, Upload, FileJson } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import type { Course, Module, Lesson, Step } from '@/data';
-import { baseSlugs, courses } from '@/data';
+import { baseSlugs, courses, CUSTOM_COURSES_STORAGE_KEY, refreshCustomCourses } from '@/data';
 import { courseSchema } from '@/data/schemas';
+import { PreviewProgressProvider } from '@/lib/progress';
 import { BlockEditor } from '@/components/editor/BlockEditor';
 import { QuizEditor } from '@/components/editor/QuizEditor';
 import { TextBlocks, QuizView } from '@/components/StepContent';
 
-export default function EditorPage() {
-  const [course, setCourse] = useState<Course>({
+const CUSTOM_COURSES_BACKUP_KEY = 'dev-academy-custom-courses-backup';
+const AUTOSAVE_DELAY_MS = 5000;
+
+function createEmptyCourse(): Course {
+  return {
     slug: 'my-custom-course',
     title: 'Мой новый курс',
     subtitle: 'Описание',
@@ -24,36 +28,43 @@ export default function EditorPage() {
     outcomes: ['Чему-то научиться'],
     requirements: ['Желание учиться'],
     modules: [],
-  });
+  };
+}
+
+export default function EditorPage() {
+  const [course, setCourse] = useState<Course>(createEmptyCourse);
 
   const [previewMode, setPreviewMode] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveError, setSaveError] = useState('');
   const isBase = baseSlugs.has(course.slug);
+
+  // Для автосейва и flush: актуальный курс, признак несохранённых изменений
+  // и «эталон» последнего сохранённого/загруженного состояния.
+  const courseRef = useRef(course);
+  const baselineRef = useRef(JSON.stringify(course));
+  const dirtyRef = useRef(false);
+  const lastErrorRef = useRef('');
+
+  useEffect(() => {
+    courseRef.current = course;
+    dirtyRef.current = JSON.stringify(course) !== baselineRef.current;
+  }, [course]);
 
   const updateCourse = (field: keyof Course, value: any) => {
     setCourse(prev => ({ ...prev, [field]: value }));
   };
 
   const loadCourse = (slug: string) => {
-    if (!slug) {
-      setCourse({
-        slug: 'my-custom-course',
-        title: 'Мой новый курс',
-        subtitle: 'Описание',
-        description: 'Подробное описание',
-        level: 'Новичок',
-        tags: ['Custom'],
-        accent: '#4a90d9',
-        icon: 'python',
-        outcomes: ['Чему-то научиться'],
-        requirements: ['Желание учиться'],
-        modules: [],
-      });
-      return;
-    }
-    const found = courses.find(c => c.slug === slug);
-    if (found) {
-      setCourse(JSON.parse(JSON.stringify(found)));
-    }
+    // Сначала сохраняем текущие правки, чтобы переключение не теряло данные.
+    if (!flushPendingChanges()) return;
+    const next = slug ? courses.find((c) => c.slug === slug) : undefined;
+    const nextCourse = next ? (JSON.parse(JSON.stringify(next)) as Course) : createEmptyCourse();
+    baselineRef.current = JSON.stringify(nextCourse);
+    dirtyRef.current = false;
+    setSaveStatus('idle');
+    setSaveError('');
+    setCourse(nextCourse);
   };
 
   const addModule = () => {
@@ -105,62 +116,114 @@ export default function EditorPage() {
     setCourse(prev => ({ ...prev, modules: newModules }));
   };
 
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const skipAutoSave = useRef(true);
+  const failSave = useCallback((message: string, silent: boolean) => {
+    setSaveStatus('error');
+    setSaveError(message);
+    if (!silent || lastErrorRef.current !== message) {
+      lastErrorRef.current = message;
+      toast.error(message);
+    }
+  }, []);
 
-  const saveToLocal = (silent = false) => {
+  /** Сохраняет локальную копию курса. Возвращает true при успехе. */
+  const saveToLocal = useCallback((silent = false): boolean => {
+    const current = courseRef.current;
+    const cleanedModules = current.modules
+      .map((m) => ({ ...m, lessons: m.lessons.filter((l) => l.steps.length > 0) }))
+      .filter((m) => m.lessons.length > 0);
+
+    if (cleanedModules.length === 0) {
+      failSave('Добавьте хотя бы один модуль с уроком и шагом — сохранять пока нечего.', silent);
+      return false;
+    }
+
+    const cleanedCourse: Course = { ...current, modules: cleanedModules };
+    const result = courseSchema.safeParse(cleanedCourse);
+    if (!result.success) {
+      const issue = result.error.issues[0];
+      const path = issue.path.length > 0 ? issue.path.join('.') : '(корень)';
+      failSave(`Курс не сохранён: ${path} — ${issue.message}`, silent);
+      return false;
+    }
+
     try {
-      const cleanedModules = course.modules
-        .map((m) => ({ ...m, lessons: m.lessons.filter((l) => l.steps.length > 0) }))
-        .filter((m) => m.lessons.length > 0);
-
-      if (cleanedModules.length === 0) return;
-
-      const cleanedCourse = { ...course, modules: cleanedModules };
-      const result = courseSchema.safeParse(cleanedCourse);
-
-      if (!result.success) return;
-
-      const prev = localStorage.getItem('dev-academy-custom-courses');
-      if (prev && prev !== '[]') localStorage.setItem('dev-academy-custom-courses-backup', prev);
-
-      const existing: Course[] = JSON.parse(prev || '[]');
+      const prev = localStorage.getItem(CUSTOM_COURSES_STORAGE_KEY);
+      if (prev && prev !== '[]') localStorage.setItem(CUSTOM_COURSES_BACKUP_KEY, prev);
+      const existing: Course[] = prev ? JSON.parse(prev) : [];
       const updated = [...existing.filter((c) => c.slug !== cleanedCourse.slug), cleanedCourse];
-      localStorage.setItem('dev-academy-custom-courses', JSON.stringify(updated));
-
-      if (!silent) {
-        toast.success('Курс сохранён.');
-        setSaveStatus('saved');
-        setTimeout(() => setSaveStatus('idle'), 2000);
-      } else {
-        setSaveStatus('saved');
-        setTimeout(() => setSaveStatus('idle'), 2000);
-      }
+      localStorage.setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(updated));
     } catch {
-      if (!silent) toast.error('Ошибка сохранения');
+      failSave('Не удалось сохранить: хранилище браузера переполнено или недоступно.', silent);
+      return false;
     }
-  };
 
+    baselineRef.current = JSON.stringify(courseRef.current);
+    dirtyRef.current = false;
+    lastErrorRef.current = '';
+    setSaveStatus('saved');
+    setSaveError('');
+    // Обновляем каталог на лету: новый/изменённый курс виден без перезагрузки.
+    refreshCustomCourses();
+    if (!silent) toast.success('Курс сохранён.');
+    return true;
+  }, [failSave]);
+
+  /** Сохраняет несохранённые правки перед уходом; false — если сохранить не удалось. */
+  const flushPendingChanges = useCallback((): boolean => {
+    if (!dirtyRef.current) return true;
+    return saveToLocal(true);
+  }, [saveToLocal]);
+
+  // Автосейв: только при реальных изменениях (dirty), через 5 секунд после правки.
   useEffect(() => {
-    if (skipAutoSave.current) {
-      skipAutoSave.current = false;
-      return;
-    }
-
+    if (!dirtyRef.current) return;
     setSaveStatus('saving');
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       saveToLocal(true);
-    }, 5000);
+    }, AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [course, saveToLocal]);
 
-    return () => clearTimeout(timer);
-  }, [course]);
+  // Через пару секунд после успешного сохранения возвращаем индикатор в покой.
+  useEffect(() => {
+    if (saveStatus !== 'saved') return;
+    const timer = window.setTimeout(() => setSaveStatus('idle'), 2500);
+    return () => window.clearTimeout(timer);
+  }, [saveStatus]);
+
+  // Уход со страницы: не теряем последний несохранённый хвост.
+  useEffect(() => {
+    return () => {
+      if (dirtyRef.current) saveToLocal(true);
+    };
+  }, [saveToLocal]);
+
+  // Закрытие вкладки при несохранённых правках — просим подтверждение.
+  useEffect(() => {
+    const handler = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, []);
 
   const restoreOriginal = () => {
-    if (!confirm(`Удалить локальную версию курса «${course.title}» и вернуть оригинал?`)) return;
-    const existing: Course[] = JSON.parse(localStorage.getItem('dev-academy-custom-courses') || '[]');
-    const updated = existing.filter((c) => c.slug !== course.slug);
-    localStorage.setItem('dev-academy-custom-courses', JSON.stringify(updated));
-    toast.success('Локальная версия удалена. Обновите страницу.');
+    if (!window.confirm(`Удалить локальную версию курса «${course.title}» и вернуть оригинал?`)) return;
+    try {
+      const existing: Course[] = JSON.parse(localStorage.getItem(CUSTOM_COURSES_STORAGE_KEY) || '[]');
+      const updated = existing.filter((c) => c.slug !== course.slug);
+      localStorage.setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      toast.error('Не удалось удалить локальную версию курса');
+      return;
+    }
+    baselineRef.current = JSON.stringify(courseRef.current);
+    dirtyRef.current = false;
+    setSaveStatus('idle');
+    refreshCustomCourses();
+    toast.success('Локальная версия удалена — в каталоге снова исходный курс.');
   };
 
   const downloadJson = () => {
@@ -261,10 +324,18 @@ export default function EditorPage() {
         toast.error(`Невалидный курс: ${path} — ${issue.message}`);
         return;
       }
+      if (!flushPendingChanges()) return;
       const imported = result.data as Course;
       setCourse(imported);
-      toast.success(`Курс «${imported.title}» загружен. Проверьте и сохраните.`);
-      // Автосейв сработает через 5 сек (useEffect на [course]) — попадёт в localStorage-черновик
+      // Импортированный курс ещё не сохранён — автосейв запишет его через несколько секунд.
+      baselineRef.current = '';
+      dirtyRef.current = true;
+      setSaveStatus('idle');
+      setSaveError('');
+      if (baseSlugs.has(imported.slug)) {
+        toast.warning(`Курс «${imported.slug}» заменит встроенный курс в этом браузере`);
+      }
+      toast.success(`Курс «${imported.title}» загружен, изменения сохранятся автоматически`);
     } catch (err) {
       toast.error(`Ошибка импорта: ${err instanceof Error ? err.message : 'неизвестная'}`);
     }
@@ -274,7 +345,7 @@ export default function EditorPage() {
     <div className="min-h-dvh bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-4xl items-center gap-2 px-4">
-          <Link to="/" className="grid h-10 w-10 place-items-center rounded-md hover:bg-accent shrink-0"><ArrowLeft className="h-5 w-5" /></Link>
+          <Link to="/" className="grid h-10 w-10 place-items-center rounded-md hover:bg-accent shrink-0" aria-label="Назад в каталог" title="Назад в каталог"><ArrowLeft className="h-5 w-5" /></Link>
           <h1 className="text-lg font-bold hidden sm:block">Редактор</h1>
 
           <select
@@ -335,11 +406,14 @@ export default function EditorPage() {
                   tabIndex={-1}
                 />
                 <Button onClick={() => saveToLocal()} variant="outline" className="gap-2 hidden sm:flex"><Save className="h-4 w-4" /> Сохранить</Button>
-                <div className="w-24 text-xs text-right">
+                <div className="w-28 text-xs text-right">
                   {saveStatus === 'saving' && <span className="text-muted-foreground animate-pulse">Сохранение...</span>}
                   {saveStatus === 'saved' && <span className="text-green-500 font-medium">Сохранено</span>}
+                  {saveStatus === 'error' && (
+                    <span className="text-destructive font-medium" title={saveError}>Ошибка сохранения</span>
+                  )}
                 </div>
-                <Button onClick={downloadJson} className="gap-2"><Download className="h-4 w-4" /></Button>
+                <Button onClick={downloadJson} className="gap-2" aria-label="Скачать курс в JSON" title="Скачать курс в JSON"><Download className="h-4 w-4" /></Button>
               </>
             )}
           </div>
@@ -378,7 +452,7 @@ export default function EditorPage() {
               ) : (
                 <>
                   <Input value={mod.title} onChange={e => { const n = [...course.modules]; n[mIdx].title = e.target.value; setCourse({ ...course, modules: n }); }} className="font-bold max-w-sm" />
-                  <Button variant="destructive" size="sm" onClick={() => { if (confirm(`Удалить модуль «${mod.title}»?`)) setCourse({ ...course, modules: course.modules.filter((_, i) => i !== mIdx) }); }}><Trash2 className="h-4 w-4" /></Button>
+                  <Button variant="destructive" size="sm" aria-label={`Удалить модуль «${mod.title}»`} title="Удалить модуль" onClick={() => { if (confirm(`Удалить модуль «${mod.title}»?`)) setCourse({ ...course, modules: course.modules.filter((_, i) => i !== mIdx) }); }}><Trash2 className="h-4 w-4" /></Button>
                 </>
               )}
             </div>
@@ -396,10 +470,10 @@ export default function EditorPage() {
                         <Input type="number" min={1} value={les.minutes} onChange={(e) => { const n = [...course.modules]; n[mIdx].lessons[lIdx].minutes = Number(e.target.value); setCourse({ ...course, modules: n }); }} className="w-32 pl-8 pr-12 text-sm" aria-label="Время прохождения в минутах" />
                         <span className="absolute right-2.5 text-xs font-medium text-muted-foreground pointer-events-none">мин</span>
                       </div>
-                      <Button variant="ghost" size="sm" onClick={() => duplicateLesson(mIdx, lIdx)} title="Дублировать урок">
+                      <Button variant="ghost" size="sm" onClick={() => duplicateLesson(mIdx, lIdx)} title="Дублировать урок" aria-label="Дублировать урок">
                         <Copy className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => { if (confirm(`Удалить урок «${les.title}»?`)) { const n = [...course.modules]; n[mIdx].lessons.splice(lIdx, 1); setCourse({ ...course, modules: n }); } }}>
+                      <Button variant="ghost" size="sm" aria-label={`Удалить урок «${les.title}»`} title="Удалить урок" onClick={() => { if (confirm(`Удалить урок «${les.title}»?`)) { const n = [...course.modules]; n[mIdx].lessons.splice(lIdx, 1); setCourse({ ...course, modules: n }); } }}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </>
@@ -411,11 +485,13 @@ export default function EditorPage() {
                     {previewMode ? (
                       <div className="p-2 sm:p-6 bg-card rounded-xl">
                         <h4 className="text-xl font-bold mb-4">{step.title}</h4>
-                        {step.type === 'theory' ? (
-                          <TextBlocks blocks={step.blocks} />
-                        ) : (
-                          <QuizView slug={course.slug} step={step} onResult={() => { }} />
-                        )}
+                        <PreviewProgressProvider>
+                          {step.type === 'theory' ? (
+                            <TextBlocks key={step.id} blocks={step.blocks} />
+                          ) : (
+                            <QuizView key={step.id} slug={course.slug} step={step} onResult={() => { }} />
+                          )}
+                        </PreviewProgressProvider>
                       </div>
                     ) : (
                       <>
@@ -424,10 +500,10 @@ export default function EditorPage() {
                             {step.type === 'theory' ? 'Теория' : 'Тест'}
                           </span>
                           <Input value={step.title} onChange={(e) => { const n = [...course.modules]; n[mIdx].lessons[lIdx].steps[sIdx].title = e.target.value; setCourse({ ...course, modules: n }); }} className="flex-1 h-8 text-sm font-medium" />
-                          <Button variant="ghost" size="sm" onClick={() => duplicateStep(mIdx, lIdx, sIdx)} title="Дублировать шаг">
+                          <Button variant="ghost" size="sm" onClick={() => duplicateStep(mIdx, lIdx, sIdx)} title="Дублировать шаг" aria-label="Дублировать шаг">
                             <Copy className="h-3.5 w-3.5" />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => { if (confirm(`Удалить шаг «${step.title}»?`)) { const n = [...course.modules]; n[mIdx].lessons[lIdx].steps.splice(sIdx, 1); setCourse({ ...course, modules: n }); } }}>
+                          <Button variant="ghost" size="sm" aria-label={`Удалить шаг «${step.title}»`} title="Удалить шаг" onClick={() => { if (confirm(`Удалить шаг «${step.title}»?`)) { const n = [...course.modules]; n[mIdx].lessons[lIdx].steps.splice(sIdx, 1); setCourse({ ...course, modules: n }); } }}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>

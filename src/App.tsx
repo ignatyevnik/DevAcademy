@@ -1,18 +1,34 @@
 import { SearchProvider } from '@/components/SearchProvider';
 import { Routes, Route, useLocation } from 'react-router';
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect, useSyncExternalStore } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 import { ProgressProvider } from '@/lib/progress';
 import { ThemeProvider, useTheme } from '@/lib/theme';
-import Home from './pages/Home';
-import CoursePage from './pages/CoursePage';
-import LessonPage from './pages/LessonPage';
-import ReviewPage from './pages/ReviewPage';
-import EditorPage from './pages/EditorPage';
-import TrackPage from './pages/TrackPage';
-import ExamPage from '@/pages/ExamPage';
-import BookmarksPage from '@/pages/BookmarksPage';
-import NotesPage from './pages/NotesPage';
+import { getCoursesVersion, subscribeCourses } from '@/data';
+
+// Маршруты грузятся лениво: тяжёлые экраны (урок с песочницами, редактор,
+// заметки) не попадают в стартовый бандл.
+const Home = lazy(() => import('./pages/Home'));
+const CoursePage = lazy(() => import('./pages/CoursePage'));
+const LessonPage = lazy(() => import('./pages/LessonPage'));
+const ReviewPage = lazy(() => import('./pages/ReviewPage'));
+const EditorPage = lazy(() => import('./pages/EditorPage'));
+const TrackPage = lazy(() => import('./pages/TrackPage'));
+const ExamPage = lazy(() => import('@/pages/ExamPage'));
+const BookmarksPage = lazy(() => import('@/pages/BookmarksPage'));
+const NotesPage = lazy(() => import('./pages/NotesPage'));
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-background">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        Загрузка…
+      </div>
+    </div>
+  );
+}
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -24,21 +40,26 @@ function ScrollToTop() {
 
 function AppContent() {
   const { theme } = useTheme();
+  // Редактор курсов обновляет каталог на лету — перерисовываем маршруты,
+  // чтобы новый/изменённый курс сразу появился в Home/CoursePage/поиске.
+  useSyncExternalStore(subscribeCourses, getCoursesVersion);
   return (
     <>
       <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/course/:slug" element={<CoursePage />} />
-        <Route path="/course/:slug/lesson/:lessonId" element={<LessonPage />} />
-        <Route path="*" element={<Home />} />
-        <Route path="/review" element={<ReviewPage />} />
-        <Route path="/editor" element={<EditorPage />} />
-        <Route path="/track/:slug" element={<TrackPage />} />
-        <Route path="/course/:slug/exam" element={<ExamPage />} />
-        <Route path="/bookmarks" element={<BookmarksPage />} />
-        <Route path="/notes" element={<NotesPage />} />
-      </Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/course/:slug" element={<CoursePage />} />
+          <Route path="/course/:slug/lesson/:lessonId" element={<LessonPage />} />
+          <Route path="*" element={<Home />} />
+          <Route path="/review" element={<ReviewPage />} />
+          <Route path="/editor" element={<EditorPage />} />
+          <Route path="/track/:slug" element={<TrackPage />} />
+          <Route path="/course/:slug/exam" element={<ExamPage />} />
+          <Route path="/bookmarks" element={<BookmarksPage />} />
+          <Route path="/notes" element={<NotesPage />} />
+        </Routes>
+      </Suspense>
       <Toaster theme={theme} position="top-center" richColors closeButton />
     </>
   );

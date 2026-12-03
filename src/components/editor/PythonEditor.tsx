@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
+import {
+  formatExpected,
+  parsePythonExpected,
+  serializeExpected,
+} from '@/components/editor/expected-json';
 import type { PythonBlock } from '@/data/types';
 
 interface Props {
@@ -9,23 +14,33 @@ interface Props {
 
 export function PythonEditor({ python, onChange }: Props) {
   const patch = (p: Partial<PythonBlock>) => onChange({ ...python, ...p });
-  const [expectedJson, setExpectedJson] = useState(() =>
-    JSON.stringify(python.expected, null, 2),
-  );
+
+  // См. комментарий в SandboxEditor: локальный текст пересинхронизируется
+  // только когда изменился props-эталон (например, EditorPage переиспользовал
+  // компонент под другим блоком), а не на каждом рендере.
+  const expectedKey = serializeExpected(python.expected);
+  const [expectedJson, setExpectedJson] = useState(() => formatExpected(python.expected));
   const [expectedError, setExpectedError] = useState<string | null>(null);
+  const syncedKeyRef = useRef(expectedKey);
+
+  useEffect(() => {
+    if (syncedKeyRef.current === expectedKey) return;
+    syncedKeyRef.current = expectedKey;
+    setExpectedJson(formatExpected(python.expected));
+    setExpectedError(null);
+  }, [expectedKey, python.expected]);
 
   const updateExpected = (text: string) => {
     setExpectedJson(text);
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed.type !== 'stdout' && parsed.type !== 'variable') {
-        throw new Error('type должен быть "stdout" или "variable"');
-      }
-      setExpectedError(null);
-      patch({ expected: parsed });
-    } catch (e) {
-      setExpectedError(e instanceof Error ? e.message : 'Невалидный JSON');
+    const result = parsePythonExpected(text);
+    if (!result.ok) {
+      setExpectedError(result.error);
+      return;
     }
+    setExpectedError(null);
+    // Ключ запоминаем ДО onChange, чтобы эффект не переформатировал ввод.
+    syncedKeyRef.current = serializeExpected(result.value);
+    patch({ expected: result.value });
   };
 
   return (
@@ -37,6 +52,7 @@ export function PythonEditor({ python, onChange }: Props) {
           onChange={(e) => patch({ starterCode: e.target.value })}
           rows={4}
           spellCheck={false}
+          aria-label="Стартовый код python-блока"
           placeholder="# ваш код"
           className="w-full min-h-[180px] rounded-lg border border-input bg-card p-4 font-mono text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
@@ -48,6 +64,7 @@ export function PythonEditor({ python, onChange }: Props) {
           value={python.task}
           onChange={(e) => patch({ task: e.target.value })}
           rows={2}
+          aria-label="Задание python-блока"
           placeholder="Что должен сделать пользователь?"
           className="w-full resize-y rounded border border-input bg-background p-2 text-sm"
         />
@@ -60,6 +77,7 @@ export function PythonEditor({ python, onChange }: Props) {
           onChange={(e) => patch({ solution: e.target.value })}
           rows={4}
           spellCheck={false}
+          aria-label="Эталонный код python-блока"
           placeholder="print('Hello')"
           className="w-full resize-y rounded border border-input bg-background p-2 font-mono text-xs text-foreground"
         />
@@ -72,11 +90,13 @@ export function PythonEditor({ python, onChange }: Props) {
           onChange={(e) => updateExpected(e.target.value)}
           rows={4}
           spellCheck={false}
+          aria-label="Ожидаемый результат python (JSON)"
+          aria-invalid={expectedError !== null}
           placeholder={'{ "type": "stdout", "value": "Hello" }'}
           className="w-full resize-y rounded border border-input bg-background p-2 font-mono text-xs text-foreground"
         />
         {expectedError ? (
-          <p className="mt-1 text-xs text-destructive">{expectedError}</p>
+          <p className="mt-1 text-xs text-destructive" role="alert">{expectedError}</p>
         ) : (
           <p className="mt-1 text-xs text-muted-foreground">
             stdout: <code>{'{ "type": "stdout", "value": "...", "normalize": "trim" }'}</code> или
@@ -91,6 +111,7 @@ export function PythonEditor({ python, onChange }: Props) {
           <Input
             value={python.hint ?? ''}
             onChange={(e) => patch({ hint: e.target.value || undefined })}
+            aria-label="Подсказка python-блока"
             placeholder="Например: используйте print()"
           />
         </div>
@@ -102,6 +123,7 @@ export function PythonEditor({ python, onChange }: Props) {
               const raw = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
               patch({ forbidden: raw.length > 0 ? raw : undefined });
             }}
+            aria-label="Запрещённые конструкции python (regex)"
             placeholder="import os, open("
           />
         </div>

@@ -11,9 +11,9 @@ import {
   exportNotesMarkdown,
   notesFilename,
   downloadText,
+  sanitizeProgressState,
 } from '@/lib/progress-io';
 import { Button } from '@/components/ui/button';
-import { getCourse, findLesson } from '@/data';
 
 export function ProgressExport() {
   const { state, replaceState } = useProgress();
@@ -72,16 +72,10 @@ export function ProgressExport() {
       );
       if (!ok) return;
 
-      // Чистим lastVisited: оставляем только записи, где курс и урок ещё существуют
-      const sanitized = { ...parsed.progress };
-      const cleanedLastVisited: typeof sanitized.lastVisited = {};
-      for (const [slug, v] of Object.entries(sanitized.lastVisited)) {
-        const c = getCourse(slug);
-        if (c && findLesson(c, v.lessonId)) {
-          cleanedLastVisited[slug] = v;
-        }
-      }
-      sanitized.lastVisited = cleanedLastVisited;
+      // Оставляем только записи о существующих курсах/уроках/шагах: чужие
+      // ключи из импортируемого файла не должны завышать счётчики и «висеть»
+      // в прогрессе.
+      const sanitized = sanitizeProgressState(parsed.progress);
 
       replaceState(sanitized);
       toast.success(`Прогресс загружен (файл от ${when})`);

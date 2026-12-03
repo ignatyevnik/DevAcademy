@@ -1,6 +1,9 @@
 /// <reference lib="webworker" />
 import type { PyodideInterface } from 'pyodide';
 
+type PyProxy = ReturnType<PyodideInterface['toPy']>;
+type PyStrCallable = (value: PyProxy) => PyProxy;
+
 let pyodidePromise: Promise<PyodideInterface> | null = null;
 
 function getWorkerPyodide(): Promise<PyodideInterface> {
@@ -16,6 +19,16 @@ function getWorkerPyodide(): Promise<PyodideInterface> {
     });
   }
   return pyodidePromise;
+}
+
+/** Освобождает PyProxy, не роняя прогон, если прокси уже уничтожен. */
+function safeDestroy(proxy: PyProxy | null): void {
+  if (!proxy) return;
+  try {
+    proxy.destroy();
+  } catch {
+    // Прокси мог быть уничтожен раньше — для нас это не ошибка.
+  }
 }
 
 self.onmessage = async (event: MessageEvent) => {
@@ -35,53 +48,69 @@ self.onmessage = async (event: MessageEvent) => {
     return;
   }
 
-  if (type === 'run') {
-    let stdout = '';
-    let stderr = '';
+  if (type !== 'run') return;
 
-    try {
-      const py = await getWorkerPyodide();
-      py.setStdout({ batched: (s) => { stdout += s + '\n'; } });
-      py.setStderr({ batched: (s) => { stderr += s + '\n'; } });
+  let stdout = '';
+  let stderr = '';
+  let py: PyodideInterface | null = null;
+  let ns: PyProxy | null = null;
+  let builtins: PyProxy | null = null;
+  let describe: PyProxy | null = null;
+  const variables: Record<string, string> = {};
+  let error: string | null = null;
 
-      const ns = py.toPy({});
-      ns.set('__builtins__', py.globals.get('__builtins__'));
-      ns.set('__name__', '__main__');
+  try {
+    py = await getWorkerPyodide();
+    py.setStdout({ batched: (s) => { stdout += s + '\n'; } });
+    py.setStderr({ batched: (s) => { stderr += s + '\n'; } });
 
+    ns = py.toPy({});
+    builtins = py.globals.get('__builtins__');
+    ns.set('__builtins__', builtins);
+    ns.set('__name__', '__main__');
+
+    await py.runPythonAsync(code, { globals: ns });
+
+    if (varName && ns.has(varName)) {
+      // str() из Python даёт привычное представление: True/False, 42, 'text'.
+      // Это надёжнее, чем String() на PyProxy.
+      const strFn = py.runPython('lambda v: str(v)') as PyStrCallable;
+      describe = strFn;
+      const raw = ns.get(varName) as PyProxy;
       try {
-        await py.runPythonAsync(code, { globals: ns });
-
-        const variables: Record<string, string> = {};
-        if (varName && ns.has(varName)) {
-          const val = ns.get(varName);
-          variables[varName] = String(val);
-          if (val && typeof val.destroy === 'function') {
-            val.destroy();
-          }
+        const asText = strFn(raw);
+        try {
+          variables[varName] = String(asText);
+        } finally {
+          safeDestroy(asText);
         }
-
-        self.postMessage({
-          id,
-          result: {
-            stdout: stdout.trimEnd(),
-            stderr: stderr.trimEnd(),
-            error: null,
-            variables,
-          },
-        });
       } finally {
-        ns.destroy();
+        safeDestroy(raw);
       }
-    } catch (e) {
-      self.postMessage({
-        id,
-        result: {
-          stdout: stdout.trimEnd(),
-          stderr: stderr.trimEnd(),
-          error: e instanceof Error ? e.message : String(e),
-          variables: {},
-        },
-      });
+    }
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  } finally {
+    // Освобождаем все прокси и сбрасываем обработчики вывода, чтобы следующий
+    // прогон не писал в буферы предыдущего.
+    safeDestroy(describe);
+    safeDestroy(ns);
+    safeDestroy(builtins);
+    if (py) {
+      py.setStdout({});
+      py.setStderr({});
     }
   }
+
+  self.postMessage({
+    id,
+    result: {
+      stdout: stdout.trimEnd(),
+      stderr: stderr.trimEnd(),
+      error,
+      variables,
+    },
+  });
 };
+
+export { };

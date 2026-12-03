@@ -35,7 +35,7 @@ export function TrackCard({ track }: { track: Track }) {
   return (
     <Link
       to={`/track/${track.slug}`}
-      className="group flex flex-col rounded-xl border border-border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex h-full flex-col rounded-xl border border-border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-base font-bold tracking-tight group-hover:text-primary transition-colors line-clamp-2 break-words">
@@ -57,26 +57,31 @@ export function TrackCard({ track }: { track: Track }) {
         {courseCount} {coursesWord(courseCount)} · {totalLessons} {lessonsWord(totalLessons)}
       </p>
 
-      {started && (
-        <div className="mt-3">
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-secondary"
-            role="progressbar"
-            aria-valuenow={pct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Прогресс трека"
-          >
+      {/* Нижний блок одинаковый у всех карточек: либо прогресс, либо «не начат». */}
+      <div className="mt-auto pt-3">
+        {started ? (
+          <>
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-300"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
-            {pct}% пройдено
-          </p>
-        </div>
-      )}
+              className="h-1.5 overflow-hidden rounded-full bg-secondary"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Прогресс трека"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+              {pct}% пройдено
+            </p>
+          </>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">Ещё не начат</p>
+        )}
+      </div>
     </Link>
   );
 }

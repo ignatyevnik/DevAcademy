@@ -31,6 +31,22 @@ function extractText(blocks: TextBlock[]): string {
           return `${b.python.task} ${b.python.solution}`;
         case 'table':
           return [...b.head, ...b.rows.flat()].join(' ');
+        case 'image':
+          return `${b.alt} ${b.caption ?? ''}`;
+        case 'mermaid':
+          return `${b.code} ${b.caption ?? ''}`;
+        case 'terminal': {
+          // Индексируем задание, решение, подсказки и текст шагов сценария,
+          // чтобы задание находилось по команде из acceptedPatterns.
+          const terminal = b.terminal;
+          return [
+            terminal.task,
+            terminal.solution,
+            terminal.hint ?? '',
+            terminal.caption ?? '',
+            ...terminal.commands.flatMap((c) => [c.instruction ?? '', ...c.acceptedPatterns]),
+          ].join(' ');
+        }
         default:
           return '';
       }
@@ -46,7 +62,14 @@ function getSnippet(text: string, query: string): string {
   return (start > 0 ? '...' : '') + text.slice(start, end) + (end < text.length ? '...' : '');
 }
 
-export function searchContent(query: string): SearchResult[] {
+/**
+ * Поиск по контенту.
+ * @param catalogVersion — версия каталога из реестра курсов. Нужна вызывающему
+ * (useMemo в SearchModal), чтобы результаты инвалидировались после сохранения
+ * курса в редакторе; на сам поиск не влияет.
+ */
+export function searchContent(query: string, catalogVersion?: number): SearchResult[] {
+  void catalogVersion;
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
 
@@ -71,6 +94,11 @@ export function searchContent(query: string): SearchResult[] {
               searchableText = step.quiz.question + ' ' + (step.quiz.starterCode || '');
             } else if (step.quiz.kind === 'number') {
               searchableText = step.quiz.question + ' ' + step.quiz.correct;
+            } else if (step.quiz.kind === 'table') {
+              searchableText =
+                step.quiz.question + ' ' +
+                step.quiz.columns.join(' ') + ' ' +
+                step.quiz.rows.map((r) => `${r.label} ${r.correct.join(' ')}`).join(' ');
             } else if ('options' in step.quiz) {
               searchableText = step.quiz.question + ' ' + step.quiz.options.map((o) => o.text).join(' ');
             } else if ('pairs' in step.quiz) {

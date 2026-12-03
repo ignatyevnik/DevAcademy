@@ -3,6 +3,13 @@ import { Terminal as TerminalIcon, RotateCcw, CheckCircle2, HelpCircle } from 'l
 import type { TerminalBlock } from '@/data/types';
 import type { QuizResult } from '@/lib/progress';
 import { Button } from '@/components/ui/button';
+import {
+  INITIAL_CWD,
+  applyCd,
+  findMistake,
+  matchesAnyPattern,
+  serviceCommand,
+} from '@/lib/terminal';
 
 interface Props {
   terminal: TerminalBlock;
@@ -16,6 +23,15 @@ interface HistoryEntry {
   prompt: string;
 }
 
+/** Некорректный regex в данных задания не должен ронять тренажёр. */
+function warnInvalidPattern(pattern: string, error: unknown) {
+  console.warn(
+    'Терминальный тренажёр: некорректный regex в данных задания',
+    pattern,
+    error,
+  );
+}
+
 export function TerminalView({ terminal, onResult }: Props) {
   const promptText = terminal.prompt ?? 'student@devacademy:~$';
   const [stepIdx, setStepIdx] = useState(0);
@@ -26,6 +42,7 @@ export function TerminalView({ terminal, onResult }: Props) {
   const [failed, setFailed] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [cwd, setCwd] = useState(INITIAL_CWD);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -44,6 +61,11 @@ export function TerminalView({ terminal, onResult }: Props) {
     setInput('');
     setHistory([]);
     setCompleted(false);
+    setFailed(0);
+    setShowSolution(false);
+    setCmdHistory([]);
+    setHistoryCursor(-1);
+    setCwd(INITIAL_CWD);
   }
 
   function handleCommand(rawCmd: string) {
@@ -53,12 +75,14 @@ export function TerminalView({ terminal, onResult }: Props) {
     setCmdHistory((prev) => [...prev, cmd]);
     setHistoryCursor(-1);
 
-    // Встроенные сервисные команды
-    if (cmd === 'clear') {
+    const service = serviceCommand(cmd);
+
+    // Встроенные команды управления самим терминалом
+    if (service === 'clear') {
       setHistory([]);
       return;
     }
-    if (cmd === 'help') {
+    if (service === 'help') {
       setHistory((prev) => [
         ...prev,
         {
@@ -71,35 +95,19 @@ export function TerminalView({ terminal, onResult }: Props) {
       ]);
       return;
     }
-    if (cmd === 'whoami') {
-      setHistory((prev) => [
-        ...prev,
-        { command: cmd, prompt: promptText, status: 'info', output: 'student' },
-      ]);
-      return;
-    }
-    if (cmd === 'pwd') {
-      setHistory((prev) => [
-        ...prev,
-        { command: cmd, prompt: promptText, status: 'info', output: '/home/student/workspace' },
-      ]);
-      return;
-    }
 
-    if (!currentRule || completed) return;
-
-    // 1. Проверяем правильные паттерны текущего шага
-    const isMatched = currentRule.acceptedPatterns.some((pattern) => {
-      try {
-        return new RegExp(pattern).test(cmd);
-      } catch {
-        return cmd === pattern;
-      }
-    });
-
-    if (isMatched) {
+    // 1. Сначала правило текущего шага: сервисные pwd/whoami не должны
+    //    перехватывать команду, которая подходит под задание.
+    if (
+      currentRule &&
+      !completed &&
+      matchesAnyPattern(currentRule.acceptedPatterns, cmd, warnInvalidPattern)
+    ) {
       const nextStep = stepIdx + 1;
       const isAllDone = nextStep >= totalSteps;
+
+      // Принятый `cd <path>` меняет текущий каталог
+      setCwd(applyCd(cwd, cmd));
 
       setHistory((prev) => [
         ...prev,
@@ -120,14 +128,26 @@ export function TerminalView({ terminal, onResult }: Props) {
       return;
     }
 
-    // 2. Проверяем частые ошибки (commonMistakes) для умной подсказки
-    const mistake = currentRule.commonMistakes?.find((m) => {
-      try {
-        return new RegExp(m.pattern).test(cmd);
-      } catch {
-        return false;
-      }
-    });
+    // 2. Сервисные команды — только если правило шага не подошло
+    if (service === 'whoami') {
+      setHistory((prev) => [
+        ...prev,
+        { command: cmd, prompt: promptText, status: 'info', output: 'student' },
+      ]);
+      return;
+    }
+    if (service === 'pwd') {
+      setHistory((prev) => [
+        ...prev,
+        { command: cmd, prompt: promptText, status: 'info', output: cwd },
+      ]);
+      return;
+    }
+
+    if (!currentRule || completed) return;
+
+    // 3. Проверяем частые ошибки (commonMistakes) для умной подсказки
+    const mistake = findMistake(currentRule, cmd, warnInvalidPattern);
 
     if (mistake) {
       setHistory((prev) => [
@@ -144,7 +164,7 @@ export function TerminalView({ terminal, onResult }: Props) {
       return;
     }
 
-    // 3. Неизвестная или неверная команда
+    // 4. Неизвестная или неверная команда
     const bin = cmd.split(/\s+/)[0];
     setHistory((prev) => [
       ...prev,

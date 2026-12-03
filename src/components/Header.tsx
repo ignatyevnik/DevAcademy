@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, GraduationCap, Menu, X, Bookmark, StickyNote } from 'lucide-react';
 import { useSearch } from '@/components/SearchProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -12,6 +12,13 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { openSearch } = useSearch();
   const { state } = useProgress();
+  const scrollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+    };
+  }, []);
 
   // Считаем общий прогресс по всем курсам
   const globalPct = useMemo(() => {
@@ -39,7 +46,7 @@ export function Header() {
     };
     if (location.pathname !== '/') {
       navigate('/');
-      setTimeout(scroll, 120);
+      scrollTimerRef.current = window.setTimeout(scroll, 120);
     } else {
       scroll();
     }
@@ -150,18 +157,24 @@ export function Header() {
             >
               Моё обучение
             </button>
-            {/* Переключатель в мобильном меню */}
             <div className="flex items-center px-3 py-1">
               <ThemeToggle />
               <span className="ml-2 text-sm font-medium">Сменить тему</span>
-              <Link
-                to="/notes"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-md px-3 py-3 text-left text-sm font-medium hover:bg-accent"
-              >
-                Мои заметки {notesCount > 0 && `(${notesCount})`}
-              </Link>
             </div>
+            <Link
+              to="/notes"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-md px-3 py-3 text-left text-sm font-medium hover:bg-accent"
+            >
+              Мои заметки {notesCount > 0 && `(${notesCount})`}
+            </Link>
+            <Link
+              to="/bookmarks"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-md px-3 py-3 text-left text-sm font-medium hover:bg-accent"
+            >
+              Закладки {bookmarksCount > 0 && `(${bookmarksCount})`}
+            </Link>
           </div>
         </div>
       )}

@@ -1,30 +1,10 @@
 import { z } from 'zod';
 import type { ProgressState } from './progress';
-import { getCourse } from '@/data';
+import { getCourse, findLesson } from '@/data';
+import { progressStateSchema, stripDangerousKeys } from './progress-schema';
 
 const APP_ID = 'dev-academy';
 const FORMAT_VERSION = 1;
-
-const exportedStateSchema = z.object({
-  done: z.record(z.string(), z.literal(true)),
-  lastVisited: z.record(
-    z.string(),
-    z.object({
-      lessonId: z.string().min(1),
-      stepIndex: z.number().int().nonnegative(),
-      ts: z.number().nonnegative(),
-    }),
-  ),
-  quizResults: z.record(z.string(), z.enum(['ok', 'partial', 'fail'])),
-  bookmarks: z.record(z.string(), z.literal(true)).optional().default({}),
-  notes: z.record(z.string(), z.string()).optional().default({}), // <-- ДОБАВИТЬ
-  srs: z.record(z.string(), z.object({
-    interval: z.number(),
-    nextReview: z.number(),
-    ease: z.number(),
-    repetitions: z.number(),
-  })).optional().default({}),
-});
 
 const exportFileSchema = z.object({
   app: z.literal(APP_ID, {
@@ -34,7 +14,7 @@ const exportFileSchema = z.object({
     message: `неподдерживаемая версия формата (ожидается ${FORMAT_VERSION})`,
   }),
   exported_at: z.string(),
-  progress: exportedStateSchema,
+  progress: progressStateSchema,
 });
 
 export type ExportFile = z.infer<typeof exportFileSchema>;
@@ -72,6 +52,82 @@ export function parseProgressFile(raw: string): ExportFile {
 /** Парсит JSON и возвращает только состояние прогресса. */
 export function parseProgressJson(raw: string): ProgressState {
   return parseProgressFile(raw).progress;
+}
+
+interface CourseProgressIndex {
+  lessons: Set<string>;
+  steps: Set<string>;
+}
+
+const courseIndexCache = new Map<string, CourseProgressIndex | null>();
+
+function getCourseIndex(slug: string): CourseProgressIndex | null {
+  if (courseIndexCache.has(slug)) return courseIndexCache.get(slug) ?? null;
+  const course = getCourse(slug);
+  if (!course) {
+    courseIndexCache.set(slug, null);
+    return null;
+  }
+  const lessons = new Set<string>();
+  const steps = new Set<string>();
+  for (const module of course.modules) {
+    for (const lesson of module.lessons) {
+      lessons.add(lesson.id);
+      for (const step of lesson.steps) steps.add(step.id);
+    }
+  }
+  const index = { lessons, steps };
+  courseIndexCache.set(slug, index);
+  return index;
+}
+
+function isValidKey(key: string, kind: 'lesson' | 'step'): boolean {
+  const sep = key.indexOf(':');
+  if (sep <= 0 || sep === key.length - 1) return false;
+  const slug = key.slice(0, sep);
+  const id = key.slice(sep + 1);
+  const index = getCourseIndex(slug);
+  if (!index) return false;
+  return kind === 'lesson' ? index.lessons.has(id) : index.steps.has(id);
+}
+
+function filterValidKeys<T>(
+  record: Record<string, T>,
+  kind: 'lesson' | 'step',
+): Record<string, T> {
+  const result: Record<string, T> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (isValidKey(key, kind)) result[key] = value;
+  }
+  return result;
+}
+
+/**
+ * Чистит импортируемое состояние прогресса: оставляет только ключи
+ * существующих курсов/уроков/шагов, убирает опасные ключи и чинит
+ * lastVisited (курс/урок удалён, stepIndex вне диапазона).
+ */
+export function sanitizeProgressState(state: ProgressState): ProgressState {
+  const cleaned = stripDangerousKeys(state);
+
+  const lastVisited: ProgressState['lastVisited'] = {};
+  for (const [slug, visit] of Object.entries(cleaned.lastVisited)) {
+    const course = getCourse(slug);
+    if (!course) continue;
+    const found = findLesson(course, visit.lessonId);
+    if (!found) continue;
+    const maxIndex = Math.max(0, found.lesson.steps.length - 1);
+    lastVisited[slug] = { ...visit, stepIndex: Math.min(visit.stepIndex, maxIndex) };
+  }
+
+  return {
+    done: filterValidKeys(cleaned.done, 'step'),
+    lastVisited,
+    quizResults: filterValidKeys(cleaned.quizResults, 'step'),
+    bookmarks: filterValidKeys(cleaned.bookmarks, 'lesson'),
+    notes: filterValidKeys(cleaned.notes, 'step'),
+    srs: filterValidKeys(cleaned.srs, 'step'),
+  };
 }
 
 /** Скачивает JSON как файл через Blob. */
@@ -138,29 +194,32 @@ export function exportNotesMarkdown(state: ProgressState): NotesExportResult {
     const slug = key.slice(0, sep);
     const stepId = key.slice(sep + 1);
     const course = getCourse(slug);
-    if (!course) continue;
 
     let lessonTitle = '';
     let stepTitle = '';
-    for (const m of course.modules) {
-      for (const l of m.lessons) {
-        const s = l.steps.find((st) => st.id === stepId);
-        if (s) {
-          lessonTitle = l.title;
-          stepTitle = s.title;
-          break;
+    if (course) {
+      for (const m of course.modules) {
+        for (const l of m.lessons) {
+          const s = l.steps.find((st) => st.id === stepId);
+          if (s) {
+            lessonTitle = l.title;
+            stepTitle = s.title;
+            break;
+          }
         }
+        if (lessonTitle) break;
       }
-      if (lessonTitle) break;
     }
-    if (!lessonTitle) continue;
 
+    // Заметку не выбрасываем, даже если курс/шаг удалён: иначе пользователь
+    // молча теряет текст при экспорте.
+    const courseTitle = course ? course.title : 'Без курса';
     entries.push({
-      courseTitle: course.title,
+      courseTitle,
       lessonTitle,
-      stepTitle,
+      stepTitle: stepTitle || stepId,
       note: trimmed,
-      sortKey: `${course.title}|${lessonTitle}|${stepTitle}`,
+      sortKey: `${courseTitle}|${lessonTitle}|${stepId}`,
     });
   }
 
@@ -189,7 +248,7 @@ export function exportNotesMarkdown(state: ProgressState): NotesExportResult {
       lastCourse = e.courseTitle;
       lastLesson = '';
     }
-    if (e.lessonTitle !== lastLesson) {
+    if (e.lessonTitle && e.lessonTitle !== lastLesson) {
       lines.push(`### ${e.lessonTitle}`);
       lines.push('');
       lastLesson = e.lessonTitle;

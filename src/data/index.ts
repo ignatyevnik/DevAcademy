@@ -78,10 +78,13 @@ const baseCourses: Course[] = [
 
 export const baseSlugs = new Set(baseCourses.map((c) => c.slug));
 
+/** Ключ localStorage с кастомными курсами (используется и редактором). */
+export const CUSTOM_COURSES_STORAGE_KEY = 'dev-academy-custom-courses';
+
 // Загружаем кастомные курсы из localStorage
 function loadCustomCourses(): Course[] {
   try {
-    const raw = localStorage.getItem('dev-academy-custom-courses');
+    const raw = localStorage.getItem(CUSTOM_COURSES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -104,23 +107,74 @@ function loadCustomCourses(): Course[] {
       if (result.success) valid.push(result.data as Course);
       else console.warn('Кастомный курс не прошёл валидацию:', result.error.issues);
     }
-    return valid;
+    // Один slug — один курс: иначе дубли в `courses` ломают навигацию и прогресс.
+    const bySlug = new Map<string, Course>();
+    for (const c of valid) {
+      if (bySlug.has(c.slug)) {
+        console.warn(`Дублирующийся slug кастомного курса «${c.slug}» — оставлена последняя версия`);
+      }
+      bySlug.set(c.slug, c);
+    }
+    return [...bySlug.values()];
   } catch {
     return [];
   }
 }
 
-// 1. Загружаем кастомные
-const customCourses = loadCustomCourses();
-const customSlugs = new Set(customCourses.map(c => c.slug));
+function buildCourseList(custom: Course[]): { activeBase: Course[]; all: Course[] } {
+  // 1. Кастомные курсы заменяют базовые с тем же slug
+  const customSlugs = new Set(custom.map((c) => c.slug));
 
-// 2. Берём базовые, которых нет среди кастомных
-const activeBaseCourses = baseCourses.filter(c => !customSlugs.has(c.slug));
+  // 2. Берём базовые, которых нет среди кастомных
+  const activeBase = baseCourses.filter((c) => !customSlugs.has(c.slug));
 
-// 3. Итоговый список: базовые + кастомные (которые заменяют базовые)
-export const courses: Course[] = [...activeBaseCourses, ...customCourses];
+  // 3. Итоговый список: базовые + кастомные
+  return { activeBase, all: [...activeBase, ...custom] };
+}
 
-validateAllCourses(activeBaseCourses);
+// Массив экспортируется как константа, поэтому обновляем его содержимое
+// на месте: компоненты, импортировавшие `courses`, видят актуальный каталог.
+export const courses: Course[] = [];
+
+let coursesVersion = 0;
+const coursesListeners = new Set<() => void>();
+
+/** Подписка на изменения каталога (для useSyncExternalStore). */
+export function subscribeCourses(listener: () => void): () => void {
+  coursesListeners.add(listener);
+  return () => {
+    coursesListeners.delete(listener);
+  };
+}
+
+export function getCoursesVersion(): number {
+  return coursesVersion;
+}
+
+function applyCourseList(): void {
+  const { activeBase, all } = buildCourseList(loadCustomCourses());
+  courses.splice(0, courses.length, ...all);
+  try {
+    validateAllCourses(activeBase);
+  } catch (error) {
+    // Не роняем всё приложение из-за ошибки контента: детали — в консоль,
+    // а данные прогоняются в тестах (integrity/schemas).
+    console.error('Ошибки валидации базовых курсов:', error);
+  }
+}
+
+/**
+ * Перечитывает кастомные курсы из localStorage и обновляет каталог.
+ * Вызывается редактором после сохранения/удаления локальной копии,
+ * чтобы новые курсы появлялись без перезагрузки страницы.
+ */
+export function refreshCustomCourses(): void {
+  applyCourseList();
+  coursesVersion += 1;
+  for (const listener of coursesListeners) listener();
+}
+
+applyCourseList();
 
 export function getCourse(slug: string) {
   return courses.find((c) => c.slug === slug);
