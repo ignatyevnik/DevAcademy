@@ -427,9 +427,9 @@ const baseCourses: Course[] = [
 - В песочнице отключены `fetch`, `XMLHttpRequest` и `WebSocket`; `console.log` перехватывается и показывается в UI.
 - `tests` — массив `{ name?, args, expected }`; сравнение глубокое (массивы, объекты, `NaN`).
 
-## C#-задания и judge-сервис
+## C#/C-задания и judge-сервис
 
-Для C# используется отдельный self-hosted judge: браузер не может надёжно компилировать C# офлайн, поэтому код уходит в ASP.NET Core-сервис (`judge/`), который запускает `dotnet run` и возвращает `stdout/stderr/exitCode`.
+Для C# и C используется отдельный self-hosted judge: браузер не может надёжно компилировать эти языки офлайн, поэтому код уходит в ASP.NET Core-сервис (`judge/`), который компилирует и запускает программу, возвращая `stdout/stderr/exitCode`.
 
 ```ts
 {
@@ -441,6 +441,20 @@ const baseCourses: Course[] = [
     expectedStdout: '1\n2\n3\n4\n5',
     timeoutMs: 10000,
     forbidden: ['System\\.IO', 'Process'],
+  },
+}
+```
+
+Для C — тот же контракт с блоком `type: 'c'`; сервис компилирует `gcc -std=c17` и запускает бинарник:
+
+```ts
+{
+  type: 'c',
+  c: {
+    task: 'Напечатайте числа от 1 до 5',
+    starterCode: '#include <stdio.h>\n\nint main(void)\n{\n    // цикл\n    return 0;\n}\n',
+    solution: '#include <stdio.h>\n\nint main(void)\n{\n    for (int i = 1; i <= 5; i++)\n        printf("%d\\n", i);\n    return 0;\n}\n',
+    expectedStdout: '1\n2\n3\n4\n5',
   },
 }
 ```
@@ -459,7 +473,7 @@ dotnet run --project judge/Judge.csproj --urls http://127.0.0.1:5188
 VITE_JUDGE_URL=https://judge.example.com npm run build
 ```
 
-Сервис исполняет произвольный C#-код, поэтому в интернет его можно выставлять только в изолированном контейнере/VM с лимитами, `JUDGE_API_KEY` и ограниченным CORS — подробности в [judge/README.md](judge/README.md).
+Сервис исполняет произвольный C#/C-код, поэтому в интернет его можно выставлять только в изолированном контейнере/VM с лимитами, `JUDGE_API_KEY` и ограниченным CORS — подробности в [judge/README.md](judge/README.md).
 
 ## Как добавить диаграмму (Mermaid)
 

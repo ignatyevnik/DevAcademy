@@ -5,6 +5,7 @@ import { SandboxEditor } from '@/components/editor/SandboxEditor';
 import { PythonEditor } from '@/components/editor/PythonEditor';
 import { RuntimeEditor } from '@/components/editor/RuntimeEditor';
 import { CSharpEditor } from '@/components/editor/CSharpEditor';
+import { CEditor } from '@/components/editor/CEditor';
 import { TerminalEditor } from '@/components/editor/TerminalEditor';
 import type { TextBlock } from '@/data';
 
@@ -213,6 +214,10 @@ export function BlockEditor({ block, onChange, onDelete }: Props) {
 
       {block.type === 'csharp' && (
         <CSharpEditor csharp={block.csharp} onChange={(next) => field('csharp', next)} />
+      )}
+
+      {block.type === 'c' && (
+        <CEditor c={block.c} onChange={(next) => field('c', next)} />
       )}
 
       {block.type === 'terminal' && (

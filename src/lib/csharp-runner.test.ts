@@ -3,6 +3,7 @@ import {
   checkCSharpForbidden,
   checkCSharpResult,
   csharpStdoutMatches,
+  runC,
   runCSharp,
 } from './csharp-runner';
 
@@ -30,7 +31,11 @@ describe('runCSharp', () => {
       'http://judge/run',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ code: 'Console.WriteLine("Hello, C#!");', timeoutMs: 5000 }),
+        body: JSON.stringify({
+          code: 'Console.WriteLine("Hello, C#!");',
+          timeoutMs: 5000,
+          language: 'csharp',
+        }),
       }),
     );
     expect(result).toMatchObject({ stdout: 'Hello, C#!', exitCode: 0, error: null });
@@ -49,6 +54,25 @@ describe('runCSharp', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
     const result = await runCSharp('x', 1000, 'http://judge');
     expect(result.error).toContain('ECONNREFUSED');
+  });
+
+  it('передаёт language=c для C-задач', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ stdout: '1', stderr: '', exitCode: 0, durationMs: 1, timedOut: false }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await runC('#include <stdio.h>\nint main(void){return 0;}', 5000, 'http://judge');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://judge/run',
+      expect.objectContaining({
+        body: JSON.stringify({
+          code: '#include <stdio.h>\nint main(void){return 0;}',
+          timeoutMs: 5000,
+          language: 'c',
+        }),
+      }),
+    );
   });
 });
 

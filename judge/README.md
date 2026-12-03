@@ -1,6 +1,6 @@
-# C# judge для DevAcademy
+# Judge для DevAcademy (C# и C)
 
-Минимальный сервис выполнения C#-программ для задач DevAcademy: принимает исходник, компилирует и запускает его, возвращает stdout/stderr/exit code.
+Минимальный сервис выполнения C#- и C-программ для задач DevAcademy: принимает исходник, компилирует и запускает его, возвращает stdout/stderr/exit code.
 
 ## Запуск локально
 
@@ -29,8 +29,10 @@ VITE_JUDGE_URL=https://judge.example.com npm run build
 `POST /run`
 
 ```json
-{ "code": "Console.WriteLine(1);", "timeoutMs": 10000 }
+{ "code": "Console.WriteLine(1);", "timeoutMs": 10000, "language": "csharp" }
 ```
+
+`language`: `csharp` (по умолчанию) или `c`. Для C сервис вызывает `gcc` (или `cc`/`clang`), затем запускает бинарник.
 
 Ответ:
 

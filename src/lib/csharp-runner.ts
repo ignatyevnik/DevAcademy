@@ -39,10 +39,11 @@ export function csharpStdoutMatches(
   return normalize(actual, mode) === normalize(expected, mode);
 }
 
-/** Отправляет C#-код в judge-сервис; таймаут и лимиты — на стороне сервиса. */
-export async function runCSharp(
+/** Отправляет код в judge-сервис; таймаут и лимиты — на стороне сервиса. */
+export async function runOnJudge(
   code: string,
   timeoutMs = 10_000,
+  language: 'csharp' | 'c' = 'csharp',
   judgeUrl = JUDGE_URL,
 ): Promise<CSharpRunResult> {
   if (!judgeUrl) {
@@ -53,7 +54,7 @@ export async function runCSharp(
       durationMs: 0,
       timedOut: false,
       error:
-        'C#-раннер не настроен: запустите judge-сервис и задайте VITE_JUDGE_URL (по умолчанию http://127.0.0.1:5188).',
+        'Раннер не настроен: запустите judge-сервис и задайте VITE_JUDGE_URL (по умолчанию http://127.0.0.1:5188).',
     };
   }
 
@@ -61,7 +62,7 @@ export async function runCSharp(
     const response = await fetch(`${judgeUrl.replace(/\/$/, '')}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, timeoutMs }),
+      body: JSON.stringify({ code, timeoutMs, language }),
     });
 
     if (!response.ok) {
@@ -104,6 +105,22 @@ export async function runCSharp(
           : 'Не удалось связаться с C#-раннером.',
     };
   }
+}
+
+export function runCSharp(
+  code: string,
+  timeoutMs = 10_000,
+  judgeUrl = JUDGE_URL,
+): Promise<CSharpRunResult> {
+  return runOnJudge(code, timeoutMs, 'csharp', judgeUrl);
+}
+
+export function runC(
+  code: string,
+  timeoutMs = 10_000,
+  judgeUrl = JUDGE_URL,
+): Promise<CSharpRunResult> {
+  return runOnJudge(code, timeoutMs, 'c', judgeUrl);
 }
 
 export function checkCSharpResult(

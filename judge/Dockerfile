@@ -1,6 +1,11 @@
 # Образ содержит .NET SDK: judge запускает `dotnet run` для компиляции кода пользователя.
 FROM mcr.microsoft.com/dotnet/sdk:10.0
 
+# gcc нужен для C-задач CS50; dotnet SDK — для C#.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY Judge.csproj ./
 RUN dotnet restore

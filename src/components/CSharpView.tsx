@@ -7,6 +7,7 @@ import {
   checkCSharpResult,
   getCSharpJudgeUrl,
   isCSharpRunnerConfigured,
+  runC,
   runCSharp,
   type CSharpRunResult,
 } from '@/lib/csharp-runner';
@@ -17,9 +18,12 @@ import { useTheme } from '@/lib/theme';
 interface Props {
   csharp: CSharpBlock;
   onResult?: (result: QuizResult) => void;
+  /** c — задачи CS50 на C; по умолчанию csharp. */
+  language?: 'csharp' | 'c';
 }
 
-export function CSharpView({ csharp, onResult }: Props) {
+export function CSharpView({ csharp, onResult, language = 'csharp' }: Props) {
+  const isC = language === 'c';
   const [code, setCode] = useState(csharp.starterCode ?? '');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<CSharpRunResult | null>(null);
@@ -31,7 +35,9 @@ export function CSharpView({ csharp, onResult }: Props) {
   const configured = isCSharpRunnerConfigured();
 
   async function execute(): Promise<CSharpRunResult> {
-    return runCSharp(code, csharp.timeoutMs ?? 10_000);
+    return isC
+      ? runC(code, csharp.timeoutMs ?? 10_000)
+      : runCSharp(code, csharp.timeoutMs ?? 10_000);
   }
 
   async function handleRun() {
@@ -89,7 +95,7 @@ export function CSharpView({ csharp, onResult }: Props) {
       <div className="border-b border-border p-5">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            C#-песочница
+            {isC ? 'C-песочница' : 'C#-песочница'}
           </p>
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
             компилируется на judge-сервере
@@ -108,7 +114,7 @@ export function CSharpView({ csharp, onResult }: Props) {
           <div className="flex gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
             <ServerOff className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              C#-раннер не запущен. Запустите judge-сервис: <code>dotnet run --project judge</code>{' '}
+              {isC ? 'C-раннер' : 'C#-раннер'} не запущен. Запустите judge-сервис: <code>dotnet run --project judge</code>{' '}
               и задайте <code>VITE_JUDGE_URL</code> при сборке (по умолчанию{' '}
               <code>{getCSharpJudgeUrl()}</code>).
             </p>
@@ -118,7 +124,7 @@ export function CSharpView({ csharp, onResult }: Props) {
         <LazyCodeMirror
           value={code}
           onChange={setCode}
-          language="csharp"
+          language={isC ? 'c' : 'csharp'}
           theme={theme}
           minHeight="220px"
           onSubmit={handleCheck}

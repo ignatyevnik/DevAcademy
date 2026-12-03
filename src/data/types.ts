@@ -10,6 +10,7 @@ export type TextBlock =
   | { type: 'python'; python: PythonBlock }
   | { type: 'runtime'; runtime: RuntimeBlock }
   | { type: 'csharp'; csharp: CSharpBlock }
+  | { type: 'c'; c: CBlock }
   | { type: 'sandbox'; sandbox: SandboxBlock }
   | { type: 'terminal'; terminal: TerminalBlock };
 
@@ -251,6 +252,8 @@ export interface CSharpBlock {
   forbidden?: string[];
   caption?: string;
 }
+
+export type CBlock = CSharpBlock;
 
 export interface TerminalStepRule {
   /** Заголовок/подсказка текущего шага сценария (опционально) */

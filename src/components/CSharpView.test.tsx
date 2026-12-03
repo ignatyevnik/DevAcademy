@@ -3,14 +3,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CSharpBlock } from '@/data/types';
 import { CSharpView } from './CSharpView';
+import { CView } from './CView';
 
-const { runCSharp } = vi.hoisted(() => ({ runCSharp: vi.fn() }));
+const { runCSharp, runC } = vi.hoisted(() => ({ runCSharp: vi.fn(), runC: vi.fn() }));
 
 vi.mock('@/lib/csharp-runner', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/csharp-runner')>();
   return {
     ...actual,
     runCSharp,
+    runC,
     isCSharpRunnerConfigured: () => true,
     getCSharpJudgeUrl: () => 'http://judge',
   };
@@ -56,6 +58,7 @@ const okResult = {
 describe('CSharpView', () => {
   beforeEach(() => {
     runCSharp.mockReset();
+    runC.mockReset();
   });
 
   it('проверяет stdout и сообщает ok', async () => {
@@ -113,5 +116,18 @@ describe('CSharpView', () => {
     await waitFor(() => expect(onResult).toHaveBeenCalledWith('fail'));
     expect(runCSharp).not.toHaveBeenCalled();
     expect(screen.getByText(/запрещённую конструкцию/)).toBeInTheDocument();
+  });
+
+  it('C-режим отправляет задачу через runC', async () => {
+    runC.mockResolvedValue(okResult);
+    const onResult = vi.fn();
+    render(<CView c={{ ...block, task: 'Выведите 55' }} onResult={onResult} />);
+
+    expect(screen.getByText('C-песочница')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Проверить/ }));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith('ok'));
+    expect(runC).toHaveBeenCalled();
+    expect(runCSharp).not.toHaveBeenCalled();
   });
 });

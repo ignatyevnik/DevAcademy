@@ -519,7 +519,7 @@ export default function EditorPage() {
                               />
                             ))}
                             <div className="flex flex-wrap gap-1">
-                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'mermaid', 'sandbox', 'python', 'runtime', 'csharp', 'terminal'] as const).map((t) => (
+                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'mermaid', 'sandbox', 'python', 'runtime', 'csharp', 'c', 'terminal'] as const).map((t) => (
                                 <Button key={t} variant="outline" size="sm" onClick={() => {
                                   const newBlock: any = { type: t };
                                   if (t === 'p' || t === 'h3' || t === 'note') newBlock.text = '';
@@ -565,6 +565,15 @@ export default function EditorPage() {
                                       starterCode: 'Console.WriteLine("Hello, C#!");\n',
                                       solution: 'Console.WriteLine("Hello, C#!");\n',
                                       expectedStdout: 'Hello, C#!',
+                                      timeoutMs: 10000,
+                                    };
+                                  }
+                                  else if (t === 'c') {
+                                    newBlock.c = {
+                                      task: 'Напечатайте Hello, C!',
+                                      starterCode: '#include <stdio.h>\n\nint main(void)\n{\n    printf("Hello, C!\\n");\n    return 0;\n}\n',
+                                      solution: '#include <stdio.h>\n\nint main(void)\n{\n    printf("Hello, C!\\n");\n    return 0;\n}\n',
+                                      expectedStdout: 'Hello, C!',
                                       timeoutMs: 10000,
                                     };
                                   }
