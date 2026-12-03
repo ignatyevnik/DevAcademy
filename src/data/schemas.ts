@@ -470,12 +470,13 @@ export const courseSchema = z
         'nextjs',
         'performance',
         'node',
+        'testing',
         'capstone',
         'csharp',
       ],
       {
         message:
-          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior | fastapi | redis | api | sre | aws | go | broker | mongo | algo | html | js | ts | react | nextjs | performance | node | capstone | csharp',
+          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior | fastapi | redis | api | sre | aws | go | broker | mongo | algo | html | js | ts | react | nextjs | performance | node | testing | capstone | csharp',
       },
     ),
     modules: z.array(moduleSchema).min(1, 'course: нужен хотя бы 1 модуль'),

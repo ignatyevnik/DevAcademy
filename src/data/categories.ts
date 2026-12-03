@@ -58,6 +58,7 @@ export const courseCategory: Record<string, CategoryId> = {
   'nextjs': 'frontend',
   'frontend-performance': 'frontend',
   'nodejs-backend': 'languages',
+  'js-testing': 'qa',
 
   'qa-fundamentals': 'qa',
   'qa-automation': 'qa',

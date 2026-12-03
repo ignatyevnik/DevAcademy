@@ -40,6 +40,7 @@ export const tracks: Track[] = [
       { slug: 'python-advanced', label: 'Python: продвинуто' },
       { slug: 'qa-fundamentals', label: 'QA: основы' },
       { slug: 'qa-automation', label: 'QA: автоматизация' },
+      { slug: 'js-testing', label: 'Тестирование JS/TS' },
       { slug: 'api-design', label: 'Проектирование API' },
     ],
   },

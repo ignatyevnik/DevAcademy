@@ -117,6 +117,7 @@ export type CourseIcon =
   | 'nextjs'
   | 'performance'
   | 'node'
+  | 'testing'
   | 'capstone'
   | 'csharp';
 

@@ -42,7 +42,7 @@
 
 ## Возможности
 
-- 📚 **45 курсов** в 10 категориях, **697 уроков**
+- 📚 **46 курсов** в 10 категориях, **705 уроков**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`, выполняются тесты)
@@ -60,7 +60,7 @@
 
 ## Каталог курсов
 
-**45 курсов, 697 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**46 курсов, 705 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -111,6 +111,7 @@
 |------|-------:|-------|
 | QA: основы | 19 | ISTQB, тест-дизайн, баг-репорты, API, pytest |
 | QA Automation | 42 | Pytest, Playwright, SQL, нагрузка, безопасность, мобилки, a11y |
+| Тестирование JS/TS: Vitest, RTL и Playwright | 8 | Юнит-тесты, моки и таймеры, Testing Library/userEvent, MSW, async UI, Playwright e2e, покрытие и CI |
 | QA Senior | 21 | Стратегия, CoQ, DORA, Screenplay, Testcontainers, SAST/DAST, BDD, Observability |
 
 ### Контейнеры
@@ -167,7 +168,7 @@
 | **Алгоритмы / Интервью** | CS50 на C → Python: база → Алгоритмы и структуры данных → System Design |
 | **Frontend** | HTML и CSS → JavaScript → TypeScript → React 19 → Next.js → Производительность и доступность → Git |
 | **C# / .NET** | Git → Linux → C#: основы → C#: продвинуто → SQL → PostgreSQL: глубоко → Проектирование API → Docker → Проектный практикум |
-| **QA Automation** | Git → Linux → Сети → SQL → SQL: продвинуто → Python: база → Python: продвинуто → QA: основы → QA: автоматизация → Проектирование API |
+| **QA Automation** | Git → Linux → Сети → SQL → SQL: продвинуто → Python: база → Python: продвинуто → QA: основы → QA: автоматизация → Тестирование JS/TS → Проектирование API |
 | **QA Senior** | QA: основы → QA: автоматизация → QA: сеньор |
 | **DevOps** | Git → Linux → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → K8s: продвинуто → Nginx/Envoy → Terraform → Ansible → Kafka → RabbitMQ и NATS → CI/CD: основы → GitOps → AWS → Go → Observability → Проектный практикум |
 | **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |

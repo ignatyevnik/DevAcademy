@@ -848,6 +848,25 @@ export const baseCatalog: CourseMeta[] = [
     "lessons": 12,
     "steps": 60,
     "minutes": 420
+  },
+  {
+    "slug": "js-testing",
+    "title": "Тестирование JS/TS: Vitest, RTL и Playwright",
+    "subtitle": "Юнит-тесты, компоненты, сеть, e2e и CI без хрупких тестов",
+    "description": "Практический курс по тестированию современного JavaScript и TypeScript: Vitest и assertions, моки и таймеры, Testing Library и userEvent, MSW для сети, тестирование async-компонентов, Playwright e2e, покрытие и CI.",
+    "level": "Средний",
+    "tags": [
+      "Testing",
+      "Vitest",
+      "Testing Library",
+      "Playwright",
+      "TypeScript"
+    ],
+    "accent": "#F59E0B",
+    "icon": "testing",
+    "lessons": 8,
+    "steps": 40,
+    "minutes": 240
   }
 ];
 
