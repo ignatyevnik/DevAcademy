@@ -829,6 +829,25 @@ export const baseCatalog: CourseMeta[] = [
     "lessons": 8,
     "steps": 40,
     "minutes": 240
+  },
+  {
+    "slug": "nodejs-backend",
+    "title": "Node.js: бэкенд на TypeScript",
+    "subtitle": "Fastify, REST, PostgreSQL, auth, тесты и Docker",
+    "description": "Практический курс по бэкенду на Node.js и TypeScript: event loop и модули, HTTP и Fastify, валидация и ошибки, PostgreSQL и SQL, аутентификация по cookie/JWT, тесты API, конфигурация, Docker и наблюдаемость.",
+    "level": "Средний",
+    "tags": [
+      "Node.js",
+      "TypeScript",
+      "Fastify",
+      "Backend",
+      "PostgreSQL"
+    ],
+    "accent": "#5FA04E",
+    "icon": "node",
+    "lessons": 12,
+    "steps": 60,
+    "minutes": 420
   }
 ];
 

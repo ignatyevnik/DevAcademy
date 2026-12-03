@@ -42,7 +42,7 @@
 
 ## Возможности
 
-- 📚 **44 курса** в 10 категориях, **685 уроков**
+- 📚 **45 курсов** в 10 категориях, **697 уроков**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`, выполняются тесты)
@@ -60,7 +60,7 @@
 
 ## Каталог курсов
 
-**44 курса, 685 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**45 курсов, 697 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -90,6 +90,7 @@
 | Python: продвинуто | 20 | ООП, декораторы, генераторы, async, типизация, многопоточность |
 | FastAPI и асинхронный backend | 16 | ASGI, Pydantic v2, SQLAlchemy 2 async, Alembic, JWT, тесты, WebSocket/SSE, деплой |
 | Go для DevOps и backend | 16 | Типы/интерфейсы/ошибки, горутины и каналы, context/sync, HTTP и middleware, БД, тесты, pprof, Docker, CLI и client-go |
+| Node.js: бэкенд на TypeScript | 12 | Event loop и модули, Fastify и REST, валидация/ошибки, PostgreSQL и транзакции, auth, тесты API, Docker и observability |
 | C#: основы | 12 | .NET/CLR, типы, ООП, records и generics, коллекции, LINQ, исключения/nullable, JSON, async, мини-проект |
 | C#: продвинуто | 12 | Generics/variance, delegates, Span, EF Core и миграции, LINQ to Entities, ASP.NET Core, auth, xUnit, Docker |
 
@@ -171,6 +172,7 @@
 | **DevOps** | Git → Linux → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → K8s: продвинуто → Nginx/Envoy → Terraform → Ansible → Kafka → RabbitMQ и NATS → CI/CD: основы → GitOps → AWS → Go → Observability → Проектный практикум |
 | **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |
 | **Go / Backend** | Git → Linux → Сети → Go → Проектирование API → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → Observability → System Design → Проектный практикум |
+| **Backend Node.js** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Node.js: бэкенд → Проектирование API → Redis → Docker → Observability → Проектный практикум |
 | **Backend Python** | Git → Linux → Python: база → Python: продвинуто → FastAPI и async backend → Проектирование API → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → MongoDB → Docker → Проектирование → System Design → Terraform → Kafka → RabbitMQ и NATS → Проектный практикум |
 | **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → AI-агенты → Практический ИИ |
 
@@ -239,7 +241,7 @@ DevAcademy/
 │   │   ├── schemas.ts        # Zod-схемы для валидации контента
 │   │   ├── validate.ts       # validateAllCourses
 │   │   ├── categories.ts     # 10 категорий + маппинг slug → категория
-│   │   └── tracks.ts         # 11 треков
+│   │   └── tracks.ts         # 12 треков
 │   ├── lib/
 │   │   ├── progress.tsx      # прогресс, SRS, заметки, закладки
 │   │   ├── progress-io.ts    # экспорт/импорт прогресса (JSON) + санитизация
