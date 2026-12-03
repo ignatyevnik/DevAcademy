@@ -36,8 +36,6 @@ jobs:
       - name: Test
         run: npm run test
       - name: Build
-        env:
-          VITE_JUDGE_URL: ${{ vars.VITE_JUDGE_URL }}
         run: npm run build
       
       - name: Upload build artifact
@@ -45,18 +43,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/
-
-  judge:
-    name: C# judge build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '10.0.x'
-      - name: Build judge
-        run: dotnet build judge/Judge.csproj -c Release --nologo
 
   deploy:
     name: Deploy to GitHub Pages

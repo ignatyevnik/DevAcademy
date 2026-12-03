@@ -16,8 +16,6 @@ import { toast } from 'sonner';
 import { SandboxView } from '@/components/SandboxView';
 import { PythonView } from '@/components/PythonView';
 import { RuntimeView } from '@/components/RuntimeView';
-import { CSharpView } from '@/components/CSharpView';
-import { CView } from '@/components/CView';
 import { TerminalView } from '@/components/TerminalView';
 import { MermaidDiagram } from '@/components/MermaidDiagram';
 import { useExamMode } from '@/lib/exam-mode';
@@ -171,10 +169,6 @@ export function TextBlocks({
             return <PythonView key={i} python={b.python} onResult={onResult} />;
           case 'runtime':
             return <RuntimeView key={i} runtime={b.runtime} onResult={onResult} />;
-          case 'csharp':
-            return <CSharpView key={i} csharp={b.csharp} onResult={onResult} />;
-          case 'c':
-            return <CView key={i} c={b.c} onResult={onResult} />;
           case 'terminal':
             return <TerminalView key={i} terminal={b.terminal} onResult={onResult} />;
         }

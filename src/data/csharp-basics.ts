@@ -431,17 +431,6 @@ export const csharpBasicsCourse: Course = {
                   type: 'note',
                   text: 'Ошибки, которые ловят на ревью: `Console.ReadLine()` без проверки на `null`; `int.Parse` для пользовательского ввода вместо `TryParse`; `Convert.ToInt32` там, где нужно отличить «не ввели» от «ввели 0»; `double` для денег; `ToString()` без культуры в JSON/CSV; `Parse` без `NumberStyles`, когда во вводе пробелы-разделители. Ещё: не доверяйте длине строки — `input.Length > 100` проверяется до парсинга. В UI культуру берут текущую, в логах и файлах — `InvariantCulture`. Если данные приходят из API, фиксируйте формат контрактом (ISO 8601 для дат, точка для дробей), а не «как получится».',
                 },
-                {
-                  type: 'csharp',
-                  csharp: {
-                    task: 'Разберите строку "42" через int.Parse, прибавьте 1 и напечатайте результат. Ожидается 43.',
-                    starterCode: 'string raw = "42";\n// разберите и напечатайте raw + 1\n',
-                    solution: 'string raw = "42";\nint value = int.Parse(raw);\nConsole.WriteLine(value + 1);\n',
-                    expectedStdout: '43',
-                    hint: 'int.Parse(raw) + 1',
-                    forbidden: ['System\\.IO', 'Process'],
-                  },
-                },
               ],
             },
             {
@@ -868,17 +857,6 @@ export const csharpBasicsCourse: Course = {
                 {
                   type: 'note',
                   text: 'Порядок инициализации: инициализаторы полей базового класса, конструктор базового класса, инициализаторы полей наследника, тело конструктора наследника. Поэтому виртуальный вызов из конструктора базового класса попадёт в переопределение наследника, у которого поля ещё не заполнены. `sealed` не делает класс иммутабельным и не ускоряет его волшебным образом — выигрыш от девиртуализации обычно мал; главное — ясный контракт. И не путайте `sealed class` с `sealed override`: первое запрещает наследование, второе — только дальнейшее переопределение члена.',
-                },
-                {
-                  type: 'csharp',
-                  csharp: {
-                    task: 'Опишите sealed class Connection с конструктором Connection(string host, int port) и свойствами Host/Port. Создайте Connection("localhost", 5432) и напечатайте host:port. Ожидается localhost:5432.',
-                    starterCode: 'var c = new Connection("localhost", 5432);\nConsole.WriteLine($"{c.Host}:{c.Port}");\n\npublic sealed class Connection\n{\n    // конструктор и свойства\n}\n',
-                    solution: 'var c = new Connection("localhost", 5432);\nConsole.WriteLine($"{c.Host}:{c.Port}");\n\npublic sealed class Connection\n{\n    public Connection(string host, int port)\n    {\n        Host = host;\n        Port = port;\n    }\n\n    public string Host { get; }\n    public int Port { get; }\n}\n',
-                    expectedStdout: 'localhost:5432',
-                    hint: 'Свойства только для чтения можно задать в конструкторе.',
-                    forbidden: ['System\\.IO', 'Process'],
-                  },
                 },
               ],
             },
@@ -2534,17 +2512,6 @@ export const csharpBasicsCourse: Course = {
                     'Код возврата отражает результат: 0 / 1 / 2, ошибки идут в stderr',
                     'Ctrl+C обработан: `Console.CancelKeyPress` выставляет `cts.Cancel()`',
                   ],
-                },
-                {
-                  type: 'csharp',
-                  csharp: {
-                    task: 'Напечатайте числа от 1 до 5, каждое с новой строки. Используйте цикл for.',
-                    starterCode: 'for (int i = 1; i <= 5; i++)\n{\n    // вывод\n}\n',
-                    solution: 'for (int i = 1; i <= 5; i++)\n{\n    Console.WriteLine(i);\n}\n',
-                    expectedStdout: '1\n2\n3\n4\n5',
-                    hint: 'Внутри цикла вызовите Console.WriteLine(i).',
-                    forbidden: ['System\\.IO', 'Process'],
-                  },
                 },
               ],
             },

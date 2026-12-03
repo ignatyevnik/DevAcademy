@@ -1,9 +1,7 @@
-# Зависимости и сборка
+﻿# Зависимости и сборка
 node_modules/
 dist/
 coverage/
-judge/bin/
-judge/obj/
 
 # Служебные каталоги DSH (DeepSeek Harness)
 .dsh-plugins/
@@ -15,3 +13,4 @@ judge/obj/
 *.log
 .DS_Store
 Thumbs.db
+

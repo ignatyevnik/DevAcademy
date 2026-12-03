@@ -4,8 +4,6 @@ import { Loader2 } from 'lucide-react';
 import { sql, SQLite } from '@codemirror/lang-sql';
 import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
-import { StreamLanguage } from '@codemirror/language';
-import { c, csharp } from '@codemirror/legacy-modes/mode/clike';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { keymap } from '@codemirror/view';
 
@@ -15,7 +13,7 @@ const CodeMirror = lazy(() => import('@uiw/react-codemirror'));
 interface Props {
   value: string;
   onChange: (val: string) => void;
-  language: 'sql' | 'python' | 'javascript' | 'typescript' | 'csharp' | 'c';
+  language: 'sql' | 'python' | 'javascript' | 'typescript';
   theme: 'light' | 'dark';
   onSubmit?: () => void;
   minHeight?: string;
@@ -94,8 +92,6 @@ export function LazyCodeMirror({
   const languageExt = useMemo(() => {
     if (language === 'sql') return sql({ dialect: SQLite });
     if (language === 'python') return python();
-    if (language === 'csharp') return StreamLanguage.define(csharp);
-    if (language === 'c') return StreamLanguage.define(c);
     return javascript({ typescript: language === 'typescript' });
   }, [language]);
 

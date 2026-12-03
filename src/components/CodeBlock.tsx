@@ -3,6 +3,12 @@ import { Highlight, Prism, type PrismTheme } from 'prism-react-renderer';
 import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
+// prism-react-renderer не содержит C#-грамматику: подсвечиваем через
+// ближайший clike (комментарии, строки, числа и ключевые слова). C/C++ есть.
+if (!Prism.languages.csharp) {
+  Prism.languages.csharp = Prism.languages.clike;
+}
+
 // В базовом пакете нет грамматики Dockerfile — регистрируем вручную
 if (!Prism.languages.dockerfile) {
   Prism.languages.dockerfile = {
@@ -59,6 +65,10 @@ const LANG_MAP: Record<string, string> = {
   javascript: 'javascript',
   ts: 'typescript',
   typescript: 'typescript',
+  cs: 'csharp',
+  csharp: 'csharp',
+  c: 'c',
+  cpp: 'cpp',
   sql: 'sql',
   ini: 'ini',
   text: 'text',

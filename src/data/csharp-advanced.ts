@@ -161,17 +161,6 @@ export const csharpAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Variance и generic-дизайн связаны: если метод возвращает `IEnumerable<T>`, потребитель может работать с более общим типом без приведения. Если параметр принимает `IComparer<T>`, передайте компаратор для базового типа — контравариантность позволит. И не ставьте `where T : class` «на всякий случай»: это ломает вызовы со структурами и не даёт выгоды, если тело не использует ссылочную семантику.',
                 },
-                {
-                  type: 'csharp',
-                  csharp: {
-                    task: 'Опишите generic-класс Box<T> со свойством Value и конструктором. Создайте Box<int> со значением 42 и напечатайте Value.',
-                    starterCode: 'var box = new Box<int>(42);\nConsole.WriteLine(box.Value);\n\npublic sealed class Box<T>\n{\n    // свойство и конструктор\n}\n',
-                    solution: 'var box = new Box<int>(42);\nConsole.WriteLine(box.Value);\n\npublic sealed class Box<T>\n{\n    public Box(T value) => Value = value;\n\n    public T Value { get; }\n}\n',
-                    expectedStdout: '42',
-                    hint: 'Value имеет тип T; конструктор принимает T value.',
-                    forbidden: ['System\\.IO', 'Process'],
-                  },
-                },
               ],
             },
             {
@@ -1856,17 +1845,6 @@ export const csharpAdvancedCourse: Course = {
                 {
                   type: 'note',
                   text: 'В CI кэшируйте NuGet и публикуйте TRX/coverage как артефакты. Флакующий тест не «перезапускайте до зелёного» — изолируйте или удалите: он маскирует реальные гонки и обесценивает красный CI.',
-                },
-                {
-                  type: 'csharp',
-                  csharp: {
-                    task: 'Выведите сумму чисел от 1 до 10. Ожидается 55.',
-                    starterCode: 'int sum = 0;\nfor (int i = 1; i <= 10; i++)\n{\n    // накопление\n}\nConsole.WriteLine(sum);\n',
-                    solution: 'int sum = 0;\nfor (int i = 1; i <= 10; i++)\n{\n    sum += i;\n}\nConsole.WriteLine(sum);\n',
-                    expectedStdout: '55',
-                    hint: 'В цикле добавьте i к sum.',
-                    forbidden: ['System\\.IO', 'Process'],
-                  },
                 },
               ],
             },

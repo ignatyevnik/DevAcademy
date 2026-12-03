@@ -14,3 +14,13 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// Убираем стартовый splash после первого кадра React; тяжёлые чанки
+// (курс, поиск, редактор) дальше показывают собственные fallback'и.
+const splash = document.getElementById('boot-splash')
+if (splash) {
+  requestAnimationFrame(() => {
+    splash.classList.add('is-hidden')
+    window.setTimeout(() => splash.remove(), 220)
+  })
+}

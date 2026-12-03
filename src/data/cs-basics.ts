@@ -715,17 +715,6 @@ export const csBasicsCourse: Course = {
                   type: 'note',
                   text: '`for (int i = 0; i < n - 1; i++)` с `size_t n = 0` — не пустой цикл, а проход по почти всему адресному пространству: `n - 1` для беззнакового равно `SIZE_MAX`. То же с `for (unsigned i = n; i >= 0; i--)`: условие всегда истинно, и цикл не заканчивается. Компилятор такие ошибки не считает ошибками — они легальны по стандарту, поэтому спасают только `-Wall -Wextra`, внимательные границы и тесты на n = 0.',
                 },
-                {
-                  type: 'c',
-                  c: {
-                    task: 'Напечатайте числа от 1 до 5, каждое с новой строки, через цикл for.',
-                    starterCode: '#include <stdio.h>\n\nint main(void)\n{\n    // цикл\n    return 0;\n}\n',
-                    solution: '#include <stdio.h>\n\nint main(void)\n{\n    for (int i = 1; i <= 5; i++)\n        printf("%d\\n", i);\n    return 0;\n}\n',
-                    expectedStdout: '1\n2\n3\n4\n5',
-                    hint: 'Внутри цикла используйте printf("%d\\n", i).',
-                    forbidden: ['system\\s*\\(', 'popen\\s*\\('],
-                  },
-                },
               ],
             },
             {
@@ -1588,17 +1577,6 @@ export const csBasicsCourse: Course = {
                   type: 'note',
                   text: 'Классические ошибки: дикий указатель (объявлен, но не инициализирован), висячий указатель (память уже освобождена), разыменование `NULL`, выход за границы массива и путаница `&` со `*`. Висячий указатель коварен тем, что память внешне ещё читается: ошибка проявляется позже и в другом месте, когда поверх старых данных ляжет новая переменная. Возврат адреса локальной переменной из функции — частая причина именно такого висячего указателя. Правила: инициализируйте `int *p = NULL;`, после `free(p)` присваивайте `p = NULL`, проверяйте границы перед записью, а `const` используйте для параметров, которые функция не должна менять.',
                 },
-                {
-                  type: 'c',
-                  c: {
-                    task: 'Измените значение переменной через указатель: получите 7 в stdout.',
-                    starterCode: '#include <stdio.h>\n\nint main(void)\n{\n    int x = 5;\n    int *p = &x;\n    // измените x через p\n    printf("%d\\n", x);\n    return 0;\n}\n',
-                    solution: '#include <stdio.h>\n\nint main(void)\n{\n    int x = 5;\n    int *p = &x;\n    *p = 7;\n    printf("%d\\n", x);\n    return 0;\n}\n',
-                    expectedStdout: '7',
-                    hint: 'Разыменуйте указатель: *p = 7;',
-                    forbidden: ['system\\s*\\(', 'popen\\s*\\('],
-                  },
-                },
               ],
             },
             {
@@ -1793,17 +1771,6 @@ export const csBasicsCourse: Course = {
                 {
                   type: 'note',
                   text: 'Собирайте с `-g -fsanitize=address,undefined`: ASan ставит «красные зоны» вокруг блоков и падает в момент выхода за границу или обращения после `free`, а UBSan сообщает о переполнении знаковых и неверных сдвигах. Valgrind работает без пересборки и показывает стек выделения для каждой утечки. Полезные привычки: один владелец на блок; освобождение в той же функции или слое, где выделяли; после `free` — `NULL`; проверка размера перед записью; `realloc` только через временный указатель.',
-                },
-                {
-                  type: 'c',
-                  c: {
-                    task: 'Выделите массив из трёх int через malloc, запишите 3 в последний элемент, напечатайте его и освободите память. Ожидается 3.',
-                    starterCode: '#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    int *a = malloc(3 * sizeof *a);\n    // проверьте NULL, заполните и напечатайте a[2]\n    free(a);\n    return 0;\n}\n',
-                    solution: '#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    int *a = malloc(3 * sizeof *a);\n    if (a == NULL)\n        return 1;\n    a[2] = 3;\n    printf("%d\\n", a[2]);\n    free(a);\n    return 0;\n}\n',
-                    expectedStdout: '3',
-                    hint: 'Не забудьте проверить a == NULL и освободить память.',
-                    forbidden: ['system\\s*\\(', 'popen\\s*\\('],
-                  },
                 },
               ],
             },

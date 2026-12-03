@@ -36,10 +36,6 @@ function extractText(blocks: TextBlock[]): string {
             b.runtime.hint ?? '',
             ...b.runtime.tests.map((t) => `${t.name ?? ''} ${JSON.stringify(t.args)}`),
           ].join(' ');
-        case 'csharp':
-          return `${b.csharp.task} ${b.csharp.solution} ${b.csharp.expectedStdout}`;
-        case 'c':
-          return `${b.c.task} ${b.c.solution} ${b.c.expectedStdout}`;
         case 'table':
           return [...b.head, ...b.rows.flat()].join(' ');
         case 'image':

@@ -28,9 +28,48 @@
       }
     })();
   </script>
+  <style>
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #f7f8f7;
+      color: #3f4a44;
+      font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      transition: opacity 180ms ease;
+    }
+    .dark #boot-splash {
+      background: #17211c;
+      color: #c7d1cb;
+    }
+    #boot-splash.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .boot-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: boot-spin 700ms linear infinite;
+    }
+    @keyframes boot-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 
 <body>
+  <div id="boot-splash" role="status" aria-live="polite">
+    <div class="boot-spinner" aria-hidden="true"></div>
+    <p>Загружаем DevAcademy…</p>
+  </div>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
