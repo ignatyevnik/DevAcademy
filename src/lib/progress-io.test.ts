@@ -208,7 +208,7 @@ describe('sanitizeProgressState', () => {
     expect(cleaned.bookmarks).toEqual({ 'python-basics:py-l1': true });
     expect(cleaned.notes).toEqual({ 'python-basics:py-l1-s1': 'заметка' });
     expect(cleaned.srs).toEqual(state.srs);
-  }, 30_000);
+  });
 
   it('выбрасывает опасные ключи', async () => {
     const state = JSON.parse(
