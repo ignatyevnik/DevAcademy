@@ -1667,12 +1667,12 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Одностраничное приложение меняет содержимое без полной перезагрузки, но URL остаётся главным состоянием: его можно скопировать, сохранить в закладки, отправить коллеге, и он должен открывать тот же экран. React Router берёт на себя разбор адреса, историю браузера и сопоставление пути с компонентом. В седьмой версии библиотека ставится как `react-router`; пакет `react-router-dom` остался совместимым реэкспортом для старых проектов. Есть два режима: декларативный — `BrowserRouter` вокруг `Routes` с `Route`, и data-режим — `createBrowserRouter` с массивом маршрутов и `RouterProvider`. Data-режим нужен, если вы хотите loaders, actions и `errorElement`; в декларативном их нет. Конфигурацию роутера создают один раз на уровне модуля, а не внутри компонента: иначе при каждом рендере будет новый роутер и сброс навигации."
+                  "text": "Одностраничное приложение меняет содержимое без полной перезагрузки, но URL остаётся главным состоянием: его можно скопировать, сохранить в закладки, отправить коллеге, и он должен открывать тот же экран. React Router берёт на себя разбор адреса, историю браузера и сопоставление пути с компонентом. В седьмой версии библиотека ставится как `react-router`; пакет `react-router-dom` остался совместимым реэкспортом для старых проектов. Есть два режима: декларативный — `BrowserRouter` вокруг `Routes` с `Route`, и data-режим — `createBrowserRouter` с массивом маршрутов и `RouterProvider`. Data-режим нужен, если вы хотите loaders, actions и `errorElement`; в декларативном их нет. Конфигурацию роутера создают один раз на уровне модуля, а не внутри компонента: иначе при каждом рендере будет новый роутер и сброс навигации. Поэтому маршрут — это не только путь, но и элемент, функция загрузки данных и обработчик ошибки. Именно набор этих свойств делает конфигурацию декларативной."
                 },
                 {
                   "type": "code",
                   "lang": "tsx",
-                  "code": "import { createBrowserRouter, RouterProvider, Link, NavLink, Outlet } from 'react-router';\n\nconst router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    children: [\n      { index: true, element: <Home /> },\n      { path: 'courses', element: <CourseList /> },\n      { path: 'courses/:slug', element: <CoursePage /> },\n    ],\n  },\n]);\n\nfunction Layout() {\n  return (\n    <>\n      <nav>\n        <Link to=\"/\">Главная</Link>\n        <NavLink to=\"/courses\" className={({ isActive }) => (isActive ? 'active' : '')}>\n          Курсы\n        </NavLink>\n      </nav>\n      <Outlet />\n    </>\n  );\n}\n\ncreateRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);",
+                  "code": "import { createBrowserRouter, Link, NavLink, Outlet } from 'react-router';\nimport { RouterProvider } from 'react-router/dom';\n\nconst router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    children: [\n      { index: true, element: <Home /> },\n      { path: 'courses', element: <CourseList /> },\n      { path: 'courses/:slug', element: <CoursePage /> },\n    ],\n  },\n]);\n\nfunction Layout() {\n  return (\n    <>\n      <nav>\n        <Link to=\"/\">Главная</Link>\n        <NavLink to=\"/courses\" className={({ isActive }) => (isActive ? 'active' : '')}>\n          Курсы\n        </NavLink>\n      </nav>\n      <Outlet />\n    </>\n  );\n}\n\ncreateRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);",
                   "caption": "Конфигурация и общий Layout"
                 },
                 {
@@ -1697,13 +1697,13 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Динамический сегмент `:slug` превращает часть пути в параметр. `useParams()` возвращает объект строк: даже `:id` приходит как `string`, поэтому число приводите явно и проверяйте допустимость. Вложенные маршруты не просто группируют конфигурацию: родительский элемент остаётся на экране, а дочерний рендерится в его `Outlet`. Data-режим добавляет загрузку данных до рендера: `loader` получает `{ request, params }`, может вернуть данные или `Response`, а компонент читает их через `useLoaderData`. Это убирает водопад «отрендерили — запустили эффект — показали спиннер»: роутер запускает loaders совпавших маршрутов параллельно и ждёт их перед показом нового экрана. Для изменений есть `action` и компонент `Form`: форма отправляется в action, тот делает запрос и возвращает результат или `redirect`."
+                  "text": "Динамический сегмент `:slug` превращает часть пути в параметр. `useParams()` возвращает объект строк: даже `:id` приходит как `string`, поэтому число приводите явно и проверяйте допустимость. Вложенные маршруты не просто группируют конфигурацию: родительский элемент остаётся на экране, а дочерний рендерится в его `Outlet`. Data-режим добавляет загрузку данных до рендера: `loader` получает `{ request, params }`, может вернуть данные или `Response`, а компонент читает их через `useLoaderData`. Это убирает водопад «отрендерили — запустили эффект — показали спиннер»: роутер запускает loaders совпавших маршрутов параллельно и ждёт их перед показом нового экрана. Для изменений есть `action` и компонент `Form`: форма отправляется в action, тот делает запрос и возвращает результат или `redirect`. Loader не заменяет состояние компонента: он отвечает за данные, без которых маршрут не имеет смысла, а фильтры, сортировку и черновики форм держите в `useState`."
                 },
                 {
                   "type": "code",
                   "lang": "tsx",
-                  "code": "import { Form, redirect, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';\n\ntype Course = { slug: string; title: string; minutes: number };\n\nexport async function courseLoader({ params }: LoaderFunctionArgs) {\n  const res = await fetch('/api/courses/' + params.slug);\n  if (res.status === 404) throw new Response('Не найдено', { status: 404 });\n  if (!res.ok) throw new Response('Ошибка загрузки', { status: res.status });\n  return (await res.json()) as Course;\n}\n\nexport function CoursePage() {\n  const course = useLoaderData() as Course;\n  return (\n    <>\n      <h1>{course.title} · {course.minutes} мин</h1>\n      <Form method=\"post\"><button type=\"submit\">Записаться</button></Form>\n    </>\n  );\n}\n\nexport async function enrollAction({ params }: ActionFunctionArgs) {\n  await fetch('/api/courses/' + params.slug + '/enroll', { method: 'POST' });\n  return redirect('/courses/' + params.slug);\n}\n\nexport const routes = [\n  { path: 'courses/:slug', element: <CoursePage />, loader: courseLoader, action: enrollAction },\n];",
-                  "caption": "Loader, action и чтение данных"
+                  "code": "import { useLoaderData, type LoaderFunctionArgs } from 'react-router';\n\ntype Course = { slug: string; title: string; minutes: number };\n\nexport async function courseLoader({ params }: LoaderFunctionArgs) {\n  const res = await fetch('/api/courses/' + params.slug);\n  if (res.status === 404) throw new Response('Не найдено', { status: 404 });\n  if (!res.ok) throw new Response('Ошибка загрузки', { status: res.status });\n  return (await res.json()) as Course;\n}\n\nexport function CoursePage() {\n  const course = useLoaderData() as Course;\n  return <h1>{course.title} · {course.minutes} мин</h1>;\n}\n\nexport const routes = [\n  { path: 'courses/:slug', element: <CoursePage />, loader: courseLoader },\n];",
+                  "caption": "Loader и чтение данных"
                 },
                 {
                   "type": "table",
@@ -1727,13 +1727,18 @@ export const reactCourse: Course = {
                       "компонент",
                       "при рендере",
                       "разметку и локальное состояние"
+                    ],
+                    [
+                      "`useEffect`",
+                      "после рендера",
+                      "данные, не блокирующие экран"
                     ]
                   ],
-                  "caption": "Роли загрузки и мутации"
+                  "caption": "Кто за что отвечает"
                 },
                 {
                   "type": "note",
-                  "text": "Параметры — недоверенный ввод: `params.slug` может быть любым, поэтому loader должен вернуть 404, а не падать на `undefined`. Данные из loader должны быть сериализуемыми, если вы используете SSR или гидратацию. `useEffect` для загрузки не запрещён: он уместен для данных, не критичных к первому экрану, — но для страницы, которая без данных бессмысленна, loader честнее и проще тестируется."
+                  "text": "Параметры — недоверенный ввод: `params.slug` может быть любым, поэтому loader должен бросить `Response` со статусом 404, а не падать на `undefined`. Данные из loader должны быть сериализуемыми, если вы используете SSR или гидратацию. `useEffect` для загрузки не запрещён: он уместен для данных, не критичных к первому экрану, — но для страницы, которая без данных бессмысленна, loader честнее и проще тестируется. Если loader упал, роутер не покажет частично отрендеренную страницу: он сразу перейдёт к `errorElement`, поэтому проверки и 404 должны быть явными и проверяемыми."
                 }
               ]
             },
@@ -1781,7 +1786,7 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Ошибка в loader, action или рендере маршрута не должна оставлять пользователя с белым экраном. `errorElement` задаёт компонент, который роутер покажет вместо упавшего маршрута; ошибка всплывает до ближайшего родителя с `errorElement`, а корневой ловит всё остальное. Внутри используют `useRouteError` и `isRouteErrorResponse`: первая возвращает брошенное значение, вторая отличает `Response` с HTTP-статусом от программной ошибки. Для отсутствующей страницы удобно бросить `new Response('Не найдено', { status: 404 })` прямо в loader. Защита строится на loader: он проверяет сессию и возвращает `redirect('/login')`, поэтому компонент защищённой страницы вообще не рендерится для гостя. `useNavigate` нужен для перехода после действия в обработчике события, а `redirect` — для loader и action."
+                  "text": "Ошибка в loader, action или рендере маршрута не должна оставлять пользователя с белым экраном. `errorElement` задаёт компонент, который роутер покажет вместо упавшего маршрута; ошибка всплывает до ближайшего родителя с `errorElement`, а корневой ловит всё остальное. Внутри компонента используют `useRouteError` и `isRouteErrorResponse`: первая возвращает брошенное значение, вторая отличает `Response` с HTTP-статусом от программной ошибки. Для отсутствующей страницы удобно бросить `new Response('Не найдено', { status: 404 })` прямо в loader. Защита строится на loader: он проверяет сессию и возвращает `redirect('/login')`, поэтому компонент защищённой страницы вообще не рендерится для гостя. `useNavigate` нужен для перехода после действия в обработчике события, а `redirect` — для loader и action. В dev-режиме ошибки видны в консоли и оверлее, но в продакшене пользователь должен получить понятный экран и путь назад."
                 },
                 {
                   "type": "code",
@@ -1800,7 +1805,7 @@ export const reactCourse: Course = {
                 },
                 {
                   "type": "note",
-                  "text": "`redirect` возвращает `Response`, поэтому его возвращают, а не бросают. Если нужно сохранить исходный адрес для возврата после входа, положите его в query: `redirect('/login?next=' + encodeURIComponent(location.pathname))`. В `errorElement` не показывайте стек и текст серверной ошибки — только статус и понятное действие."
+                  "text": "`redirect` возвращает `Response`, поэтому его возвращают, а не бросают. Если нужно сохранить исходный адрес для возврата после входа, положите его в query: `redirect('/login?next=' + encodeURIComponent(location.pathname))`. В `errorElement` не показывайте стек и текст серверной ошибки — только статус и понятное действие. Если ошибка уже обработана и вы хотите показать свой текст, бросьте `Response` с нужным статусом — роутер передаст его в `isRouteErrorResponse`."
                 }
               ]
             },
@@ -1814,6 +1819,10 @@ export const reactCourse: Course = {
                 "starterCode": "import { createBrowserRouter } from 'react-router';\n\nfunction Layout() {\n  return (\n    <div>\n      <nav>{/* ссылки */}</nav>\n      {/* сюда рендерится дочерний маршрут */}\n    </div>\n  );\n}\n\nconst router = createBrowserRouter([\n  // ваши маршруты\n]);",
                 "placeholder": "createBrowserRouter([...]) и <RouterProvider router={router} />",
                 "mustInclude": [
+                  {
+                    "pattern": "react-router/dom",
+                    "message": "Импортируйте RouterProvider из react-router/dom"
+                  },
                   {
                     "pattern": "<RouterProvider\\s+router=\\{\\s*router\\s*\\}",
                     "message": "Отрендерите <RouterProvider router={router} />"
@@ -1866,12 +1875,12 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Ререндер компонента не означает обновление DOM: React вызывает функцию, строит новый элемент и сравнивает результат с предыдущим, а к DOM приходит только разница. Проблема начинается, когда ререндер дорогой: сотни строк, график, тяжёлая разметка. По умолчанию ререндер родителя запускает ререндер всех детей, даже если их пропсы не изменились. `memo` сравнивает пропсы поверхностно и, если они равны, переиспользует прошлый результат. Пропуск сработает только при стабильных значениях: если на каждом рендере передавать новый объект, массив или стрелочную функцию, сравнение всегда даст «не равно». `memo` не защищает от изменений контекста и не заменяет архитектуру: сначала измеряют, потом оборачивают те компоненты, которые действительно тормозят."
+                  "text": "Ререндер компонента не означает обновление DOM: React вызывает функцию, строит новый элемент и сравнивает результат с предыдущим, а к DOM приходит только разница. Проблема начинается, когда ререндер дорогой: сотни строк, график, тяжёлая разметка. По умолчанию ререндер родителя запускает ререндер всех детей, даже если их пропсы не изменились. `memo` сравнивает пропсы поверхностно и, если они равны, переиспользует прошлый результат. Пропуск сработает только при стабильных значениях: если на каждом рендере передавать новый объект, массив или стрелочную функцию, сравнение всегда даст «не равно». `memo` не защищает от изменений контекста и не заменяет архитектуру: сначала всегда измеряют, потом оборачивают те компоненты, которые действительно тормозят. Сравнение неглубокое: вложенные объекты проверяются по ссылке, поэтому `item={{ ... }}` на каждом рендере выглядит новым. Обёртка не делает компонент быстрее сама по себе — она лишь даёт React право пропустить работу. Если пропс-объект приходит из состояния без пересоздания, ссылка сохраняется, и `memo` работает без дополнительных хуков."
                 },
                 {
                   "type": "code",
                   "lang": "tsx",
-                  "code": "import { memo, useCallback, useState } from 'react';\n\ntype RowProps = { id: string; title: string; selected: boolean; onSelect: (id: string) => void };\n\nconst Row = memo(function Row({ id, title, selected, onSelect }: RowProps) {\n  return (\n    <button aria-pressed={selected} onClick={() => onSelect(id)}>\n      {title}\n    </button>\n  );\n});\n\nfunction CourseList({ courses }: { courses: Course[] }) {\n  const [selectedId, setSelectedId] = useState<string | null>(null);\n  const handleSelect = useCallback((id: string) => setSelectedId(id), []);\n\n  return (\n    <ul>\n      {courses.map((course) => (\n        <li key={course.id}>\n          <Row\n            id={course.id}\n            title={course.title}\n            selected={course.id === selectedId}\n            onSelect={handleSelect}\n          />\n        </li>\n      ))}\n    </ul>\n  );\n}",
+                  "code": "import { memo, useCallback, useState } from 'react';\n\ntype RowProps = { id: string; title: string; selected: boolean; onSelect: (id: string) => void };\n\nconst Row = memo(function Row({ id, title, selected, onSelect }: RowProps) {\n  return (\n    <button aria-pressed={selected} onClick={() => onSelect(id)}>\n      {title}\n    </button>\n  );\n});\n\nfunction CourseList({ courses }: { courses: Course[] }) {\n  const [selectedId, setSelectedId] = useState<string | null>(null);\n  const handleSelect = useCallback((id: string) => setSelectedId(id), []);\n\n  return (\n    <ul>\n      {courses.map((course) => (\n        <li key={course.id}>\n          <Row id={course.id} title={course.title}\n            selected={course.id === selectedId} onSelect={handleSelect} />\n        </li>\n      ))}\n    </ul>\n  );\n}",
                   "caption": "memo работает на стабильных пропсах"
                 },
                 {
@@ -1902,7 +1911,7 @@ export const reactCourse: Course = {
                 },
                 {
                   "type": "note",
-                  "text": "Второй аргумент `memo` — функция сравнения `(prev, next) => boolean` — нужен редко и легко ошибиться: она должна повторять логику сравнения пропсов, а не проверять всё подряд. В React 19 есть компилятор, который автоматически мемоизирует компоненты и вычисления, если включён в сборке; ручной `memo` тогда нужен только в горячих местах. Начинайте с Profiler, а не с обёрток."
+                  "text": "Второй аргумент `memo` — функция сравнения `(prev, next) => boolean` — нужен редко и легко ошибиться: она должна повторять логику сравнения пропсов, а не проверять всё подряд. Компилятор React, если включён в сборке, автоматически мемоизирует компоненты и вычисления; ручной `memo` тогда нужен только в горячих местах. Начинайте с Profiler и реальных измерений, а не с обёрток."
                 }
               ]
             },
@@ -1913,12 +1922,12 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "`useMemo` кэширует результат вычисления между рендерами, `useCallback` — саму функцию. Оба принимают массив зависимостей и пересчитываются, когда хотя бы одна изменилась. Нужны они в трёх случаях: вычисление действительно дорогое (фильтрация тысяч строк, агрегация), идентичность значения важна для `memo`-ребёнка или для зависимости эффекта, а также когда объект попадает в зависимость другого хука. Для сложения двух чисел `useMemo` только добавляет работу: создание замыкания и сравнение зависимостей. Хуже того, React вправе «забыть» закэшированное значение, поэтому внутри `useMemo` не должно быть побочных эффектов, а код обязан работать и без кэша. Зависимости указывайте честно: лишняя стабильная зависимость безвредна, пропущенная — источник устаревших данных."
+                  "text": "`useMemo` кэширует результат вычисления между рендерами, `useCallback` — саму функцию. Оба принимают массив зависимостей и пересчитываются, когда хотя бы одна изменилась. Нужны они тогда, когда вычисление действительно дорогое (фильтрация тысяч строк, агрегация), когда идентичность значения важна для `memo`-ребёнка или для зависимости эффекта, и когда объект попадает в зависимость другого хука. Для сложения двух чисел `useMemo` только добавляет работу: создание замыкания и сравнение зависимостей. Хуже того, React вправе «забыть» закэшированное значение, поэтому внутри `useMemo` не должно быть побочных эффектов, а код обязан работать и без кэша. Зависимости указывайте честно: лишняя стабильная зависимость безвредна, пропущенная — источник устаревших данных. Мемоизация не ускоряет сама по себе: она обменивает вычисление на сравнение зависимостей, память и код."
                 },
                 {
                   "type": "code",
                   "lang": "tsx",
-                  "code": "import { useCallback, useMemo, useState, type ChangeEvent } from 'react';\n\nfunction Search({ items }: { items: Item[] }) {\n  const [query, setQuery] = useState('');\n  const [sort, setSort] = useState<'asc' | 'desc'>('asc');\n\n  const visible = useMemo(() => {\n    const needle = query.trim().toLowerCase();\n    const filtered = items.filter((item) => item.title.toLowerCase().includes(needle));\n    return [...filtered].sort((a, b) =>\n      sort === 'asc' ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title),\n    );\n  }, [items, query, sort]);\n\n  const handleQuery = useCallback((event: ChangeEvent<HTMLInputElement>) => {\n    setQuery(event.target.value);\n  }, []);\n\n  return (\n    <>\n      <input value={query} onChange={handleQuery} placeholder=\"Поиск\" />\n      <List items={visible} />\n    </>\n  );\n}",
+                  "code": "import { useCallback, useMemo, useState, type ChangeEvent } from 'react';\n\nfunction Search({ items }: { items: Item[] }) {\n  const [query, setQuery] = useState('');\n  const [sort, setSort] = useState<'asc' | 'desc'>('asc');\n\n  const visible = useMemo(() => {\n    const needle = query.trim().toLowerCase();\n    return items.filter((item) => item.title.toLowerCase().includes(needle)).sort((a, b) =>\n      sort === 'asc' ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title),\n    );\n  }, [items, query, sort]);\n\n  const handleQuery = useCallback((event: ChangeEvent<HTMLInputElement>) => {\n    setQuery(event.target.value);\n  }, []);\n\n  return (\n    <>\n      <input value={query} onChange={handleQuery} placeholder=\"Поиск\" />\n      <List items={visible} />\n    </>\n  );\n}",
                   "caption": "Дорогое вычисление и стабильный обработчик"
                 },
                 {
@@ -1927,12 +1936,13 @@ export const reactCourse: Course = {
                     "Сначала измерьте: без Profiler `useMemo` часто лечит не ту проблему.",
                     "Кэшируйте только значения, которые действительно переиспользуются между рендерами.",
                     "Не мемоизируйте `setState` и простые производные вроде `items.length`.",
-                    "Если зависимость — объект, стабилизируйте его или переносите вычисление внутрь."
+                    "Если зависимость — объект, стабилизируйте его или переносите вычисление внутрь.",
+                    "Убедитесь, что ререндер вызван вычислением, а не контекстом."
                   ]
                 },
                 {
                   "type": "note",
-                  "text": "`useCallback(fn, deps)` эквивалентен `useMemo(() => fn, deps)` — это одна и та же идея. ESLint `react-hooks/exhaustive-deps` подсказывает забытые зависимости, но не заменяет понимание: иногда вы сознательно исключаете значение, и тогда это нужно объяснить комментарием. Не оборачивайте обработчики «на всякий случай»: стабильная ссылка нужна там, где её сравнивают или помещают в зависимости."
+                  "text": "`useCallback(fn, deps)` эквивалентен `useMemo(() => fn, deps)` — это одна и та же идея. ESLint `react-hooks/exhaustive-deps` подсказывает забытые зависимости, но не заменяет понимание: иногда вы сознательно исключаете значение, и тогда это нужно объяснить комментарием. Не оборачивайте обработчики «на всякий случай»: стабильная ссылка нужна там, где её сравнивают или помещают в зависимости. Если значение нужно только внутри одного обработчика, вычисляйте его там — тогда ни `useMemo`, ни лишняя зависимость не понадобятся."
                 }
               ]
             },
@@ -1980,12 +1990,12 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Profiler отвечает на вопрос «что именно тормозит», а не «кажется ли код медленным». В React DevTools включите запись, выполните действие и посмотрите на коммиты: `actualDuration` показывает время рендера, а режим «why did this render» — причину. В коде тот же сигнал даёт компонент `<Profiler id=\"App\" onRender={...}>`: колбэк получает `phase`, `actualDuration` и `baseDuration`. Когда узкое место найдено, помогает код-сплиттинг: `lazy` загружает компонент отдельным чанком при первом рендере, а `Suspense` показывает запасной интерфейс, пока чанк едет. Разбивайте по маршрутам и тяжёлым виджетам, а не по каждому компоненту: сотня мелких чанков добавляет сетевых запросов больше, чем экономит."
+                  "text": "Profiler отвечает на вопрос «что именно тормозит», а не «кажется ли код медленным». В React DevTools включите запись, выполните действие и посмотрите на коммиты: `actualDuration` показывает время рендера, а режим «why did this render» — причину. В коде тот же сигнал даёт компонент `<Profiler id=\"App\" onRender={...}>`: колбэк получает `phase`, `actualDuration` и `baseDuration`. Когда узкое место найдено, помогает код-сплиттинг: `lazy` загружает компонент отдельным чанком при первом рендере, а `Suspense` показывает запасной интерфейс, пока чанк едет. Разбивайте по маршрутам и тяжёлым виджетам, а не по каждому компоненту: сотня мелких чанков добавляет сетевых запросов больше, чем экономит. Профилируйте на реалистичных данных: на трёх элементах любой список выглядит быстрым."
                 },
                 {
                   "type": "code",
                   "lang": "tsx",
-                  "code": "import { lazy, Suspense } from 'react';\nimport { createBrowserRouter, Outlet, RouterProvider } from 'react-router';\n\nconst Dashboard = lazy(() => import('./pages/Dashboard'));\nconst Settings = lazy(() => import('./pages/Settings'));\n\nfunction Layout() {\n  return (\n    <Suspense fallback={<p>Загрузка страницы…</p>}>\n      <Outlet />\n    </Suspense>\n  );\n}\n\nconst router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    children: [\n      { index: true, element: <Dashboard /> },\n      { path: 'settings', element: <Settings /> },\n    ],\n  },\n]);\n\ncreateRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);",
+                  "code": "import { lazy, Suspense } from 'react';\nimport { createBrowserRouter, Outlet } from 'react-router';\nimport { RouterProvider } from 'react-router/dom';\n\nconst Dashboard = lazy(() => import('./pages/Dashboard'));\nconst Settings = lazy(() => import('./pages/Settings'));\n\nfunction Layout() {\n  return (\n    <Suspense fallback={<p>Загрузка страницы…</p>}>\n      <Outlet />\n    </Suspense>\n  );\n}\n\nconst router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    children: [\n      { index: true, element: <Dashboard /> },\n      { path: 'settings', element: <Settings /> },\n    ],\n  },\n]);\n\ncreateRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);",
                   "caption": "Ленивые страницы и общий Suspense"
                 },
                 {
@@ -2021,7 +2031,7 @@ export const reactCourse: Course = {
                 },
                 {
                   "type": "note",
-                  "text": "`lazy` ждёт модуль с `default`-экспортом: для именованного экспорта пишите `lazy(() => import('./Chart').then((m) => ({ default: m.Chart })))`. Ошибку загрузки чанка `Suspense` не ловит — её обрабатывает error boundary, и после обновления версии приложения старые чанки могут исчезнуть. Не ставьте один `Suspense` на всё приложение: при навигации пропадёт весь интерфейс, включая меню. Ленивая загрузка — это в первую очередь уменьшение стартового бандла, а не ускорение уже открытой страницы."
+                  "text": "`lazy` ждёт модуль с `default`-экспортом: для именованного экспорта пишите `lazy(() => import('./Chart').then((m) => ({ default: m.Chart })))`. Ошибку загрузки чанка `Suspense` не ловит — её обрабатывает error boundary, и после обновления версии приложения старые чанки могут исчезнуть. Не ставьте один `Suspense` на всё приложение: при навигации пропадёт весь интерфейс, включая меню. Ленивая загрузка — это в первую очередь уменьшение стартового бандла, а не ускорение уже открытой страницы. Если чанк не загрузился, покажите кнопку «Повторить» и не оставляйте пользователя с вечным спиннером. Отдельный `Suspense` вокруг виджета позволяет странице остаться интерактивной."
                 }
               ]
             },
@@ -2032,7 +2042,7 @@ export const reactCourse: Course = {
               "quiz": {
                 "kind": "code",
                 "question": "Сделайте страницу настроек ленивой: замените статический импорт на `lazy` с динамическим `import()`, а дочерний маршрут оберните в `Suspense` с запасным текстом.",
-                "starterCode": "import { createBrowserRouter, Outlet, RouterProvider } from 'react-router';\nimport { Settings } from './pages/Settings';\n\nfunction Layout() {\n  return (\n    <div>\n      {/* оберните Outlet */}\n      <Outlet />\n    </div>\n  );\n}\n\nconst router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    children: [{ path: 'settings', element: <Settings /> }],\n  },\n]);\n\ncreateRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);",
+                "starterCode": "import { createBrowserRouter, Outlet } from 'react-router';\nimport { RouterProvider } from 'react-router/dom';\nimport { Settings } from './pages/Settings';\n\nfunction Layout() {\n  return (\n    <div>\n      {/* оберните Outlet */}\n      <Outlet />\n    </div>\n  );\n}\n\nconst router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    children: [{ path: 'settings', element: <Settings /> }],\n  },\n]);\n\ncreateRoot(document.getElementById('root')!).render(<RouterProvider router={router} />);",
                 "placeholder": "const Settings = lazy(() => import(...))",
                 "mustInclude": [
                   {
@@ -2075,7 +2085,7 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Тесты фронтенда проверяют поведение: что увидел пользователь и что произошло после действия. Vitest запускает тесты в Node, а `jsdom` даёт DOM; React Testing Library рендерит компонент в этот DOM и даёт искать элементы так, как это делает человек — по роли, подписи и тексту. Настройка минимальна: в `vitest.config.ts` укажите `environment: 'jsdom'` и файл `setupFiles`, где импортирован `@testing-library/jest-dom/vitest`. Тест рендерит компонент, находит кнопку через `screen.getByRole` и проверяет результат. `getBy*` бросает ошибку, если элемента нет; `queryBy*` возвращает `null` и нужен для проверки отсутствия; `findBy*` ждёт появления. Тестируйте контракт компонента, а не имена внутренних функций и не структуру DOM."
+                  "text": "Тесты фронтенда проверяют поведение: что увидел пользователь и что произошло после действия. Vitest запускает тесты в Node, а `jsdom` даёт DOM; React Testing Library рендерит компонент в этот DOM и даёт искать элементы так, как это делает человек — по роли, подписи и тексту. Настройка минимальна: в `vitest.config.ts` укажите `environment: 'jsdom'` и файл `setupFiles`, где импортирован `@testing-library/jest-dom/vitest`. Тест рендерит компонент, находит кнопку через `screen.getByRole` и проверяет результат. `getBy*` бросает ошибку, если элемента нет; `queryBy*` возвращает `null` и нужен для проверки отсутствия; `findBy*` ждёт появления. Тестируйте контракт компонента, а не имена внутренних функций и не структуру DOM. Тест не должен знать, как называется состояние внутри компонента: он нажимает кнопку и проверяет текст на экране. Хороший тест читается как сценарий пользователя и падает по понятной причине, а не по номеру строки."
                 },
                 {
                   "type": "code",
@@ -2103,6 +2113,10 @@ export const reactCourse: Course = {
                       "Обычный текст без роли"
                     ],
                     [
+                      "`getByDisplayValue`",
+                      "Поле с уже введённым значением"
+                    ],
+                    [
                       "`getByTestId`",
                       "Крайний случай, когда роль подобрать нельзя"
                     ]
@@ -2111,7 +2125,7 @@ export const reactCourse: Course = {
                 },
                 {
                   "type": "note",
-                  "text": "Импорт `@testing-library/jest-dom/vitest` добавляет матчеры вроде `toBeInTheDocument` и `toHaveAccessibleName`. При `globals: true` Testing Library сама очищает DOM после каждого теста; без глобалов вызовите `cleanup()` в `afterEach`. Снимки (`toMatchSnapshot`) годятся для стабильной разметки, но не заменяют проверку поведения. Если тест приходится усложнять, чтобы добраться до элемента, чаще всего проблема в доступности компонента."
+                  "text": "Импорт `@testing-library/jest-dom/vitest` добавляет матчеры вроде `toBeInTheDocument` и `toHaveAccessibleName`. При `globals: true` Testing Library сама очищает DOM после каждого теста; без глобалов вызовите `cleanup()` в `afterEach`. Снимки (`toMatchSnapshot`) годятся для стабильной разметки, но не заменяют проверку поведения. Если тест приходится усложнять, чтобы добраться до элемента, чаще всего проблема в доступности компонента. Если компонент использует `fetch`, `localStorage` или `matchMedia`, подменяйте их в тесте, а не в самом компоненте."
                 }
               ]
             },
@@ -2122,7 +2136,7 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Асинхронный тест почти всегда начинается с `await user.click(...)`: `userEvent` v14 возвращает промис, и без `await` следующий `expect` увидит старый DOM. Для появления элемента используйте `findBy*` — он ждёт до таймаута и затем падает с понятным сообщением; для произвольного условия — `waitFor`. Сеть в тестах подменяют на границе: `vi.stubGlobal('fetch', mock)` заменяет глобальную функцию, `mockResolvedValue` задаёт ответ, а `vi.unstubAllGlobals()` в `afterEach` возвращает всё на место. Мок должен повторять форму реального ответа: `ok`, `status`, `json()`. Проверяйте не только успешный путь, но и загрузку, пустой список и ошибку. Для интеграционных сценариев удобнее MSW: он перехватывает запросы на уровне сети и не требует подмены глобалов."
+                  "text": "Асинхронный тест почти всегда начинается с `await user.click(...)`: `userEvent` v14 возвращает промис, и без `await` следующий `expect` увидит старый DOM. Для появления элемента используйте `findBy*` — он ждёт до таймаута и затем падает с понятным сообщением; для произвольного условия — `waitFor`. Сеть в тестах подменяют на границе: `vi.stubGlobal('fetch', mock)` заменяет глобальную функцию, `mockResolvedValue` задаёт ответ, а `vi.unstubAllGlobals()` в `afterEach` возвращает всё на место. Мок должен повторять форму реального ответа: `ok`, `status`, `json()`. Проверяйте не только успешный путь, но и загрузку, пустой список и ошибку. Для интеграционных сценариев удобнее MSW: он перехватывает запросы на уровне сети и не требует подмены глобалов. Не проверяйте, что компонент вызвал `fetch` три раза: проверяйте, что пользователь увидел результат."
                 },
                 {
                   "type": "code",
@@ -2136,12 +2150,13 @@ export const reactCourse: Course = {
                     "`findBy` возвращает промис: без `await` тест закончится раньше запроса.",
                     "Мокайте `fetch`, а не внутренний модуль компонента: так тест переживёт рефакторинг.",
                     "После каждого теста очищайте моки, иначе состояние протечёт в следующий.",
-                    "Проверяйте ошибку: `ok: false` и понятное сообщение в интерфейсе."
+                    "Проверяйте ошибку: `ok: false` и понятное сообщение в интерфейсе.",
+                    "Проверяйте, что после ошибки интерфейс предлагает повторить запрос."
                   ]
                 },
                 {
                   "type": "note",
-                  "text": "Предупреждение `not wrapped in act(...)` означает, что обновление состояния произошло вне ожидаемого цикла: чаще всего забыт `await` перед действием или ответом. Не подавляйте его настройкой — найдите причину. `waitFor` не нужен вокруг `findBy`; а `findBy` не подходит для проверки, что элемента нет, — для этого есть `queryBy`. Фейковые таймеры применяйте только вместе с `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`."
+                  "text": "Предупреждение `not wrapped in act(...)` означает, что обновление состояния произошло вне ожидаемого цикла: чаще всего забыт `await` перед действием или ответом. Не подавляйте его настройкой — найдите причину. `waitFor` не нужен вокруг `findBy`; а `findBy` не подходит для проверки, что элемента нет, — для этого есть `queryBy`. Фейковые таймеры применяйте только вместе с `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`. Моки должны быть локальными для теста: глобальная подмена без очистки делает следующие тесты недетерминированными и медленными."
                 }
               ]
             },
@@ -2189,12 +2204,12 @@ export const reactCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Соберите небольшое приложение, в котором сходятся все темы модуля: каталог курсов с маршрутами `/`, `/courses`, `/courses/:slug`, загрузкой данных через loader, экраном ошибки и ленивой страницей курса. Минимальный состав: типы и модуль API, конфигурация роутера, общий `Layout` с `NavLink` и `Outlet`, список с состояниями загрузки, пустоты и ошибки, страница курса и тест списка с подменённым `fetch`. Сначала сделайте работающий вертикальный срез: маршрут — loader — рендер — тест. Потом добавьте детали. Проверяйте приложение как пользователь: прямой заход по адресу, переход по ссылке, возврат назад, несуществующий курс. Перед сдачей прогоните `vitest run`, `tsc --noEmit` и `vite build` — сборка покажет забытые импорты и размер чанков."
+                  "text": "Соберите небольшое приложение, в котором сходятся все темы модуля: каталог курсов с маршрутами `/`, `/courses`, `/courses/:slug`, загрузкой данных через loader, экраном ошибки и ленивой страницей курса. Минимальный состав: типы и модуль API, конфигурация роутера, общий `Layout` с `NavLink` и `Outlet`, список с состояниями загрузки, пустоты и ошибки, страница курса и тест списка с подменённым `fetch`. Сначала сделайте работающий вертикальный срез: маршрут — loader — рендер — тест. Потом добавьте детали. Проверяйте приложение как пользователь: прямой заход по адресу, переход по ссылке, возврат назад, несуществующий курс. Перед сдачей прогоните `vitest run`, `tsc --noEmit` и `vite build` — сборка покажет забытые импорты и размер чанков. Держите данные и загрузку в одном месте: если каждый компонент ходит в сеть сам, тестировать и кэшировать это станет тяжело. Не забудьте про пустой список: это отдельное состояние, а не ошибка. Ошибки и пустота — такие же полноценные экраны, как и успех."
                 },
                 {
                   "type": "code",
                   "lang": "tsx",
-                  "code": "// src/router.tsx\nimport { lazy, Suspense } from 'react';\nimport { createBrowserRouter } from 'react-router';\nimport { Layout } from './Layout';\nimport { Home } from './pages/Home';\nimport { CourseList } from './pages/CourseList';\nimport { RouteError } from './RouteError';\nimport { courseLoader } from './api/courses';\n\nconst CoursePage = lazy(() => import('./pages/CoursePage'));\n\nexport const router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    errorElement: <RouteError />,\n    children: [\n      { index: true, element: <Home /> },\n      { path: 'courses', element: <CourseList /> },\n      { path: 'courses/:slug', element: <CoursePage />, loader: courseLoader },\n    ],\n  },\n]);\n\n// Layout: <Suspense fallback={<p>Загрузка…</p>}><Outlet /></Suspense>",
+                  "code": "// src/router.tsx\nimport { lazy } from 'react';\nimport { createBrowserRouter } from 'react-router';\nimport { Layout } from './Layout';\nimport { Home } from './pages/Home';\nimport { CourseList } from './pages/CourseList';\nimport { RouteError } from './RouteError';\nimport { courseLoader } from './api/courses';\n\nconst CoursePage = lazy(() => import('./pages/CoursePage'));\n\nexport const router = createBrowserRouter([\n  {\n    path: '/',\n    element: <Layout />,\n    errorElement: <RouteError />,\n    children: [\n      { index: true, element: <Home /> },\n      { path: 'courses', element: <CourseList /> },\n      { path: 'courses/:slug', element: <CoursePage />, loader: courseLoader },\n    ],\n  },\n]);\n\n// Layout: <Suspense fallback={...}><Outlet /></Suspense>",
                   "caption": "Роутер итогового проекта"
                 },
                 {
@@ -2219,13 +2234,17 @@ export const reactCourse: Course = {
                     [
                       "Тесты",
                       "Список и переход покрыты, `fetch` замокан"
+                    ],
+                    [
+                      "Сборка",
+                      "`vite build` проходит без предупреждений"
                     ]
                   ],
                   "caption": "Чек-лист перед сдачей"
                 },
                 {
                   "type": "note",
-                  "text": "Не тащите в проект лишнее: redux, формы и авторизацию добавляйте только после того, как базовый сценарий работает и покрыт тестом. Один хороший тест на загрузку и переход полезнее десяти тестов на внутренние функции. Если страница курса ленивая, проверьте, что `Suspense` действительно показывает запасной текст при медленной сети."
+                  "text": "Не тащите в проект лишнее: redux, формы и авторизацию добавляйте только после того, как базовый сценарий работает и покрыт тестом. Один хороший тест на загрузку и переход полезнее десяти тестов на внутренние функции. Если страница курса ленивая, проверьте, что `Suspense` действительно показывает запасной текст при медленной сети. Сдавайте проект вместе с тестом и коротким README: как запустить, какие маршруты есть, что покрыто. Если тест ходит в реальную сеть, он ненадёжен: подменяйте `fetch` даже в итоговом проекте."
                 }
               ]
             },
