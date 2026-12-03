@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+﻿import { Input } from '@/components/ui/input';
 import type { ConsoleTaskBlock } from '@/data/types';
 
 interface Props {
@@ -66,7 +66,7 @@ export function ConsoleTaskEditor({ block, language, onChange }: Props) {
           <Input
             type="number"
             min={1000}
-            max={60000}
+            max={180000}
             value={block.timeoutMs ?? 60000}
             onChange={(e) => patch({ timeoutMs: Number(e.target.value) || 60000 })}
             aria-label={`Таймаут ${label}-блока`}
@@ -99,3 +99,4 @@ export function ConsoleTaskEditor({ block, language, onChange }: Props) {
     </div>
   );
 }
+

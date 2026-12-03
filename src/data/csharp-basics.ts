@@ -1267,6 +1267,54 @@ export const csharpBasicsCourse: Course = {
                   type: 'note',
                   text: '`new()` не гарантирует осмысленное состояние: у класса может быть пустой конструктор, а у структуры — всегда. Ограничение интерфейсом позволяет вызывать его члены, но не даёт доступа к полям. `default(T)` для ссылочного типа — `null`: в nullable-контексте это надо обрабатывать. И не добавляйте `where T : class` по привычке: для `record struct` это ограничение сразу отсечёт значимые типы.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Для массива { 1, 2, 3, 4, 5 } напечатайте сумму квадратов чётных чисел. Ожидается 20.",
+                    "starterCode": "using System;\nusing System.Linq;\n\nint[] nums = { 1, 2, 3, 4, 5 };\n// отфильтруйте чётные, возведите в квадрат и сложите\n",
+                    "solution": "using System;\nusing System.Linq;\n\nint[] nums = { 1, 2, 3, 4, 5 };\nint sum = nums.Where(n => n % 2 == 0).Select(n => n * n).Sum();\nConsole.WriteLine(sum);\n",
+                    "expectedStdout": "20",
+                    "timeoutMs": 120000,
+                    "hint": "Where(n => n % 2 == 0), Select(n => n * n), Sum().",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Опишите record Point(int X, int Y), создайте Point(2, 3) и напечатайте сумму координат. Ожидается 5.",
+                    "starterCode": "record Point(int X, int Y);\n\nvar p = new Point(2, 3);\n// напечатайте p.X + p.Y\n",
+                    "solution": "record Point(int X, int Y);\n\nvar p = new Point(2, 3);\nConsole.WriteLine(p.X + p.Y);\n",
+                    "expectedStdout": "5",
+                    "timeoutMs": 120000,
+                    "hint": "Свойства record доступны как p.X и p.Y.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Опишите record Point(int X, int Y), создайте Point(2, 3) и напечатайте сумму координат. Ожидается 5.",
+                    "starterCode": "var p = new Point(2, 3);\n// напечатайте p.X + p.Y\n\nrecord Point(int X, int Y);\n",
+                    "solution": "var p = new Point(2, 3);\nConsole.WriteLine(p.X + p.Y);\n\nrecord Point(int X, int Y);\n",
+                    "expectedStdout": "5",
+                    "timeoutMs": 120000,
+                    "hint": "Свойства record доступны как p.X и p.Y.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -1703,6 +1751,54 @@ export const csharpBasicsCourse: Course = {
                   type: 'note',
                   text: 'Ошибки: `Single()` на данных, где дубликаты допустимы; `First()` на пустой последовательности; `OrderBy(...).First()` вместо `MinBy`; `ToList()` внутри цикла; `Count()` в условии; лямбда с побочным эффектом (`list.Add`) внутри `Select` — при повторном перечислении эффект повторится. Для сортировки строк задавайте `StringComparer.Ordinal`, иначе результат зависит от культуры. Для чтения в EF Core включайте `AsNoTracking`.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Разберите строку \"abc\" через int.Parse, поймайте FormatException и напечатайте bad input.",
+                    "starterCode": "using System;\n\ntry\n{\n    int.Parse(\"abc\");\n}\ncatch (FormatException)\n{\n    // напечатайте bad input\n}\n",
+                    "solution": "using System;\n\ntry\n{\n    int.Parse(\"abc\");\n}\ncatch (FormatException)\n{\n    Console.WriteLine(\"bad input\");\n}\n",
+                    "expectedStdout": "bad input",
+                    "timeoutMs": 120000,
+                    "hint": "Console.WriteLine(\"bad input\") в catch.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Для массива { 1, 2, 3, 4, 5 } напечатайте сумму квадратов чётных чисел. Ожидается 20.",
+                    "starterCode": "using System;\nusing System.Linq;\n\nint[] nums = { 1, 2, 3, 4, 5 };\n// Where + Select + Sum\n",
+                    "solution": "using System;\nusing System.Linq;\n\nint[] nums = { 1, 2, 3, 4, 5 };\nint sum = nums.Where(n => n % 2 == 0).Select(n => n * n).Sum();\nConsole.WriteLine(sum);\n",
+                    "expectedStdout": "20",
+                    "timeoutMs": 120000,
+                    "hint": "Where(n => n % 2 == 0), Select(n => n * n), Sum().",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Для массива { 1, 2, 3, 4, 5 } напечатайте сумму квадратов чётных чисел. Ожидается 20.",
+                    "starterCode": "int[] nums = { 1, 2, 3, 4, 5 };\nint sum = 0;\nforeach (var n in nums.Where(n => n % 2 == 0).Select(n => n * n))\n{\n    // накапливайте sum\n}\nConsole.WriteLine(sum);\n",
+                    "solution": "int[] nums = { 1, 2, 3, 4, 5 };\nint sum = 0;\nforeach (var n in nums.Where(n => n % 2 == 0).Select(n => n * n))\n{\n    sum += n;\n}\nConsole.WriteLine(sum);\n",
+                    "expectedStdout": "20",
+                    "timeoutMs": 120000,
+                    "hint": "Where(n => n % 2 == 0), Select(n => n * n).",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -1915,6 +2011,38 @@ export const csharpBasicsCourse: Course = {
                   type: 'note',
                   text: 'Ошибки: ставить `!` вместо проверки; думать, что NRT проверяет данные из JSON или БД (нужна валидация); включать nullable только в одном файле; игнорировать CS8602; использовать `?.` и затем обращаться к результату как к ненулевому; забыть `[NotNullWhen(true)]` в `Try`-методе и получить ложное предупреждение у вызывающего.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Разберите строку \"abc\" через int.Parse, поймайте FormatException и напечатайте bad input.",
+                    "starterCode": "using System;\n\ntry\n{\n    int.Parse(\"abc\");\n}\ncatch (FormatException)\n{\n    // напечатайте bad input\n}\n",
+                    "solution": "using System;\n\ntry\n{\n    int.Parse(\"abc\");\n}\ncatch (FormatException)\n{\n    Console.WriteLine(\"bad input\");\n}\n",
+                    "expectedStdout": "bad input",
+                    "timeoutMs": 120000,
+                    "hint": "Console.WriteLine(\"bad input\") в catch.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Разберите строку \"abc\" через int.Parse, поймайте FormatException и напечатайте bad input.",
+                    "starterCode": "try\n{\n    int.Parse(\"abc\");\n}\ncatch (FormatException)\n{\n    // напечатайте bad input\n}\n",
+                    "solution": "try\n{\n    int.Parse(\"abc\");\n}\ncatch (FormatException)\n{\n    Console.WriteLine(\"bad input\");\n}\n",
+                    "expectedStdout": "bad input",
+                    "timeoutMs": 120000,
+                    "hint": "Console.WriteLine(\"bad input\") в catch.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -2535,17 +2663,39 @@ export const csharpBasicsCourse: Course = {
                     'Ctrl+C обработан: `Console.CancelKeyPress` выставляет `cts.Cancel()`',
                   ],
                 },
+
+              
                 {
-                  type: 'csharp',
-                  csharp: {
-                    task: 'Напечатайте числа от 1 до 5, каждое с новой строки. Используйте цикл for.',
-                    starterCode: 'for (int i = 1; i <= 5; i++)\n{\n    // вывод\n}\n',
-                    solution: 'for (int i = 1; i <= 5; i++)\n{\n    Console.WriteLine(i);\n}\n',
-                    expectedStdout: '1\n2\n3\n4\n5',
-                    hint: 'Внутри цикла вызовите Console.WriteLine(i).',
-                    forbidden: ['System\\.IO', 'Process'],
-                  },
-                },
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Разберите JSON {\"a\":2,\"b\":3} через System.Text.Json и напечатайте сумму значений. Ожидается 5.",
+                    "starterCode": "using System;\nusing System.Text.Json;\n\nvar doc = JsonDocument.Parse(\"{\\\"a\\\":2,\\\"b\\\":3}\");\nint sum = 0;\n// просуммируйте значения свойств\nConsole.WriteLine(sum);\n",
+                    "solution": "using System;\nusing System.Text.Json;\n\nvar doc = JsonDocument.Parse(\"{\\\"a\\\":2,\\\"b\\\":3}\");\nint sum = 0;\nforeach (var property in doc.RootElement.EnumerateObject())\n{\n    sum += property.Value.GetInt32();\n}\nConsole.WriteLine(sum);\n",
+                    "expectedStdout": "5",
+                    "timeoutMs": 120000,
+                    "hint": "EnumerateObject() и GetInt32().",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Из строки {\"a\":2,\"b\":3} извлеките числа и напечатайте сумму. Ожидается 5.",
+                    "starterCode": "var raw = \"{\\\"a\\\":2,\\\"b\\\":3}\";\nint sum = 0;\nforeach (var part in raw.Trim('{', '}').Split(','))\n{\n    // возьмите часть после : и прибавьте число\n}\nConsole.WriteLine(sum);\n",
+                    "solution": "var raw = \"{\\\"a\\\":2,\\\"b\\\":3}\";\nint sum = 0;\nforeach (var part in raw.Trim('{', '}').Split(','))\n{\n    sum += int.Parse(part.Split(':')[1]);\n}\nConsole.WriteLine(sum);\n",
+                    "expectedStdout": "5",
+                    "timeoutMs": 120000,
+                    "hint": "part.Split(':')[1] и int.Parse.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {

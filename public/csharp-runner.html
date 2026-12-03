@@ -29,13 +29,16 @@
           await ready;
           if (!runner) throw new Error('C#-раннер не инициализирован');
           const result = await runner.run(data.code);
+          const diagnostics = (result.diagnostics ?? []).map((d) =>
+            typeof d === 'string' ? d : d?.message ?? JSON.stringify(d),
+          );
           post({
             type: 'result',
             id: data.id,
             success: !!result.success,
             stdout: result.stdOut ?? '',
             stderr: result.stdErr ?? '',
-            diagnostics: result.diagnostics ?? [],
+            diagnostics,
           });
         } catch (error) {
           post({

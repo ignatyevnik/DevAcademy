@@ -220,6 +220,22 @@ export const csBasicsCourse: Course = {
                     caption: 'Тренажёр: сборка, запуск и код возврата',
                   },
                 },
+              
+                {
+                  "type": "c",
+                  "c": {
+                    "task": "Напечатайте \"Hello, C!\" через printf.",
+                    "starterCode": "#include <stdio.h>\n\nint main(void)\n{\n    // ваш код\n    return 0;\n}\n",
+                    "solution": "#include <stdio.h>\n\nint main(void)\n{\n    printf(\"Hello, C!\\n\");\n    return 0;\n}\n",
+                    "expectedStdout": "Hello, C!",
+                    "timeoutMs": 60000,
+                    "hint": "printf(\"Hello, C!\\n\");",
+                    "forbidden": [
+                      "system\\s*\\(",
+                      "popen\\s*\\("
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -929,6 +945,22 @@ export const csBasicsCourse: Course = {
                   type: 'note',
                   text: 'Отдельная компиляция (`-c`) создаёт объектные файлы, а линковщик собирает их в исполняемый файл. Создайте Makefile и запустите `make`, затем `./stats`. Ошибка `undefined reference to mean` означает, что забыли `stats.o` или не подключили `stats.c`. Ошибка `multiple definition` — что функция определена в заголовке, а не только объявлена. Include guard защищает от повторных объявлений, но не заменяет `static` для внутренних функций. При большом числе заголовков добавьте `-MMD -MP`: компилятор создаст `.d`-файлы с зависимостями, а `-include $(wildcard *.d)` подключит их к Makefile.',
                 },
+              
+                {
+                  "type": "c",
+                  "c": {
+                    "task": "Напишите функцию int max3(int a, int b, int c) и напечатайте максимум для 4, 9 и 2. Ожидается 9.",
+                    "starterCode": "#include <stdio.h>\n\nint max3(int a, int b, int c)\n{\n    // верните максимум\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", max3(4, 9, 2));\n    return 0;\n}\n",
+                    "solution": "#include <stdio.h>\n\nint max3(int a, int b, int c)\n{\n    int m = a > b ? a : b;\n    return m > c ? m : c;\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", max3(4, 9, 2));\n    return 0;\n}\n",
+                    "expectedStdout": "9",
+                    "timeoutMs": 60000,
+                    "hint": "Сравните a с b, затем результат с c.",
+                    "forbidden": [
+                      "system\\s*\\(",
+                      "popen\\s*\\("
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -2026,6 +2058,22 @@ export const csBasicsCourse: Course = {
                   type: 'note',
                   text: 'Размеры и выравнивания зависят от ABI: на 32-битной платформе `long` и указатель могут быть 4 байта, а на 32-битном x86 `double` нередко выравнивают по 4, хотя на x86-64 — по 8. `sizeof` структуры включает padding, а `offsetof` из `<stddef.h>` даёт смещение поля. Для явного контроля в C11 есть спецификатор `_Alignas` и оператор `_Alignof` (макросы `alignas` и `alignof` из `<stdalign.h>`). `__attribute__((packed))` убирает padding, но обращение к невыровненному полю на некоторых архитектурах — аппаратная ошибка или медленный путь, поэтому packed допустим прежде всего для разбора внешнего формата и только через `memcpy`. Не сериализуйте структуру через `fwrite` целиком: padding содержит мусор, а порядок байт зависит от платформы. Используйте типы из `<stdint.h>` и явную сериализацию по полям.',
                 },
+              
+                {
+                  "type": "c",
+                  "c": {
+                    "task": "Опишите struct Point с полями x и y. Создайте точку (2, 3) и напечатайте сумму координат. Ожидается 5.",
+                    "starterCode": "#include <stdio.h>\n\nstruct Point\n{\n    int x;\n    int y;\n};\n\nint main(void)\n{\n    struct Point p = {2, 3};\n    // напечатайте p.x + p.y\n    return 0;\n}\n",
+                    "solution": "#include <stdio.h>\n\nstruct Point\n{\n    int x;\n    int y;\n};\n\nint main(void)\n{\n    struct Point p = {2, 3};\n    printf(\"%d\\n\", p.x + p.y);\n    return 0;\n}\n",
+                    "expectedStdout": "5",
+                    "timeoutMs": 60000,
+                    "hint": "Обращайтесь к полям через p.x и p.y.",
+                    "forbidden": [
+                      "system\\s*\\(",
+                      "popen\\s*\\("
+                    ]
+                  }
+                }
               ],
             },
             {

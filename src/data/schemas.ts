@@ -1,4 +1,4 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
 
 // ─────────────────────────────────────────────
 // TextBlock — блоки теории
@@ -114,7 +114,7 @@ const textBlockSchema = z.discriminatedUnion('type', [
       solution: z.string().min(1, 'csharp.solution пустой'),
       expectedStdout: z.string(),
       normalize: z.enum(['trim', 'lines']).optional(),
-      timeoutMs: z.number().int().min(1000).max(60_000).optional(),
+      timeoutMs: z.number().int().min(1000).max(180_000).optional(),
       hint: z.string().optional(),
       forbidden: z.array(z.string()).optional(),
       caption: z.string().optional(),
@@ -128,7 +128,7 @@ const textBlockSchema = z.discriminatedUnion('type', [
       solution: z.string().min(1, 'c.solution пустой'),
       expectedStdout: z.string(),
       normalize: z.enum(['trim', 'lines']).optional(),
-      timeoutMs: z.number().int().min(1000).max(60_000).optional(),
+      timeoutMs: z.number().int().min(1000).max(180_000).optional(),
       hint: z.string().optional(),
       forbidden: z.array(z.string()).optional(),
       caption: z.string().optional(),
@@ -514,3 +514,4 @@ export const courseSchema = z
       });
     }
   });
+

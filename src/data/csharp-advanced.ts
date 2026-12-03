@@ -534,6 +534,22 @@ export const csharpAdvancedCourse: Course = {
                   type: 'note',
                   text: 'В ASP.NET Core не возвращайте `IAsyncEnumerable<T>` из экшена, если клиент не умеет streaming: сериализация начнётся, а ошибка после первых байт уже не превратится в 500. Для EF Core используйте `AsAsyncEnumerable()` и не забывайте про `CancellationToken` — он должен дойти до каждого `await`. `Channel` хорошо подходит для фоновой обработки: HTTP-запрос только пишет в очередь, а `BackgroundService` читает и обрабатывает с ограничением параллелизма.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Отсортируйте имена { \"bob\", \"ana\" } по алфавиту и напечатайте их в верхнем регистре через запятую. Ожидается ANA,BOB.",
+                    "starterCode": "using System;\nusing System.Linq;\n\nstring[] names = { \"bob\", \"ana\" };\n// OrderBy + Select + string.Join\n",
+                    "solution": "using System;\nusing System.Linq;\n\nstring[] names = { \"bob\", \"ana\" };\nConsole.WriteLine(string.Join(\",\", names.OrderBy(n => n).Select(n => n.ToUpperInvariant())));\n",
+                    "expectedStdout": "ANA,BOB",
+                    "timeoutMs": 120000,
+                    "hint": "string.Join(\",\", ...) и ToUpperInvariant().",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -719,6 +735,38 @@ export const csharpAdvancedCourse: Course = {
                     'При 100+ инстансах приложения пул соединений должен вписываться в лимит БД.',
                   ],
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Отсортируйте имена { \"bob\", \"ana\" } по алфавиту и напечатайте их в верхнем регистре через запятую. Ожидается ANA,BOB.",
+                    "starterCode": "using System;\nusing System.Linq;\n\nstring[] names = { \"bob\", \"ana\" };\n// OrderBy + Select + string.Join\n",
+                    "solution": "using System;\nusing System.Linq;\n\nstring[] names = { \"bob\", \"ana\" };\nConsole.WriteLine(string.Join(\",\", names.OrderBy(n => n).Select(n => n.ToUpperInvariant())));\n",
+                    "expectedStdout": "ANA,BOB",
+                    "timeoutMs": 120000,
+                    "hint": "string.Join(\",\", ...) и ToUpperInvariant().",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Отсортируйте имена { \"bob\", \"ana\" } по алфавиту и напечатайте их в верхнем регистре через запятую. Ожидается ANA,BOB.",
+                    "starterCode": "string[] names = { \"bob\", \"ana\" };\n// OrderBy + Select + string.Join\n",
+                    "solution": "string[] names = { \"bob\", \"ana\" };\nConsole.WriteLine(string.Join(\",\", names.OrderBy(n => n).Select(n => n.ToUpperInvariant())));\n",
+                    "expectedStdout": "ANA,BOB",
+                    "timeoutMs": 120000,
+                    "hint": "string.Join(\",\", ...) и ToUpperInvariant().",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -1857,17 +1905,39 @@ export const csharpAdvancedCourse: Course = {
                   type: 'note',
                   text: 'В CI кэшируйте NuGet и публикуйте TRX/coverage как артефакты. Флакующий тест не «перезапускайте до зелёного» — изолируйте или удалите: он маскирует реальные гонки и обесценивает красный CI.',
                 },
+
+              
                 {
-                  type: 'csharp',
-                  csharp: {
-                    task: 'Выведите сумму чисел от 1 до 10. Ожидается 55.',
-                    starterCode: 'int sum = 0;\nfor (int i = 1; i <= 10; i++)\n{\n    // накопление\n}\nConsole.WriteLine(sum);\n',
-                    solution: 'int sum = 0;\nfor (int i = 1; i <= 10; i++)\n{\n    sum += i;\n}\nConsole.WriteLine(sum);\n',
-                    expectedStdout: '55',
-                    hint: 'В цикле добавьте i к sum.',
-                    forbidden: ['System\\.IO', 'Process'],
-                  },
-                },
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Напишите локальную функцию AssertEqual(expected, actual), которая кидает исключение при расхождении. Проверьте 2 + 3 == 5 и напечатайте OK.",
+                    "starterCode": "using System;\n\nAssertEqual(2 + 3, 5);\nConsole.WriteLine(\"OK\");\n\nstatic void AssertEqual(int expected, int actual)\n{\n    // сравните и бросьте Exception\n}\n",
+                    "solution": "using System;\n\nAssertEqual(2 + 3, 5);\nConsole.WriteLine(\"OK\");\n\nstatic void AssertEqual(int expected, int actual)\n{\n    if (expected != actual)\n        throw new Exception($\"expected {expected}, got {actual}\");\n}\n",
+                    "expectedStdout": "OK",
+                    "timeoutMs": 120000,
+                    "hint": "if (expected != actual) throw new Exception(...).",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
+              ,
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Напишите локальную функцию AssertEqual(expected, actual), которая кидает исключение при расхождении. Проверьте 2 + 3 == 5 и напечатайте OK.",
+                    "starterCode": "AssertEqual(2 + 3, 5);\nConsole.WriteLine(\"OK\");\n\nstatic void AssertEqual(int expected, int actual)\n{\n    // сравните и бросьте Exception\n}\n",
+                    "solution": "AssertEqual(2 + 3, 5);\nConsole.WriteLine(\"OK\");\n\nstatic void AssertEqual(int expected, int actual)\n{\n    if (expected != actual)\n        throw new Exception($\"expected {expected}, got {actual}\");\n}\n",
+                    "expectedStdout": "OK",
+                    "timeoutMs": 120000,
+                    "hint": "if (expected != actual) throw new Exception(...).",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
