@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { QuizView } from './StepContent';
 import { ProgressProvider } from '@/lib/progress';
 import { ExamModeProvider } from '@/lib/exam-mode';
-import type { Step } from '@/data';
+import type { ClozeQuiz, Step } from '@/data';
 
 const singleStep: Step = {
   id: 'q-single-1',
@@ -62,7 +62,7 @@ const matchingStep: Step = {
   },
 };
 
-function makeClozeStep(id: string, blanks: number): Step {
+function makeClozeStep(id: string, blanks: number): Extract<Step, { type: 'quiz' }> {
   return {
     id,
     title: 'Проверь себя',
@@ -162,7 +162,7 @@ describe('QuizView: вне экзамена', () => {
 
   it('растягивает пропуск под длинную подсказку', () => {
     const step = makeClozeStep('cloze-wide', 1);
-    step.quiz.blanks[0] = { accepted: ['a'], hint: 'довольно длинная подсказка' };
+    step.quiz = { ...step.quiz, blanks: [{ accepted: ['a'], hint: 'довольно длинная подсказка' }] } as ClozeQuiz;
     renderQuiz(step);
 
     const input = screen.getByLabelText('Пропуск 1');
