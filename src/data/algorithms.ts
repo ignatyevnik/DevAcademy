@@ -2092,7 +2092,7 @@ export const algorithmsCourse: Course = {
                 },
                 {
                   type: 'mermaid',
-                  code: 'flowchart TD\n    A[lo hi: ответ внутри] --> B{lo < hi}\n    B -->|да| C[mid]\n    C --> D{ok(mid)}\n    D -->|да| E[hi = mid]\n    D -->|нет| F[lo = mid + 1]\n    E --> B\n    F --> B\n    B -->|нет| G[ответ lo]',
+                  code: 'flowchart TD\n    A[lo hi: ответ внутри] --> B{lo < hi}\n    B -->|да| C[mid]\n    C --> D{"ok(mid)"}\n    D -->|да| E[hi = mid]\n    D -->|нет| F[lo = mid + 1]\n    E --> B\n    F --> B\n    B -->|нет| G[ответ lo]',
                   caption: 'Один цикл — одна граница',
                 },
                 {

@@ -710,7 +710,7 @@ export const dockerCourse: Course = {
                 {
                   type: 'mermaid',
                   caption: 'Compose: сервисы, сеть, volume',
-                  code: 'graph TD\n    User["Пользователь<br/>localhost:8080"] -->|"ports: 8080:8000"| App\n    subgraph Net["Общая сеть (создаёт compose)"\n        App["app:8000<br/>build: ."]\n        DB["db:5432<br/>postgres:16"]\n    end\n    App -->|"DATABASE_URL=<br/>postgres://...@db:5432"| DB\n    DB --> Vol[("volume pgdata<br/>/var/lib/postgresql/data")]',
+                  code: 'graph TD\n    User["Пользователь<br/>localhost:8080"] -->|"ports: 8080:8000"| App\n    subgraph Net["Общая сеть (создаёт compose)"]\n        App["app:8000<br/>build: ."]\n        DB["db:5432<br/>postgres:16"]\n    end\n    App -->|"DATABASE_URL=<br/>postgres://...@db:5432"| DB\n    DB --> Vol[("volume pgdata<br/>/var/lib/postgresql/data")]',
                 },
                 {
                   type: 'code',

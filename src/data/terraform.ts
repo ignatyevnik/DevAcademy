@@ -1,4 +1,4 @@
-import type { Course } from './types';
+﻿import type { Course } from './types';
 
 export const terraformBasicsCourse: Course = {
   slug: 'terraform-basics',
@@ -1094,7 +1094,7 @@ export const terraformBasicsCourse: Course = {
                 {
                   type: 'mermaid',
                   caption: 'count и for_each: сколько ресурсов и как их адресовать',
-                  code: 'graph LR\n  Cnt["count = 3"] --> R1["aws_instance.web[0]"]\n  Cnt --> R2["aws_instance.web[1]"]\n  Cnt --> R3["aws_instance.web[2]"]\n  FE["for_each = tomap({a=1,b=2})"] --> F1["aws_instance.web[\\"a\\"]"]\n  FE --> F2["aws_instance.web[\\"b\\"]"]',
+                  code: 'graph LR\n  Cnt["count = 3"] --> R1["aws_instance.web[0]"]\n  Cnt --> R2["aws_instance.web[1]"]\n  Cnt --> R3["aws_instance.web[2]"]\n  FE["for_each = tomap({a=1,b=2})"] --> F1["aws_instance.web[\'a\']"]\n  FE --> F2["aws_instance.web[\'b\']"]',
                 },
                 {
                   type: 'code',

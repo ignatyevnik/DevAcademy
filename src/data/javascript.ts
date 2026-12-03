@@ -1990,7 +1990,7 @@ export const javascriptCourse: Course = {
                 {
                   type: 'mermaid',
                   caption: 'Путь кода от исходников до браузера',
-                  code: 'flowchart LR\n  A[src/*.js] --> B[Vite dev: esbuild + HMR]\n  A --> C[Vite build: Rollup]\n  C --> D[dist/assets/*.js и *.css]\n  C --> E[ленивые чанки из import()]\n  D --> F[браузер]\n  G[ESLint] --> A\n  H[Prettier] --> A',
+                  code: 'flowchart LR\n  A["src/*.js"] --> B["Vite dev: esbuild + HMR"]\n  A --> C["Vite build: Rollup"]\n  C --> D["dist/assets/*.js и *.css"]\n  C --> E["ленивые чанки из import()"]\n  D --> F["браузер"]\n  G["ESLint"] --> A\n  H["Prettier"] --> A',
                 },
                 {
                   type: 'code',

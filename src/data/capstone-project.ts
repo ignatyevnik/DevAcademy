@@ -933,7 +933,7 @@ export const capstoneProjectCourse: Course = {
                 },
                 {
                   type: 'mermaid',
-                  code: 'sequenceDiagram\n  participant API\n  participant DB as PostgreSQL\n  participant Relay\n  participant Broker\n  API->>DB: BEGIN; INSERT order; INSERT outbox; COMMIT\n  Relay->>DB: SELECT ... FOR UPDATE SKIP LOCKED\n  Relay->>Broker: publish event_id\n  Relay->>DB: UPDATE outbox SET published_at\n  Broker->>Consumer: deliver (at-least-once)\n  Consumer->>DB: INSERT processed(event_id) ON CONFLICT DO NOTHING',
+                  code: 'sequenceDiagram\n  participant API\n  participant DB as PostgreSQL\n  participant Relay\n  participant Broker\n  API->>DB: BEGIN, INSERT order, INSERT outbox, COMMIT\n  Relay->>DB: SELECT ... FOR UPDATE SKIP LOCKED\n  Relay->>Broker: publish event_id\n  Relay->>DB: UPDATE outbox SET published_at\n  Broker->>Consumer: deliver (at-least-once)\n  Consumer->>DB: INSERT processed(event_id) ON CONFLICT DO NOTHING',
                   caption: 'Состояние и событие фиксируются вместе; доставка — отдельный процесс.',
                 },
                 {

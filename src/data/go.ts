@@ -2019,7 +2019,7 @@ export const goCourse: Course = {
                 },
                 {
                   type: 'mermaid',
-                  code: 'flowchart LR\n  A[ListOrders] --> B{цикл по заказам}\n  B -->|запрос user на каждый| C[1 + N запросов]\n  B -->|JOIN или ANY(ids)| D[2 запроса]\n  C --> E[latency растёт линейно]\n  D --> F[предсказуемый p95]',
+                  code: 'flowchart LR\n  A[ListOrders] --> B{цикл по заказам}\n  B -->|запрос user на каждый| C[1 + N запросов]\n  B -->|"JOIN или ANY(ids)"| D[2 запроса]\n  C --> E[latency растёт линейно]\n  D --> F[предсказуемый p95]',
                   caption: 'N+1 против пакетной выборки',
                 },
               ],
