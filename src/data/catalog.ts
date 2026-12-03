@@ -791,6 +791,25 @@ export const baseCatalog: CourseMeta[] = [
     "lessons": 10,
     "steps": 50,
     "minutes": 300
+  },
+  {
+    "slug": "nextjs",
+    "title": "Next.js: App Router и серверный React",
+    "subtitle": "Server Components, данные, Server Actions, маршруты и деплой",
+    "description": "Практический курс по Next.js для тех, кто уже знает React: App Router, layouts и pages, Server Components и клиентские границы, загрузка и кэширование данных, loading/error/not-found, Server Actions и формы, динамические маршруты, Route Handlers, middleware, тестирование и деплой.",
+    "level": "Средний",
+    "tags": [
+      "Next.js",
+      "React",
+      "App Router",
+      "SSR",
+      "Fullstack"
+    ],
+    "accent": "#111111",
+    "icon": "nextjs",
+    "lessons": 12,
+    "steps": 60,
+    "minutes": 420
   }
 ];
 

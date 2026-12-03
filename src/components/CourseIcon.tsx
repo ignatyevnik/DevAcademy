@@ -610,6 +610,14 @@ export function CourseIcon({
           </g>
         </svg>
       );
+    case 'nextjs':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill={accent} />
+          <path d="M15 34V14h3.6l14 20H29L15 14" fill="none" stroke="#fff" strokeWidth="2.6" />
+          <path d="M31 14h3v20h-3z" fill="#fff" />
+        </svg>
+      );
     case 'js':
       return (
         <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">

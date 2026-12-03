@@ -114,6 +114,7 @@ export type CourseIcon =
   | 'js'
   | 'ts'
   | 'react'
+  | 'nextjs'
   | 'capstone'
   | 'csharp';
 

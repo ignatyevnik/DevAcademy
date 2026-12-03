@@ -467,12 +467,13 @@ export const courseSchema = z
         'js',
         'ts',
         'react',
+        'nextjs',
         'capstone',
         'csharp',
       ],
       {
         message:
-          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior | fastapi | redis | api | sre | aws | go | broker | mongo | algo | html | js | ts | react | capstone | csharp',
+          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior | fastapi | redis | api | sre | aws | go | broker | mongo | algo | html | js | ts | react | nextjs | capstone | csharp',
       },
     ),
     modules: z.array(moduleSchema).min(1, 'course: нужен хотя бы 1 модуль'),
