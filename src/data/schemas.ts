@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 
 // ─────────────────────────────────────────────
 // TextBlock — блоки теории
@@ -101,6 +101,34 @@ const textBlockSchema = z.discriminatedUnion('type', [
           }),
         )
         .min(1, 'runtime.tests: нужен хотя бы 1 тест'),
+      hint: z.string().optional(),
+      forbidden: z.array(z.string()).optional(),
+      caption: z.string().optional(),
+    }),
+  }),
+  z.object({
+    type: z.literal('csharp'),
+    csharp: z.object({
+      task: z.string().min(1, 'csharp.task пустой'),
+      starterCode: z.string().optional(),
+      solution: z.string().min(1, 'csharp.solution пустой'),
+      expectedStdout: z.string(),
+      normalize: z.enum(['trim', 'lines']).optional(),
+      timeoutMs: z.number().int().min(1000).max(60_000).optional(),
+      hint: z.string().optional(),
+      forbidden: z.array(z.string()).optional(),
+      caption: z.string().optional(),
+    }),
+  }),
+  z.object({
+    type: z.literal('c'),
+    c: z.object({
+      task: z.string().min(1, 'c.task пустой'),
+      starterCode: z.string().optional(),
+      solution: z.string().min(1, 'c.solution пустой'),
+      expectedStdout: z.string(),
+      normalize: z.enum(['trim', 'lines']).optional(),
+      timeoutMs: z.number().int().min(1000).max(60_000).optional(),
       hint: z.string().optional(),
       forbidden: z.array(z.string()).optional(),
       caption: z.string().optional(),

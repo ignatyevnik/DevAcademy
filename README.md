@@ -427,9 +427,27 @@ const baseCourses: Course[] = [
 - В песочнице отключены `fetch`, `XMLHttpRequest` и `WebSocket`; `console.log` перехватывается и показывается в UI.
 - `tests` — массив `{ name?, args, expected }`; сравнение глубокое (массивы, объекты, `NaN`).
 
-## C# и C: статические задания
+## C и C#: WebAssembly-раннеры
 
-C# и C-курсы используют теорию, `code`-квизы со `starterCode`/`mustInclude` и `terminal`-задачи с `dotnet`/`gcc`. Исполняемого C/C#-рантайма в браузере нет, поэтому практика проверяется статически и командами терминала.
+C и C# выполняются прямо в браузере, без внешнего сервиса:
+
+- **C** — `@live-codes/clang-wasm` (Clang 22 в WASM) в Web Worker. Ассеты лежат в `public/clang`, ~28 МБ; загружаются при первом запуске C-задачи с прогрессом и кэшируются Service Worker’ом.
+- **C#** — Roslyn на .NET WASM в изолированном iframe (`public/csharp-runner.html`), ~40 МБ; прогресс загрузки показывается в карточке задачи.
+
+```ts
+{
+  type: 'c', // или 'csharp'
+  c: {
+    task: 'Напечатайте Hello, C!',
+    starterCode: '#include <stdio.h>\n\nint main(void)\n{\n    printf("Hello, C!\\n");\n    return 0;\n}\n',
+    solution: '...',
+    expectedStdout: 'Hello, C!',
+    timeoutMs: 60000,
+  },
+}
+```
+
+Обе песочницы сверяют stdout, показывают stderr/exit code и эталон после двух неудач. Первая загрузка тяжёлая, поэтому в приложении есть стартовый splash и прогресс в карточке задачи.
 
 ## Как добавить диаграмму (Mermaid)
 

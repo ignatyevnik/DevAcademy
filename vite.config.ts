@@ -64,6 +64,34 @@ export default defineConfig({
               },
             },
           },
+          {
+            urlPattern: /\/clang\/.*/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "clang-wasm-cache",
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /https:\/\/thescienceofcode\.com\/csharp-wasm\/.*/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "csharp-wasm-cache",
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
         ],
       },
       devOptions: {

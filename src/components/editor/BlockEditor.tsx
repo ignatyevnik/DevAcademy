@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { SandboxEditor } from '@/components/editor/SandboxEditor';
 import { PythonEditor } from '@/components/editor/PythonEditor';
 import { RuntimeEditor } from '@/components/editor/RuntimeEditor';
+import { ConsoleTaskEditor } from '@/components/editor/ConsoleTaskEditor';
 import { TerminalEditor } from '@/components/editor/TerminalEditor';
 import type { TextBlock } from '@/data';
 
@@ -208,6 +209,14 @@ export function BlockEditor({ block, onChange, onDelete }: Props) {
 
       {block.type === 'runtime' && (
         <RuntimeEditor runtime={block.runtime} onChange={(next) => field('runtime', next)} />
+      )}
+
+      {block.type === 'c' && (
+        <ConsoleTaskEditor block={block.c} language="c" onChange={(next) => field('c', next)} />
+      )}
+
+      {block.type === 'csharp' && (
+        <ConsoleTaskEditor block={block.csharp} language="csharp" onChange={(next) => field('csharp', next)} />
       )}
 
       {block.type === 'terminal' && (

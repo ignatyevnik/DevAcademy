@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>C# runner</title>
+  </head>
+  <body>
+    <script type="module">
+      const RUNNER_URL = 'https://thescienceofcode.com/csharp-wasm/runner.js';
+      let runner = null;
+
+      const post = (message) => parent.postMessage(message, '*');
+
+      const ready = (async () => {
+        const { init } = await import(/* @vite-ignore */ RUNNER_URL);
+        runner = await init({
+          onProgress: (loaded, total) => post({ type: 'progress', loaded, total }),
+        });
+        post({ type: 'ready' });
+      })().catch((error) => {
+        post({ type: 'error', error: error instanceof Error ? error.message : String(error) });
+        throw error;
+      });
+
+      window.addEventListener('message', async (event) => {
+        const data = event.data;
+        if (!data || data.type !== 'run') return;
+        try {
+          await ready;
+          if (!runner) throw new Error('C#-раннер не инициализирован');
+          const result = await runner.run(data.code);
+          post({
+            type: 'result',
+            id: data.id,
+            success: !!result.success,
+            stdout: result.stdOut ?? '',
+            stderr: result.stdErr ?? '',
+            diagnostics: result.diagnostics ?? [],
+          });
+        } catch (error) {
+          post({
+            type: 'result',
+            id: data.id,
+            success: false,
+            stdout: '',
+            stderr: '',
+            diagnostics: [],
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      });
+
+      // Сообщаем родителю, что страница готова принимать сообщения.
+      post({ type: 'frame-ready' });
+    </script>
+  </body>
+</html>
