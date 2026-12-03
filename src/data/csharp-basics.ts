@@ -2513,6 +2513,17 @@ export const csharpBasicsCourse: Course = {
                     'Ctrl+C обработан: `Console.CancelKeyPress` выставляет `cts.Cancel()`',
                   ],
                 },
+                {
+                  type: 'csharp',
+                  csharp: {
+                    task: 'Напечатайте числа от 1 до 5, каждое с новой строки. Используйте цикл for.',
+                    starterCode: 'for (int i = 1; i <= 5; i++)\n{\n    // вывод\n}\n',
+                    solution: 'for (int i = 1; i <= 5; i++)\n{\n    Console.WriteLine(i);\n}\n',
+                    expectedStdout: '1\n2\n3\n4\n5',
+                    hint: 'Внутри цикла вызовите Console.WriteLine(i).',
+                    forbidden: ['System\\.IO', 'Process'],
+                  },
+                },
               ],
             },
             {

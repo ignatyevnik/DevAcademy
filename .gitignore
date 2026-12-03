@@ -2,6 +2,8 @@
 node_modules/
 dist/
 coverage/
+judge/bin/
+judge/obj/
 
 # Служебные каталоги DSH (DeepSeek Harness)
 .dsh-plugins/

@@ -1846,6 +1846,17 @@ export const csharpAdvancedCourse: Course = {
                   type: 'note',
                   text: 'В CI кэшируйте NuGet и публикуйте TRX/coverage как артефакты. Флакующий тест не «перезапускайте до зелёного» — изолируйте или удалите: он маскирует реальные гонки и обесценивает красный CI.',
                 },
+                {
+                  type: 'csharp',
+                  csharp: {
+                    task: 'Выведите сумму чисел от 1 до 10. Ожидается 55.',
+                    starterCode: 'int sum = 0;\nfor (int i = 1; i <= 10; i++)\n{\n    // накопление\n}\nConsole.WriteLine(sum);\n',
+                    solution: 'int sum = 0;\nfor (int i = 1; i <= 10; i++)\n{\n    sum += i;\n}\nConsole.WriteLine(sum);\n',
+                    expectedStdout: '55',
+                    hint: 'В цикле добавьте i к sum.',
+                    forbidden: ['System\\.IO', 'Process'],
+                  },
+                },
               ],
             },
             {

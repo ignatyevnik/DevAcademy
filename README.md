@@ -426,7 +426,40 @@ const baseCourses: Course[] = [
 - Воркер создаётся на каждый запуск: бесконечный цикл снимается `terminate` по таймауту 5 с.
 - В песочнице отключены `fetch`, `XMLHttpRequest` и `WebSocket`; `console.log` перехватывается и показывается в UI.
 - `tests` — массив `{ name?, args, expected }`; сравнение глубокое (массивы, объекты, `NaN`).
-- Новый язык (например, C#) подключается отдельным runner'ом: нужен транспайлер/рантайм и собственный worker; для C# курсы сейчас используют theory + `code`-квизы и `dotnet`-команды, без исполнения в браузере.
+
+## C#-задания и judge-сервис
+
+Для C# используется отдельный self-hosted judge: браузер не может надёжно компилировать C# офлайн, поэтому код уходит в ASP.NET Core-сервис (`judge/`), который запускает `dotnet run` и возвращает `stdout/stderr/exitCode`.
+
+```ts
+{
+  type: 'csharp',
+  csharp: {
+    task: 'Напечатайте числа от 1 до 5',
+    starterCode: 'for (int i = 1; i <= 5; i++)\n{\n    // вывод\n}\n',
+    solution: 'for (int i = 1; i <= 5; i++)\n{\n    Console.WriteLine(i);\n}\n',
+    expectedStdout: '1\n2\n3\n4\n5',
+    timeoutMs: 10000,
+    forbidden: ['System\\.IO', 'Process'],
+  },
+}
+```
+
+Запуск сервиса:
+
+```bash
+npm run judge                       # dotnet run --project judge
+# или
+dotnet run --project judge/Judge.csproj --urls http://127.0.0.1:5188
+```
+
+Клиент по умолчанию использует `http://127.0.0.1:5188`; для другого адреса задайте `VITE_JUDGE_URL` при сборке:
+
+```bash
+VITE_JUDGE_URL=https://judge.example.com npm run build
+```
+
+Сервис исполняет произвольный C#-код, поэтому в интернет его можно выставлять только в изолированном контейнере/VM с лимитами, `JUDGE_API_KEY` и ограниченным CORS — подробности в [judge/README.md](judge/README.md).
 
 ## Как добавить диаграмму (Mermaid)
 

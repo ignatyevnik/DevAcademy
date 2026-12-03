@@ -9,6 +9,7 @@ export type TextBlock =
   | { type: 'mermaid'; code: string; caption?: string }
   | { type: 'python'; python: PythonBlock }
   | { type: 'runtime'; runtime: RuntimeBlock }
+  | { type: 'csharp'; csharp: CSharpBlock }
   | { type: 'sandbox'; sandbox: SandboxBlock }
   | { type: 'terminal'; terminal: TerminalBlock };
 
@@ -232,6 +233,20 @@ export interface RuntimeBlock {
   /** Имя функции, которую реализует пользователь. По умолчанию solve. */
   functionName?: string;
   tests: RuntimeTest[];
+  hint?: string;
+  forbidden?: string[];
+  caption?: string;
+}
+
+export interface CSharpBlock {
+  task: string;
+  starterCode?: string;
+  solution: string;
+  /** Ожидаемый stdout (сравнивается после нормализации). */
+  expectedStdout: string;
+  /** trim — обрезать края, lines — ещё и пробелы в конце строк. */
+  normalize?: 'trim' | 'lines';
+  timeoutMs?: number;
   hint?: string;
   forbidden?: string[];
   caption?: string;
