@@ -78,7 +78,7 @@ export function RuntimeView({ runtime, onResult }: Props) {
   const fnName = runtime.functionName ?? 'solve';
 
   return (
-    <div className="my-6 overflow-hidden rounded-xl border border-border bg-card">
+    <div className="my-6 overflow-hidden rounded-xl border border-border bg-card" aria-busy={running}>
       <div className="border-b border-border p-5">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
@@ -109,39 +109,39 @@ export function RuntimeView({ runtime, onResult }: Props) {
         />
 
         <div className="flex flex-wrap gap-2">
-          <Button onClick={handleRun} variant="outline" disabled={!code.trim() || running}>
+          <Button onClick={handleRun} variant="outline" disabled={!code.trim() || running} className="min-h-[44px]">
             {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
             Выполнить
           </Button>
-          <Button onClick={handleCheck} disabled={!code.trim() || running}>
+          <Button onClick={handleCheck} disabled={!code.trim() || running} className="min-h-[44px]">
             {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
             Проверить
           </Button>
           {failed >= 2 && !showSolution && (
-            <Button variant="ghost" onClick={() => setShowSolution(true)}>
+            <Button variant="ghost" onClick={() => setShowSolution(true)} className="min-h-[44px]">
               Показать решение
             </Button>
           )}
           {code !== (runtime.starterCode ?? '') && (
-            <Button variant="ghost" onClick={() => setCode(runtime.starterCode ?? '')}>
+            <Button variant="ghost" onClick={() => setCode(runtime.starterCode ?? '')} className="min-h-[44px]">
               <RotateCcw className="h-4 w-4" /> Сбросить
             </Button>
           )}
         </div>
 
         {result?.error && (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          <div role="alert" aria-live="assertive" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
             <pre className="whitespace-pre-wrap font-mono">{result.error}</pre>
           </div>
         )}
 
         {check === 'ok' && (
-          <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
+          <div role="status" aria-live="polite" className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
             <span className="font-semibold text-primary">Верно.</span> Все тесты прошли.
           </div>
         )}
         {check === 'fail' && !result?.error && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          <div role="status" aria-live="polite" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
             <span className="font-semibold">Пока не совпадает.</span> Посмотрите, какой тест
             расходится с ожиданием.
           </div>
@@ -150,6 +150,7 @@ export function RuntimeView({ runtime, onResult }: Props) {
         {result && result.results.length > 0 && (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
+              <caption className="sr-only">Результаты тестов задачи</caption>
               <thead className="bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Тест</th>
