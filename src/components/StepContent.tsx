@@ -847,17 +847,24 @@ function ClozeStep({ slug, stepId, quiz, onResult }: { slug: string; stepId: str
         {parts.map((part, i) => (
           <span key={i}>
             <InlineText text={part} />
-            {i < quiz.blanks.length && (
-              <input
-                type="text"
-                value={vals[i] ?? ''}
-                disabled={locked}
-                onChange={e => { const n = [...vals]; n[i] = e.target.value; setVals(n); setChecked(false); setOk(false); }}
-                placeholder={quiz.blanks[i].hint || '...'}
-                className="mx-1 inline-block w-24 rounded border-b-2 border-primary bg-transparent px-1 text-center font-mono text-sm outline-none focus:bg-background"
-                aria-label={`Пропуск ${i + 1}`}
-              />
-            )}
+            {i < quiz.blanks.length && (() => {
+              // Ширина по подсказке/введённому тексту: placeholder не должен
+              // обрезаться, а ответ — расти по мере ввода.
+              const text = vals[i] || quiz.blanks[i].hint || '...';
+              const width = Math.max(4, Math.min(32, text.length + 1));
+              return (
+                <input
+                  type="text"
+                  value={vals[i] ?? ''}
+                  disabled={locked}
+                  onChange={e => { const n = [...vals]; n[i] = e.target.value; setVals(n); setChecked(false); setOk(false); }}
+                  placeholder={quiz.blanks[i].hint || '...'}
+                  style={{ width: `${width}ch` }}
+                  className="mx-1 inline-block max-w-full rounded border-b-2 border-primary bg-transparent px-1 text-center font-mono text-sm outline-none focus:bg-background"
+                  aria-label={`Пропуск ${i + 1}`}
+                />
+              );
+            })()}
           </span>
         ))}
       </div>

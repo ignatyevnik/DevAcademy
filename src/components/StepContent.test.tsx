@@ -160,6 +160,15 @@ describe('QuizView: вне экзамена', () => {
     expect(values).not.toEqual(['Один', 'Два', 'Три']);
   });
 
+  it('растягивает пропуск под длинную подсказку', () => {
+    const step = makeClozeStep('cloze-wide', 1);
+    step.quiz.blanks[0] = { accepted: ['a'], hint: 'довольно длинная подсказка' };
+    renderQuiz(step);
+
+    const input = screen.getByLabelText('Пропуск 1');
+    expect(input.style.width).toBe(`${'довольно длинная подсказка'.length + 1}ch`);
+  });
+
   it('сбрасывает cloze при смене шага с другим числом пропусков', () => {
     const onResult = vi.fn();
     const first = makeClozeStep('cloze-1', 2);
