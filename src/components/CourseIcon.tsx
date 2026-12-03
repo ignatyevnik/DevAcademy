@@ -643,6 +643,15 @@ export function CourseIcon({
           <path d="M14 25l7 7 14-16" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
+    case 'data':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <ellipse cx="24" cy="12" rx="14" ry="6" fill={accent} />
+          <path d="M10 12v10c0 3.3 6.3 6 14 6s14-2.7 14-6V12" fill={accent} opacity="0.85" />
+          <path d="M10 22v10c0 3.3 6.3 6 14 6s14-2.7 14-6V22" fill={accent} opacity="0.6" />
+          <ellipse cx="24" cy="12" rx="14" ry="6" fill="none" stroke="#fff" strokeWidth="1.5" opacity="0.7" />
+        </svg>
+      );
     case 'js':
       return (
         <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">

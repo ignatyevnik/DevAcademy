@@ -42,7 +42,7 @@
 
 ## Возможности
 
-- 📚 **46 курсов** в 10 категориях, **705 уроков**
+- 📚 **47 курсов** в 10 категориях, **715 уроков**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`, выполняются тесты)
@@ -60,7 +60,7 @@
 
 ## Каталог курсов
 
-**46 курсов, 705 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**47 курсов, 715 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -81,6 +81,7 @@
 | PostgreSQL: глубоко | 20 | MVCC, WAL, VACUUM, EXPLAIN BUFFERS, партиционирование, репликация, PgBouncer |
 | Redis: кэш, структуры данных и стримы | 14 | Структуры, TTL/eviction, cache-aside, rate limiting, RDB/AOF, Sentinel, Cluster, Streams |
 | MongoDB и NoSQL | 12 | Документная модель, CRUD, индексы, aggregation, транзакции, replica set, шардирование, эксплуатация |
+| Data engineering: пайплайны и хранилища | 10 | DWH и lakehouse, star/SCD, ETL/ELT, Airflow, dbt, качество данных, Kafka и стриминг, стоимость и governance |
 
 ### Языки
 
@@ -174,6 +175,7 @@
 | **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |
 | **Go / Backend** | Git → Linux → Сети → Go → Проектирование API → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → Observability → System Design → Проектный практикум |
 | **Backend Node.js** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Node.js: бэкенд → Проектирование API → Redis → Docker → Observability → Проектный практикум |
+| **Data Engineering** | SQL → SQL: продвинуто → PostgreSQL: глубоко → Python: база → Data Engineering → Kafka → Docker → Observability → Проектный практикум |
 | **Backend Python** | Git → Linux → Python: база → Python: продвинуто → FastAPI и async backend → Проектирование API → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → MongoDB → Docker → Проектирование → System Design → Terraform → Kafka → RabbitMQ и NATS → Проектный практикум |
 | **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → AI-агенты → Практический ИИ |
 
@@ -242,7 +244,7 @@ DevAcademy/
 │   │   ├── schemas.ts        # Zod-схемы для валидации контента
 │   │   ├── validate.ts       # validateAllCourses
 │   │   ├── categories.ts     # 10 категорий + маппинг slug → категория
-│   │   └── tracks.ts         # 12 треков
+│   │   └── tracks.ts         # 13 треков
 │   ├── lib/
 │   │   ├── progress.tsx      # прогресс, SRS, заметки, закладки
 │   │   ├── progress-io.ts    # экспорт/импорт прогресса (JSON) + санитизация

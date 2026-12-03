@@ -867,6 +867,25 @@ export const baseCatalog: CourseMeta[] = [
     "lessons": 8,
     "steps": 40,
     "minutes": 240
+  },
+  {
+    "slug": "data-engineering",
+    "title": "Data engineering: пайплайны и хранилища",
+    "subtitle": "DWH, ETL/ELT, Airflow, dbt, качество данных и стриминг",
+    "description": "Практический курс по data engineering: жизненный цикл данных и хранилища, моделирование DWH и SCD, ETL/ELT и инкрементальные загрузки, Airflow и dbt, качество данных и контракты, Kafka и потоковая обработка, оркестрация, стоимость и итоговый пайплайн.",
+    "level": "Средний",
+    "tags": [
+      "Data Engineering",
+      "DWH",
+      "Airflow",
+      "dbt",
+      "Kafka"
+    ],
+    "accent": "#0EA5E9",
+    "icon": "data",
+    "lessons": 10,
+    "steps": 50,
+    "minutes": 300
   }
 ];
 

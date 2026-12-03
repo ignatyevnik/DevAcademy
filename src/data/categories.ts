@@ -19,8 +19,8 @@ export interface Category {
 /** Порядок категорий на главной */
 export const categories: Category[] = [
   { id: 'fundamentals', title: 'Фундамент', description: 'Git, Linux, сети — нужны везде' },
-  { id: 'data', title: 'Данные', description: 'SQL и PostgreSQL' },
-  { id: 'languages', title: 'Языки', description: 'Python от основ до продвинутого' },
+  { id: 'data', title: 'Данные', description: 'SQL, PostgreSQL и data engineering' },
+  { id: 'languages', title: 'Языки', description: 'Python, C# и Node.js' },
   { id: 'frontend', title: 'Frontend', description: 'HTML, CSS, TypeScript, React и Next.js' },
   { id: 'qa', title: 'QA', description: 'Тестирование, автоматизация, senior' },
   { id: 'containers', title: 'Контейнеры', description: 'Docker и Kubernetes' },
@@ -59,6 +59,7 @@ export const courseCategory: Record<string, CategoryId> = {
   'frontend-performance': 'frontend',
   'nodejs-backend': 'languages',
   'js-testing': 'qa',
+  'data-engineering': 'data',
 
   'qa-fundamentals': 'qa',
   'qa-automation': 'qa',

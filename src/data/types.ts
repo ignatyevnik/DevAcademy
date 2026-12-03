@@ -118,6 +118,7 @@ export type CourseIcon =
   | 'performance'
   | 'node'
   | 'testing'
+  | 'data'
   | 'capstone'
   | 'csharp';
 

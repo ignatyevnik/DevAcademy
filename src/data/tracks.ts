@@ -131,6 +131,22 @@ export const tracks: Track[] = [
     ],
   },
   {
+    slug: 'data-engineering',
+    title: 'Data Engineering',
+    description: 'DWH, ETL/ELT, Airflow, dbt, качество данных и стриминг',
+    courses: [
+      { slug: 'sql-basics', label: 'SQL' },
+      { slug: 'sql-advanced', label: 'SQL: продвинуто' },
+      { slug: 'postgresql-deep', label: 'PostgreSQL: глубоко' },
+      { slug: 'python-basics', label: 'Python: база' },
+      { slug: 'data-engineering', label: 'Data Engineering' },
+      { slug: 'kafka-basics', label: 'Kafka' },
+      { slug: 'docker-basics', label: 'Docker' },
+      { slug: 'observability', label: 'Observability' },
+      { slug: 'capstone-project', label: 'Проектный практикум' },
+    ],
+  },
+  {
     slug: 'sre',
     title: 'SRE / Platform',
     description: 'Надёжность, SLO и error budget, инциденты и on-call, chaos и capacity',
