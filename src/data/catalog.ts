@@ -810,6 +810,25 @@ export const baseCatalog: CourseMeta[] = [
     "lessons": 12,
     "steps": 60,
     "minutes": 420
+  },
+  {
+    "slug": "frontend-performance",
+    "title": "Производительность и доступность фронтенда",
+    "subtitle": "Core Web Vitals, критический путь, React-профилирование, WCAG и автотесты a11y",
+    "description": "Практический курс о том, как сделать фронтенд быстрым и доступным: Core Web Vitals и RUM, критический путь и код-сплиттинг, изображения и шрифты, профилирование React, семантика и клавиатура, ARIA и скринридеры, контраст и motion, аудит и автоматические проверки доступности в CI.",
+    "level": "Средний",
+    "tags": [
+      "Performance",
+      "Accessibility",
+      "Core Web Vitals",
+      "WCAG",
+      "Frontend"
+    ],
+    "accent": "#E11D48",
+    "icon": "performance",
+    "lessons": 8,
+    "steps": 40,
+    "minutes": 240
   }
 ];
 

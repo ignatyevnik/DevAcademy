@@ -42,7 +42,7 @@
 
 ## Возможности
 
-- 📚 **43 курса** в 10 категориях, **677 уроков**
+- 📚 **44 курса** в 10 категориях, **685 уроков**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`, выполняются тесты)
@@ -60,7 +60,7 @@
 
 ## Каталог курсов
 
-**43 курса, 677 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**44 курса, 685 уроков** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -102,6 +102,7 @@
 | TypeScript | 12 | Вывод типов, union/narrowing, generics, утилитарные типы, interface/class, type guards, модули, DOM/fetch, zod, практикум |
 | React 19: компоненты и приложения | 12 | JSX и компоненты, состояние и формы, эффекты и загрузка данных, Context/useReducer, React Router, производительность, тесты |
 | Next.js: App Router и серверный React | 12 | Server/Client Components, загрузка и кэш, loading/error, Server Actions и формы, динамические маршруты, Route Handlers, middleware, деплой |
+| Производительность и доступность фронтенда | 8 | Core Web Vitals и RUM, критический путь, изображения и шрифты, React Profiler, семантика и клавиатура, ARIA, контраст, a11y-аудит в CI |
 
 ### QA
 
@@ -163,7 +164,7 @@
 |------|-------|
 | **QA: с нуля** | Git → Linux → Сети → SQL → SQL: продвинуто → QA: основы |
 | **Алгоритмы / Интервью** | CS50 на C → Python: база → Алгоритмы и структуры данных → System Design |
-| **Frontend** | HTML и CSS → JavaScript → TypeScript → React 19 → Next.js → Git |
+| **Frontend** | HTML и CSS → JavaScript → TypeScript → React 19 → Next.js → Производительность и доступность → Git |
 | **C# / .NET** | Git → Linux → C#: основы → C#: продвинуто → SQL → PostgreSQL: глубоко → Проектирование API → Docker → Проектный практикум |
 | **QA Automation** | Git → Linux → Сети → SQL → SQL: продвинуто → Python: база → Python: продвинуто → QA: основы → QA: автоматизация → Проектирование API |
 | **QA Senior** | QA: основы → QA: автоматизация → QA: сеньор |

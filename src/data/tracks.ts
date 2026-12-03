@@ -166,13 +166,14 @@ export const tracks: Track[] = [
   {
     slug: 'frontend',
     title: 'Frontend',
-    description: 'HTML/CSS, JavaScript, TypeScript, React и Next.js — от вёрстки до серверного приложения',
+    description: 'HTML/CSS, JavaScript, TypeScript, React и Next.js — от вёрстки до быстрого и доступного приложения',
     courses: [
       { slug: 'html-css', label: 'Основы вёрстки: HTML и CSS' },
       { slug: 'javascript', label: 'JavaScript: основы' },
       { slug: 'typescript', label: 'TypeScript' },
       { slug: 'react', label: 'React 19' },
       { slug: 'nextjs', label: 'Next.js: App Router' },
+      { slug: 'frontend-performance', label: 'Производительность и доступность' },
       { slug: 'git-basics', label: 'Git' },
     ],
   },

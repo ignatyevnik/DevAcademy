@@ -56,6 +56,7 @@ export const courseCategory: Record<string, CategoryId> = {
   'typescript': 'frontend',
   'react': 'frontend',
   'nextjs': 'frontend',
+  'frontend-performance': 'frontend',
 
   'qa-fundamentals': 'qa',
   'qa-automation': 'qa',

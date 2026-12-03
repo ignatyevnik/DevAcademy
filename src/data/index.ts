@@ -17,6 +17,7 @@ import { javascriptCourse } from './javascript';
 import { typescriptCourse } from './typescript';
 import { reactCourse } from './react';
 import { nextjsCourse } from './nextjs';
+import { frontendPerformanceCourse } from './frontend-performance';
 import { gitCourse } from './git';
 import { linuxCourse } from './linux';
 import { networksCourse } from './networks';
@@ -73,6 +74,7 @@ const baseCourses: Course[] = [
   typescriptCourse,
   reactCourse,
   nextjsCourse,
+  frontendPerformanceCourse,
 
 
   // 4. QA

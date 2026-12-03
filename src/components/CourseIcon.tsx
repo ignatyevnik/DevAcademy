@@ -618,6 +618,15 @@ export function CourseIcon({
           <path d="M31 14h3v20h-3z" fill="#fff" />
         </svg>
       );
+    case 'performance':
+      return (
+        <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
+          <path d="M8 34a16 16 0 1 1 32 0" fill="none" stroke={accent} strokeWidth="3" strokeLinecap="round" />
+          <path d="M24 34l8-11" fill="none" stroke={accent} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="24" cy="34" r="3" fill={accent} />
+          <path d="M12 38h24" stroke={accent} strokeWidth="2" strokeLinecap="round" opacity="0.5" />
+        </svg>
+      );
     case 'js':
       return (
         <svg viewBox="0 0 48 48" className={cls} aria-hidden="true">
