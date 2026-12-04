@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Loader2, LogOut, Shield, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, BookOpen, Loader2, LogOut, Shield, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import type { AuthUser, Role } from '@/lib/auth-db';
+import { baseSlugs, deleteCustomCourse } from '@/data';
+import { getCatalog } from '@/data/catalog';
+import type { CourseMeta } from '@/data/catalog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export default function AdminPage() {
   const { user, listUsers, createUser, deleteUser, logout } = useAuth();
   const [users, setUsers] = useState<AuthUser[] | null>(null);
+  const [customCourses, setCustomCourses] = useState<CourseMeta[]>([]);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('user');
@@ -19,6 +23,7 @@ export default function AdminPage() {
   const refresh = useCallback(async () => {
     try {
       setUsers(await listUsers());
+      setCustomCourses(getCatalog().filter((c) => !baseSlugs.has(c.slug)));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -55,6 +60,17 @@ export default function AdminPage() {
       toast.success('Пользователь удалён');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function onDeleteCourse(course: CourseMeta) {
+    if (baseSlugs.has(course.slug)) return;
+    if (!window.confirm(`Удалить созданный курс «${course.title}»? Базовые курсы не затрагиваются.`)) return;
+    if (deleteCustomCourse(course.slug)) {
+      setCustomCourses(getCatalog().filter((c) => !baseSlugs.has(c.slug)));
+      toast.success('Курс удалён');
+    } else {
+      toast.error('Не удалось удалить курс');
     }
   }
 
@@ -184,6 +200,44 @@ export default function AdminPage() {
                     className="ml-auto grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
                     aria-label={`Удалить ${u.username}`}
                     title={u.id === user.id ? 'Нельзя удалить текущего пользователя' : 'Удалить'}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex items-center gap-2 border-b border-border px-5 py-3">
+            <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-bold">Созданные курсы ({customCourses.length})</h2>
+          </div>
+          {customCourses.length === 0 ? (
+            <p className="p-5 text-sm text-muted-foreground">
+              Пользовательских курсов нет. Базовые курсы удалить нельзя — их можно только
+              переопределить локально и вернуть оригинал в редакторе.
+            </p>
+          ) : (
+            <div className="divide-y divide-border">
+              {customCourses.map((course) => (
+                <div key={course.slug} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{course.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {course.slug} · {course.lessons} уроков · {course.steps} шагов
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    custom
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteCourse(course)}
+                    className="ml-auto grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Удалить курс ${course.title}`}
+                    title="Удалить созданный курс"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

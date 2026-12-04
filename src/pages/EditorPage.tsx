@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Plus, Trash2, Download, Save, ArrowLeft, RotateCcw, Clock, Eye, Edit, Copy, Upload, FileJson } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import type { Course, Module, Lesson, Step } from '@/data';
-import { baseSlugs, courses, CUSTOM_COURSES_STORAGE_KEY, refreshCustomCourses } from '@/data';
+import { baseSlugs, courses, CUSTOM_COURSES_STORAGE_KEY, deleteCustomCourse, refreshCustomCourses } from '@/data';
 import { courseSchema } from '@/data/schemas';
 import { PreviewProgressProvider } from '@/lib/progress';
 import { BlockEditor } from '@/components/editor/BlockEditor';
@@ -32,6 +32,7 @@ function createEmptyCourse(): Course {
 }
 
 export default function EditorPage() {
+  const navigate = useNavigate();
   const [course, setCourse] = useState<Course>(createEmptyCourse);
 
   const [previewMode, setPreviewMode] = useState(false);
@@ -209,8 +210,7 @@ export default function EditorPage() {
     return () => window.removeEventListener('beforeunload', handler);
   }, []);
 
-  const restoreOriginal = () => {
-    if (!window.confirm(`Удалить локальную версию курса «${course.title}» и вернуть оригинал?`)) return;
+  const restoreOriginal = () => {    if (!window.confirm(`Удалить локальную версию курса «${course.title}» и вернуть оригинал?`)) return;
     try {
       const existing: Course[] = JSON.parse(localStorage.getItem(CUSTOM_COURSES_STORAGE_KEY) || '[]');
       const updated = existing.filter((c) => c.slug !== course.slug);
@@ -224,6 +224,17 @@ export default function EditorPage() {
     setSaveStatus('idle');
     refreshCustomCourses();
     toast.success('Локальная версия удалена — в каталоге снова исходный курс.');
+  };
+
+  const deleteCreatedCourse = () => {
+    if (baseSlugs.has(course.slug)) return;
+    if (!window.confirm(`Удалить созданный курс «${course.title}»? Базовые курсы не затрагиваются.`)) return;
+    if (!deleteCustomCourse(course.slug)) {
+      toast.error('Не удалось удалить курс');
+      return;
+    }
+    toast.success('Курс удалён');
+    navigate('/');
   };
 
   const downloadJson = () => {
@@ -374,6 +385,11 @@ export default function EditorPage() {
             {isBase && !previewMode && (
               <Button onClick={restoreOriginal} variant="outline" className="gap-2 hidden md:flex">
                 <RotateCcw className="h-4 w-4" /> Вернуть оригинал
+              </Button>
+            )}
+            {!isBase && !previewMode && (
+              <Button onClick={deleteCreatedCourse} variant="outline" className="gap-2 hidden md:flex text-destructive hover:text-destructive">
+                <Trash2 className="h-4 w-4" /> Удалить курс
               </Button>
             )}
             {!previewMode && (

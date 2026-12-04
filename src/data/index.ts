@@ -206,6 +206,26 @@ export function refreshCustomCourses(): void {
   notifyCatalogChanged();
 }
 
+/**
+ * Удаляет только пользовательский курс. Базовые курсы неизменяемы:
+ * для локальной копии базового есть «Вернуть оригинал» в редакторе.
+ */
+export function deleteCustomCourse(slug: string): boolean {
+  if (baseSlugs.has(slug)) return false;
+  try {
+    const raw = localStorage.getItem(CUSTOM_COURSES_STORAGE_KEY);
+    const existing: Course[] = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(existing)) return false;
+    const updated = existing.filter((c) => c?.slug !== slug);
+    if (updated.length === existing.length) return false;
+    localStorage.setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(updated));
+    refreshCustomCourses();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 applyCourseList();
 
 export function getCourse(slug: string) {
