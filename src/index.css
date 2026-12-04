@@ -1,6 +1,7 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+﻿@import "tailwindcss";
+@config "../tailwind.config.js";
+@custom-variant dark (&:where(.dark, .dark *));
+
 
 @layer base {
   :root {
@@ -61,7 +62,7 @@
 
 @layer components {
 
-  /* Блок кода внутри теории */
+  /* Р‘Р»РѕРє РєРѕРґР° РІРЅСѓС‚СЂРё С‚РµРѕСЂРёРё */
   .code-block {
     @apply rounded-lg border border-border bg-[#17211c] text-[#d9e7de] overflow-hidden;
   }

@@ -1,8 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', '!./src/data/**'],
-  theme: {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', '!./src/data/**'],  theme: {
     extend: {
       colors: {
         border: "hsl(var(--border))",
@@ -80,5 +79,5 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [],
 }

@@ -183,7 +183,7 @@
 ## Технологический стек
 
 - **Frontend:** React 19, React Router 7, TypeScript 5.9, Vite 8
-- **UI:** Tailwind CSS 3.4, Radix UI, lucide-react, sonner (toasts)
+- **UI:** Tailwind CSS 4, Radix UI, lucide-react, sonner (toasts)
 - **Контент:** Zod 4 — валидация схем курсов и уроков
 - **Песочницы:** `sql.js` (SQLite → WASM, Web Worker), `pyodide` (CPython → WASM, Web Worker), `sucrase` + собственный Web Worker для JS/TS; CodeMirror-подсветка через `@codemirror/lang-javascript`
 - **Редактор кода:** CodeMirror 6 (`@uiw/react-codemirror`)
