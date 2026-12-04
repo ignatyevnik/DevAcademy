@@ -15,7 +15,8 @@
     "prepare": "husky",
     "build:offline": "tsc -b && vite build",
     "build:server": "tsc -b && vite build --mode server",
-    "server": "node server/server.mjs"
+    "server": "node server/server.mjs",
+    "build:offline-local": "tsc -b && vite build --mode offline-release"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

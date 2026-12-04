@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
   worker: {
     format: 'es',
   },
-  base: mode === 'server' ? '/' : '/DevAcademy/',
+  base: mode === 'server' || mode === 'offline-release' ? '/' : '/DevAcademy/',
   plugins: [
     react(),
     VitePWA({
@@ -117,7 +117,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    outDir: mode === 'server' ? 'dist-server' : 'dist',
+    outDir: mode === 'server' ? 'dist-server' : mode === 'offline-release' ? 'dist-offline' : 'dist',
     rollupOptions: {
       output: {
         // Выделяем стабильные чанки: вендоры и контент курсов кэшируются

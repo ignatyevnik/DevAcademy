@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   // Игнорируем dist, public (там pyodide и прочее) и node_modules
-  globalIgnores(['dist', 'dist-server', 'data', 'server', 'public', 'node_modules', '*.config.js', '*.config.ts']),
+  globalIgnores(['dist', 'dist-server', 'dist-offline', 'data', 'server', 'public', 'node_modules', '*.config.js', '*.config.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

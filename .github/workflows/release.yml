@@ -1,0 +1,56 @@
+name: Release builds
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build downloadable bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:offline-local
+      - run: npm run build:server
+
+      - name: Pack offline build
+        run: |
+          cd dist-offline
+          zip -qr ../devacademy-offline.zip .
+
+      - name: Pack local server build
+        run: |
+          mkdir -p release-server
+          cp -r dist-server server release-server/
+          cp Dockerfile.release release-server/Dockerfile
+          cp docker-compose.release.yml release-server/docker-compose.yml
+          cp README.md .env.example release-server/
+          cd release-server
+          zip -qr ../devacademy-server.zip .
+          cd ..
+          ls -lh devacademy-*.zip
+
+      - name: Publish/update release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest devacademy-offline.zip devacademy-server.zip --clobber
+          else
+            gh release create latest devacademy-offline.zip devacademy-server.zip \
+              --title "DevAcademy latest builds" \
+              --notes "Офлайн-сборка и локальный сервер с авторизацией. Инструкция — в README.md."
+          fi

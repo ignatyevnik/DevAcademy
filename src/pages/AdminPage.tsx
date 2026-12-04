@@ -11,10 +11,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export default function AdminPage() {
-  const { user, listUsers, createUser, deleteUser, logout } = useAuth();
+  const { user, mode, listUsers, createUser, deleteUser, logout } = useAuth();
   const [users, setUsers] = useState<AuthUser[] | null>(null);
   const [customCourses, setCustomCourses] = useState<CourseMeta[]>([]);
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('user');
   const [busy, setBusy] = useState(false);
@@ -38,8 +39,9 @@ export default function AdminPage() {
     setError(null);
     setBusy(true);
     try {
-      await createUser(username, password, role);
+      await createUser(username, mode === 'server' ? email : '', password, role);
       setUsername('');
+      setEmail('');
       setPassword('');
       setRole('user');
       await refresh();
@@ -131,6 +133,19 @@ export default function AdminPage() {
               />
             </div>
             <div>
+              <label htmlFor="admin-email" className="mb-1 block text-xs font-medium">
+                Email
+              </label>
+              <Input
+                id="admin-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required={mode === 'server'}
+              />
+            </div>
+            <div>
               <label htmlFor="admin-password" className="mb-1 block text-xs font-medium">
                 Пароль
               </label>
@@ -187,7 +202,7 @@ export default function AdminPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{u.username}</p>
                     <p className="text-xs text-muted-foreground">
-                      {u.role} · создан {new Date(u.createdAt).toLocaleDateString('ru-RU')}
+                      {u.email ?? 'без email'} · {u.role} · создан {new Date(u.createdAt).toLocaleDateString('ru-RU')}
                     </p>
                   </div>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">

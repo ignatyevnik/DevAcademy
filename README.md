@@ -191,6 +191,49 @@
 - **Тесты:** Vitest 5, Testing Library
 - **Сборка:** Vite, PWA (`vite-plugin-pwa`)
 
+## Готовые сборки
+
+В GitHub Releases с тегом `latest` лежат два архива:
+
+- **`devacademy-offline.zip`** — статическая офлайн-версия без авторизации. Можно открыть локально или залить на любой статический хостинг; GitHub Pages обновляется автоматически при пуше в `main`.
+- **`devacademy-server.zip`** — локальный сервер с SQLite-авторизацией: `dist-server/`, `server/`, Dockerfile, compose и `.env.example`.
+
+### Офлайн-версия
+
+```bash
+unzip devacademy-offline.zip -d devacademy-offline
+cd devacademy-offline
+python -m http.server 8080
+# http://localhost:8080
+```
+
+Или просто используйте GitHub Pages.
+
+### Локальный сервер
+
+1. Распакуйте архив:
+   ```bash
+   unzip devacademy-server.zip -d devacademy-server
+   cd devacademy-server
+   ```
+2. Создайте `.env` из примера:
+   ```bash
+   cp .env.example .env
+   ```
+   Для проверки почты без SMTP/Resend оставьте `EMAIL_DEV_MODE=1` — код подтверждения будет печататься в логах сервера. Для реальной отправки укажите `RESEND_API_KEY` и `MAIL_FROM`.
+3. Запустите:
+   ```bash
+   docker compose up --build
+   # http://localhost:3001
+   ```
+   Либо без Docker (нужен Node.js 26+):
+   ```bash
+   node server/server.mjs
+   ```
+4. При первом запуске создайте администратора (email + пароль). Админ создаёт пользователей на `/admin`; остальные могут зарегистрироваться сами через email-код.
+
+База — SQLite в `data/app.db` (в Docker — volume). Для HTTPS за прокси поставьте `COOKIE_SECURE=1`.
+
 ## Две сборки: офлайн и локальный сервер
 
 - `npm run build` — **офлайн-сборка** для GitHub Pages: без входа, прогресс гостевой, админка отключена. Кнопка «Создать свой курс» остаётся доступной, как раньше.
@@ -221,6 +264,8 @@ docker run -d --name devacademy \
 База хранится в `data/app.db` (в Docker — в volume `devacademy-data`). При первом запуске создайте администратора. Для HTTPS за прокси поставьте `COOKIE_SECURE=1`.
 
 Серверный API: `POST /api/auth/setup`, `/login`, `/logout`, `GET /api/auth/me`, `/api/admin/users` (только admin). Пароли — scrypt, сессия — httpOnly cookie, роль проверяется на каждом admin-запросе.
+
+**Регистрация по email:** `/api/auth/register/request` сохраняет email и отправляет шестизначный код, `/register/verify` создаёт пользователя только после верного кода. Email уникален и подтверждён; без подтверждённого email вход запрещён. Для отправки писем задайте `RESEND_API_KEY` и `MAIL_FROM`, либо `EMAIL_DEV_MODE=1` — тогда код печатается в лог сервера (удобно для локальной проверки).
 
 ## Локальная авторизация в браузере (режим `local`)
 

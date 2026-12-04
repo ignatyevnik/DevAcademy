@@ -80,7 +80,7 @@ function LocalAuthProvider({ children }: { children: ReactNode }) {
     saveSession(found);
   }, [loadDb]);
 
-  const setupAdmin = useCallback(async (username: string, password: string) => {
+  const setupAdmin = useCallback(async (username: string, _email: string, password: string) => {
     const db = await loadDb();
     if ((await db.countUsers()) > 0) throw new Error('Администратор уже создан');
     const created = await db.createUser(username, password, 'admin');
@@ -97,7 +97,7 @@ function LocalAuthProvider({ children }: { children: ReactNode }) {
     saveSession(created);
   }, [loadDb]);
 
-  const createUser = useCallback(async (username: string, password: string, role: Role) => {
+  const createUser = useCallback(async (username: string, _email: string, password: string, role: Role) => {
     if (user?.role !== 'admin') throw new Error('Недостаточно прав');
     const db = await loadDb();
     await db.createUser(username, password, role);
@@ -116,6 +116,14 @@ function LocalAuthProvider({ children }: { children: ReactNode }) {
     saveSession(null);
   }, []);
 
+  const requestRegistration = useCallback(async () => {
+    throw new Error('Регистрация по email доступна только на локальном сервере');
+  }, []);
+
+  const verifyRegistration = useCallback(async () => {
+    throw new Error('Регистрация по email доступна только на локальном сервере');
+  }, []);
+
   const value = useMemo<AuthApi>(() => ({
     mode: 'local',
     user,
@@ -125,10 +133,12 @@ function LocalAuthProvider({ children }: { children: ReactNode }) {
     login,
     setupAdmin,
     createUser,
+    requestRegistration,
+    verifyRegistration,
     deleteUser,
     listUsers: refreshUsers,
     logout,
-  }), [user, ready, needsSetup, dbError, login, setupAdmin, createUser, deleteUser, refreshUsers, logout]);
+  }), [user, ready, needsSetup, dbError, login, setupAdmin, createUser, requestRegistration, verifyRegistration, deleteUser, refreshUsers, logout]);
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

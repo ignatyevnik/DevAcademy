@@ -10,9 +10,11 @@ export interface AuthApi {
   ready: boolean;
   needsSetup: boolean;
   dbError: string | null;
-  login: (username: string, password: string) => Promise<void>;
-  setupAdmin: (username: string, password: string) => Promise<void>;
-  createUser: (username: string, password: string, role: Role) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
+  setupAdmin: (username: string, email: string, password: string) => Promise<void>;
+  createUser: (username: string, email: string, password: string, role: Role) => Promise<void>;
+  requestRegistration: (email: string, username: string, password: string) => Promise<void>;
+  verifyRegistration: (email: string, code: string) => Promise<void>;
   deleteUser: (id: number) => Promise<void>;
   listUsers: () => Promise<AuthUser[]>;
   logout: () => void;

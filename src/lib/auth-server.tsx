@@ -50,30 +50,47 @@ export function ServerAuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  const login = useCallback(async (username: string, password: string) => {
+  const login = useCallback(async (identifier: string, password: string) => {
     const data = await request<{ user: AuthUser }>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ login: identifier, password }),
     });
     setUser(data.user);
     setNeedsSetup(false);
     setDbError(null);
   }, []);
 
-  const setupAdmin = useCallback(async (username: string, password: string) => {
+  const setupAdmin = useCallback(async (username: string, email: string, password: string) => {
     const data = await request<{ user: AuthUser }>('/auth/setup', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, email, password }),
     });
     setUser(data.user);
     setNeedsSetup(false);
     setDbError(null);
   }, []);
 
-  const createUser = useCallback(async (username: string, password: string, role: Role) => {
+  const requestRegistration = useCallback(async (email: string, username: string, password: string) => {
+    await request('/auth/register/request', {
+      method: 'POST',
+      body: JSON.stringify({ email, username, password }),
+    });
+  }, []);
+
+  const verifyRegistration = useCallback(async (email: string, code: string) => {
+    const data = await request<{ user: AuthUser }>('/auth/register/verify', {
+      method: 'POST',
+      body: JSON.stringify({ email, code }),
+    });
+    setUser(data.user);
+    setNeedsSetup(false);
+    setDbError(null);
+  }, []);
+
+  const createUser = useCallback(async (username: string, email: string, password: string, role: Role) => {
     await request('/admin/users', {
       method: 'POST',
-      body: JSON.stringify({ username, password, role }),
+      body: JSON.stringify({ username, email, password, role }),
     });
   }, []);
 
@@ -100,10 +117,12 @@ export function ServerAuthProvider({ children }: { children: ReactNode }) {
     login,
     setupAdmin,
     createUser,
+    requestRegistration,
+    verifyRegistration,
     deleteUser,
     listUsers,
     logout,
-  }), [user, ready, needsSetup, dbError, login, setupAdmin, createUser, deleteUser, listUsers, logout]);
+  }), [user, ready, needsSetup, dbError, login, setupAdmin, createUser, requestRegistration, verifyRegistration, deleteUser, listUsers, logout]);
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
@@ -118,6 +137,8 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
     login: async () => { throw new Error('В офлайн-версии вход отключён'); },
     setupAdmin: async () => { throw new Error('В офлайн-версии вход отключён'); },
     createUser: async () => { throw new Error('В офлайн-версии управление пользователями отключено'); },
+    requestRegistration: async () => { throw new Error('В офлайн-версии регистрация отключена'); },
+    verifyRegistration: async () => { throw new Error('В офлайн-версии регистрация отключена'); },
     deleteUser: async () => { throw new Error('В офлайн-версии управление пользователями отключено'); },
     listUsers: async () => [],
     logout: () => undefined,

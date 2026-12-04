@@ -12,6 +12,10 @@ const DIST_DIR = process.env.DIST_DIR || path.join(__dirname, '..', 'dist-server
 const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'app.db');
 const SESSION_DAYS = 30;
 const SECURE_COOKIE = process.env.COOKIE_SECURE === '1';
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const MAIL_FROM = process.env.MAIL_FROM || 'DevAcademy <onboarding@resend.dev>';
+const EMAIL_DEV_MODE = process.env.EMAIL_DEV_MODE === '1';
+const CODE_TTL_MS = 10 * 60 * 1000;
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -21,6 +25,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    email TEXT UNIQUE COLLATE NOCASE,
+    email_verified INTEGER NOT NULL DEFAULT 0,
     password_hash TEXT NOT NULL,
     salt TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('admin', 'user')),
@@ -33,13 +39,38 @@ db.exec(`
     created_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
+  CREATE TABLE IF NOT EXISTS email_codes (
+    email TEXT PRIMARY KEY COLLATE NOCASE,
+    code_hash TEXT NOT NULL,
+    username TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0
+  );
 `);
+
+// Мягкая миграция баз, созданных до появления email.
+const userColumns = new Set(db.prepare('PRAGMA table_info(users)').all().map((row) => row.name));
+if (!userColumns.has('email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
+if (!userColumns.has('email_verified')) {
+  db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0');
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email) WHERE email IS NOT NULL');
 
 const countUsers = () => Number(db.prepare('SELECT COUNT(*) AS n FROM users').get().n);
 
 function publicUser(row) {
   if (!row) return null;
-  return { id: Number(row.id), username: row.username, role: row.role, createdAt: row.created_at };
+  return {
+    id: Number(row.id),
+    username: row.username,
+    email: row.email,
+    emailVerified: !!row.email_verified,
+    role: row.role,
+    createdAt: row.created_at,
+  };
 }
 
 function hashPassword(password, saltB64) {
@@ -52,6 +83,38 @@ function verifyPassword(password, hashB64, saltB64) {
   const expected = Buffer.from(hashB64, 'base64');
   const actual = crypto.scryptSync(password, Buffer.from(saltB64, 'base64'), expected.length);
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+function emailCodeHash(email, code) {
+  return crypto.createHash('sha256').update(`${email.toLowerCase()}:${code}`).digest('hex');
+}
+
+function validEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+async function sendEmailCode(email, code) {
+  if (EMAIL_DEV_MODE || !RESEND_API_KEY) {
+    console.log(`[email] ${email}: код подтверждения ${code}`);
+    return;
+  }
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to: [email],
+      subject: 'DevAcademy: код подтверждения',
+      text: `Ваш код подтверждения: ${code}\n\nКод действует 10 минут. Если вы не регистрировались, просто проигнорируйте письмо.`,
+    }),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`Не удалось отправить письмо: HTTP ${response.status}${text ? ` ${text}` : ''}`);
+  }
 }
 
 function parseCookies(header = '') {
@@ -88,7 +151,7 @@ function sessionUser(req) {
   if (!token) return null;
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.role, u.created_at, s.expires_at
+      `SELECT u.id, u.username, u.email, u.email_verified, u.role, u.created_at, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`,
     )
@@ -218,28 +281,105 @@ const server = http.createServer(async (req, res) => {
       if (countUsers() > 0) return sendJson(res, 400, { error: 'Администратор уже создан' });
       const body = await readBody(req);
       const username = String(body.username || '').trim();
+      const email = String(body.email || '').trim();
       const password = String(body.password || '');
       if (username.length < 2) return sendJson(res, 400, { error: 'Имя: минимум 2 символа' });
+      if (!validEmail(email)) return sendJson(res, 400, { error: 'Укажите корректный email' });
       if (password.length < 6) return sendJson(res, 400, { error: 'Пароль: минимум 6 символов' });
       const { hash, salt } = hashPassword(password);
       const result = db
-        .prepare('INSERT INTO users (username, password_hash, salt, role, created_at) VALUES (?, ?, ?, ?, ?)')
-        .run(username, hash, salt, 'admin', new Date().toISOString());
+        .prepare(
+          'INSERT INTO users (username, email, email_verified, password_hash, salt, role, created_at) VALUES (?, ?, 1, ?, ?, ?, ?)',
+        )
+        .run(username, email, hash, salt, 'admin', new Date().toISOString());
       const userId = Number(result.lastInsertRowid);
       const { token, expires } = createSession(userId);
-      const user = publicUser(db.prepare('SELECT id, username, role, created_at FROM users WHERE id = ?').get(userId));
+      const user = publicUser(
+        db.prepare('SELECT id, username, email, email_verified, role, created_at FROM users WHERE id = ?').get(userId),
+      );
+      return sendJson(res, 201, { user }, { 'Set-Cookie': cookie('sid', token, Math.floor((expires - Date.now()) / 1000)) });
+    }
+
+    if (pathname === '/api/auth/register/request' && req.method === 'POST') {
+      const body = await readBody(req);
+      const username = String(body.username || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      if (username.length < 2) return sendJson(res, 400, { error: 'Имя: минимум 2 символа' });
+      if (!validEmail(email)) return sendJson(res, 400, { error: 'Укажите корректный email' });
+      if (password.length < 6) return sendJson(res, 400, { error: 'Пароль: минимум 6 символов' });
+      const existingEmail = db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').get(email);
+      if (existingEmail) return sendJson(res, 409, { error: 'Пользователь с таким email уже существует' });
+      const existingName = db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get(username);
+      if (existingName) return sendJson(res, 409, { error: 'Имя уже занято' });
+      const recent = db.prepare('SELECT created_at FROM email_codes WHERE email = ?').get(email);
+      if (recent && Date.now() - Number(recent.created_at) < 60_000) {
+        return sendJson(res, 429, { error: 'Код уже отправлен. Подождите минуту.' });
+      }
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const { hash, salt } = hashPassword(password);
+      db.prepare(
+        `INSERT INTO email_codes (email, code_hash, username, password_hash, salt, expires_at, created_at, attempts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+         ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash, username=excluded.username,
+           password_hash=excluded.password_hash, salt=excluded.salt, expires_at=excluded.expires_at,
+           created_at=excluded.created_at, attempts=0`,
+      ).run(email, emailCodeHash(email, code), username, hash, salt, Date.now() + CODE_TTL_MS, Date.now());
+      try {
+        await sendEmailCode(email, code);
+      } catch (error) {
+        console.error(error);
+        return sendJson(res, 502, { error: 'Не удалось отправить письмо. Проверьте настройки почты.' });
+      }
+      return sendJson(res, 200, { ok: true, dev: EMAIL_DEV_MODE || !RESEND_API_KEY });
+    }
+
+    if (pathname === '/api/auth/register/verify' && req.method === 'POST') {
+      const body = await readBody(req);
+      const email = String(body.email || '').trim().toLowerCase();
+      const code = String(body.code || '').trim();
+      const row = db.prepare('SELECT * FROM email_codes WHERE email = ?').get(email);
+      if (!row) return sendJson(res, 400, { error: 'Код не найден. Запросите новый.' });
+      if (Number(row.expires_at) < Date.now()) {
+        db.prepare('DELETE FROM email_codes WHERE email = ?').run(email);
+        return sendJson(res, 400, { error: 'Код истёк. Запросите новый.' });
+      }
+      if (Number(row.attempts) >= 5) {
+        return sendJson(res, 429, { error: 'Слишком много попыток. Запросите новый код.' });
+      }
+      if (row.code_hash !== emailCodeHash(email, code)) {
+        db.prepare('UPDATE email_codes SET attempts = attempts + 1 WHERE email = ?').run(email);
+        return sendJson(res, 400, { error: 'Неверный код' });
+      }
+      const result = db
+        .prepare(
+          'INSERT INTO users (username, email, email_verified, password_hash, salt, role, created_at) VALUES (?, ?, 1, ?, ?, ?, ?)',
+        )
+        .run(row.username, email, row.password_hash, row.salt, 'user', new Date().toISOString());
+      db.prepare('DELETE FROM email_codes WHERE email = ?').run(email);
+      const userId = Number(result.lastInsertRowid);
+      const { token, expires } = createSession(userId);
+      const user = publicUser(
+        db.prepare('SELECT id, username, email, email_verified, role, created_at FROM users WHERE id = ?').get(userId),
+      );
       return sendJson(res, 201, { user }, { 'Set-Cookie': cookie('sid', token, Math.floor((expires - Date.now()) / 1000)) });
     }
 
     if (pathname === '/api/auth/login' && req.method === 'POST') {
       const body = await readBody(req);
-      const username = String(body.username || '').trim();
+      const login = String(body.login || body.username || body.email || '').trim();
       const password = String(body.password || '');
       const row = db
-        .prepare('SELECT id, username, password_hash, salt, role, created_at FROM users WHERE username = ? COLLATE NOCASE')
-        .get(username);
+        .prepare(
+          `SELECT id, username, email, email_verified, password_hash, salt, role, created_at
+           FROM users WHERE email = ? COLLATE NOCASE OR username = ? COLLATE NOCASE`,
+        )
+        .get(login, login);
       if (!row || !verifyPassword(password, row.password_hash, row.salt)) {
-        return sendJson(res, 401, { error: 'Неверное имя пользователя или пароль' });
+        return sendJson(res, 401, { error: 'Неверный email или пароль' });
+      }
+      if (!row.email_verified) {
+        return sendJson(res, 403, { error: 'Email не подтверждён. Завершите регистрацию.' });
       }
       const { token, expires } = createSession(Number(row.id));
       return sendJson(
@@ -259,7 +399,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/admin/users' && req.method === 'GET') {
       requireAdmin(req);
       const users = db
-        .prepare('SELECT id, username, role, created_at FROM users ORDER BY id')
+        .prepare('SELECT id, username, email, email_verified, role, created_at FROM users ORDER BY id')
         .all()
         .map(publicUser);
       return sendJson(res, 200, { users });
@@ -269,22 +409,20 @@ const server = http.createServer(async (req, res) => {
       requireAdmin(req);
       const body = await readBody(req);
       const username = String(body.username || '').trim();
+      const email = String(body.email || '').trim();
       const password = String(body.password || '');
       const role = body.role === 'admin' ? 'admin' : 'user';
       if (username.length < 2) return sendJson(res, 400, { error: 'Имя: минимум 2 символа' });
+      if (!validEmail(email)) return sendJson(res, 400, { error: 'Укажите корректный email' });
       if (password.length < 6) return sendJson(res, 400, { error: 'Пароль: минимум 6 символов' });
       const { hash, salt } = hashPassword(password);
       try {
-        db.prepare('INSERT INTO users (username, password_hash, salt, role, created_at) VALUES (?, ?, ?, ?, ?)').run(
-          username,
-          hash,
-          salt,
-          role,
-          new Date().toISOString(),
-        );
+        db.prepare(
+          'INSERT INTO users (username, email, email_verified, password_hash, salt, role, created_at) VALUES (?, ?, 1, ?, ?, ?, ?)',
+        ).run(username, email, hash, salt, role, new Date().toISOString());
       } catch (error) {
         if (String(error).toLowerCase().includes('unique')) {
-          return sendJson(res, 409, { error: 'Пользователь с таким именем уже существует' });
+          return sendJson(res, 409, { error: 'Пользователь с таким именем или email уже существует' });
         }
         throw error;
       }

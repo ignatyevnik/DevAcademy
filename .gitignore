@@ -18,3 +18,4 @@ Thumbs.db
 # Локальный сервер
 data/
 dist-server/
+dist-offline/
