@@ -67,9 +67,9 @@ export const baseCatalog: CourseMeta[] = [
       ],
       "accent": "#fcc624",
       "icon": "linux",
-      "lessons": 26,
-      "steps": 143,
-      "minutes": 690
+      "lessons": 27,
+      "steps": 148,
+      "minutes": 715
     },
     {
       "slug": "git-basics",
