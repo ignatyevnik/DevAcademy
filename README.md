@@ -5,7 +5,7 @@
 [![CI](https://github.com/ignatyevnik/DevAcademy/actions/workflows/ci.yml/badge.svg)](https://github.com/ignatyevnik/DevAcademy/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=000)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=fff)](https://vite.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=fff)](https://vite.dev/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ## Оглавление
@@ -182,7 +182,7 @@
 
 ## Технологический стек
 
-- **Frontend:** React 19, React Router 7, TypeScript 5.9, Vite 7
+- **Frontend:** React 19, React Router 7, TypeScript 5.9, Vite 8
 - **UI:** Tailwind CSS 3.4, Radix UI, lucide-react, sonner (toasts)
 - **Контент:** Zod 4 — валидация схем курсов и уроков
 - **Песочницы:** `sql.js` (SQLite → WASM, Web Worker), `pyodide` (CPython → WASM, Web Worker), `sucrase` + собственный Web Worker для JS/TS; CodeMirror-подсветка через `@codemirror/lang-javascript`
