@@ -16,6 +16,7 @@ export const tracks: Track[] = [
     title: 'QA: с нуля',
     description: 'Ручное тестирование, тест-дизайн, баг-репорты, первый автотест',
     courses: [
+      { slug: 'informatics-basics', label: 'Информатика: биты и байты' },
       { slug: 'cs-basics', label: 'CS50: Информатика' },
       { slug: 'qa-fundamentals', label: 'QA: основы' },
       { slug: 'git-basics', label: 'Git' },
@@ -193,6 +194,7 @@ export const tracks: Track[] = [
     title: 'Алгоритмы / Интервью',
     description: 'Big O, структуры данных, паттерны задач и подготовка к собеседованиям',
     courses: [
+      { slug: 'informatics-basics', label: 'Информатика: биты и байты' },
       { slug: 'cs-basics', label: 'CS50: Информатика' },
       { slug: 'python-basics', label: 'Python: база' },
       { slug: 'algorithms', label: 'Алгоритмы и структуры данных' },

@@ -41,6 +41,7 @@ import { mongodbCourse } from './mongodb';
 import { ansibleBasicsCourse } from './ansible';
 import { kafkaBasicsCourse } from './kafka';
 import { csBasicsCourse } from './cs-basics';
+import { informaticsBasicsCourse } from './informatics-basics';
 import { algorithmsCourse } from './algorithms';
 import { observabilityCourse } from './observability';
 import { aiPracticalCourse } from './ai-practical';
@@ -53,6 +54,7 @@ import { courseSchema } from './schemas'; // <-- импорт схемы для 
 // Базовые курсы, сгруппированные по темам (порядок = отображение в каталоге)
 const baseCourses: Course[] = [
   // 1. Фундамент: инструменты, которые нужны всем
+  informaticsBasicsCourse,
   csBasicsCourse,
   gitCourse,
   linuxCourse,

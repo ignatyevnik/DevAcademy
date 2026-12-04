@@ -32,6 +32,7 @@ export const categories: Category[] = [
 
 /** slug → category. Кастомные курсы без записи попадают в «Мои курсы» */
 export const courseCategory: Record<string, CategoryId> = {
+  'informatics-basics': 'fundamentals',
   'cs-basics': 'fundamentals',
   'git-basics': 'fundamentals',
   'linux-basics': 'fundamentals',
