@@ -18,6 +18,7 @@ import { PythonView } from '@/components/PythonView';
 import { RuntimeView } from '@/components/RuntimeView';
 import { CView } from '@/components/CView';
 import { CSharpView } from '@/components/CSharpView';
+import { JsView } from '@/components/JsView';
 import { TerminalView } from '@/components/TerminalView';
 import { MermaidDiagram } from '@/components/MermaidDiagram';
 import { useExamMode } from '@/lib/exam-mode';
@@ -187,6 +188,8 @@ export function TextBlocks({
             return <PythonView key={i} python={b.python} onResult={onResult} />;
           case 'runtime':
             return <RuntimeView key={i} runtime={b.runtime} onResult={onResult} />;
+          case 'js':
+            return <JsView key={i} js={b.js} onResult={onResult} />;
           case 'c':
             return <CView key={i} c={b.c} onResult={onResult} />;
           case 'csharp':

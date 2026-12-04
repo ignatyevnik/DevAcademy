@@ -1,16 +1,17 @@
 /// <reference lib="webworker" />
-import { executeRuntime, formatRuntimeValue, type RuntimeTest } from './runtime-runner';
+import { executeConsole, executeRuntime, formatRuntimeValue, type RuntimeTest } from './runtime-runner';
 
 interface WorkerRequest {
   id: string;
+  mode?: 'tests' | 'console';
   language: 'javascript' | 'typescript';
   code: string;
   functionName?: string;
-  tests: RuntimeTest[];
+  tests?: RuntimeTest[];
 }
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
-  const { id, language, code, functionName, tests } = event.data;
+  const { id, mode = 'tests', language, code, functionName, tests = [] } = event.data;
 
   let stdout = '';
   const write = (...args: unknown[]) => {
@@ -41,7 +42,10 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   };
 
   try {
-    const execution = await executeRuntime({ language, code, functionName, tests });
+    const execution =
+      mode === 'console'
+        ? await executeConsole({ language, code })
+        : await executeRuntime({ language, code, functionName, tests });
     postMessage({ id, result: { ...execution, stdout: stdout.trimEnd() } });
   } finally {
     console.log = originalLog;

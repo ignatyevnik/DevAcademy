@@ -535,7 +535,7 @@ export default function EditorPage() {
                               />
                             ))}
                             <div className="flex flex-wrap gap-1">
-                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'video', 'mermaid', 'sandbox', 'python', 'runtime', 'c', 'csharp', 'terminal'] as const).map((t) => (
+                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'video', 'mermaid', 'sandbox', 'python', 'runtime', 'js', 'c', 'csharp', 'terminal'] as const).map((t) => (
                                 <Button key={t} variant="outline" size="sm" onClick={() => {
                                   const newBlock: any = { type: t };
                                   if (t === 'p' || t === 'h3' || t === 'note') newBlock.text = '';
@@ -579,6 +579,17 @@ export default function EditorPage() {
                                         { name: '2 + 3', args: [2, 3], expected: 5 },
                                         { name: 'отрицательные', args: [-2, 7], expected: 5 },
                                       ],
+                                    };
+                                  }
+                                  else if (t === 'js') {
+                                    newBlock.js = {
+                                      language: 'javascript',
+                                      task: 'Напечатайте сумму чисел от 1 до 5 через console.log.',
+                                      starterCode: 'let sum = 0;\n// сложите числа и напечатайте результат\n',
+                                      solution: 'let sum = 0;\nfor (let i = 1; i <= 5; i++) sum += i;\nconsole.log(sum);\n',
+                                      expectedStdout: '15',
+                                      normalize: 'trim',
+                                      timeoutMs: 5000,
                                     };
                                   }
                                   else if (t === 'c') {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { executeRuntime, runtimeDeepEqual } from './runtime-runner';
+﻿import { describe, expect, it } from 'vitest';
+import { executeConsole, executeRuntime, runtimeDeepEqual } from './runtime-runner';
 
 describe('executeRuntime', () => {
   it('выполняет JS и сравнивает результаты тестов', async () => {
@@ -90,5 +90,24 @@ describe('runtimeDeepEqual', () => {
     expect(runtimeDeepEqual([1], [1, 2])).toBe(false);
     expect(runtimeDeepEqual(NaN, NaN)).toBe(true);
     expect(runtimeDeepEqual(0, -0)).toBe(false);
+  });
+});
+
+describe('executeConsole', () => {
+  it('выполняет произвольный код без поиска функции', async () => {
+    const result = await executeConsole({
+      language: 'javascript',
+      code: 'const values = [1, 2, 3]; values.forEach((n) => console.log(n));',
+    });
+    expect(result.error).toBeNull();
+    expect(result.results).toHaveLength(0);
+  });
+
+  it('возвращает понятную ошибку выполнения', async () => {
+    const result = await executeConsole({
+      language: 'typescript',
+      code: 'const n: number = 1; throw new Error("boom");',
+    });
+    expect(result.error).toMatch(/boom/);
   });
 });

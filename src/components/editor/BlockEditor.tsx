@@ -248,6 +248,15 @@ export function BlockEditor({ block, onChange, onDelete }: Props) {
         <ConsoleTaskEditor block={block.csharp} language="csharp" onChange={(next) => field('csharp', next)} />
       )}
 
+      {block.type === 'js' && (
+        <ConsoleTaskEditor
+          block={block.js}
+          language={block.js.language ?? 'javascript'}
+          onChange={(next) => field('js', next)}
+          showLanguage
+        />
+      )}
+
       {block.type === 'terminal' && (
         <TerminalEditor value={block.terminal} onChange={(next) => field('terminal', next)} />
       )}

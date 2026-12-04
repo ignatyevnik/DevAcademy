@@ -113,3 +113,24 @@ export async function executeRuntime(input: {
     return { results, error: errorMessage(error) };
   }
 }
+
+/**
+ * Выполняет произвольный JS/TS-код и возвращает только ошибку выполнения.
+ * stdout перехватывает Web Worker; тесты и имя функции здесь не нужны.
+ */
+export async function executeConsole(input: {
+  language: 'javascript' | 'typescript';
+  code: string;
+}): Promise<RuntimeExecution> {
+  try {
+    const js =
+      input.language === 'typescript'
+        ? transform(input.code, { transforms: ['typescript'] }).code
+        : input.code;
+    const factory = new Function(`"use strict"; return (async () => {\n${js}\n})();`);
+    await factory();
+    return { results: [], error: null };
+  } catch (error) {
+    return { results: [], error: errorMessage(error) };
+  }
+}

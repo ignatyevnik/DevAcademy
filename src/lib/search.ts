@@ -36,6 +36,8 @@ function extractText(blocks: TextBlock[]): string {
             b.runtime.hint ?? '',
             ...b.runtime.tests.map((t) => `${t.name ?? ''} ${JSON.stringify(t.args)}`),
           ].join(' ');
+        case 'js':
+          return `${b.js.task} ${b.js.solution} ${b.js.expectedStdout} ${b.js.hint ?? ''}`;
         case 'c':
           return `${b.c.task} ${b.c.solution} ${b.c.expectedStdout}`;
         case 'csharp':

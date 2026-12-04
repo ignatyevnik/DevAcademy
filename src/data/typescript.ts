@@ -617,6 +617,20 @@ export const typescriptCourse: Course = {
                     "forbidden": []
                   }
                 }
+              ,
+                {
+                  "type": "js",
+                  "js": {
+                    "language": "typescript",
+                    "task": "Напишите типизированную функцию add(a: number, b: number): number и напечатайте add(2, 3).",
+                    "starterCode": "// объявите add с типами\n",
+                    "solution": "const add = (a: number, b: number): number => a + b;\nconsole.log(add(2, 3));\n",
+                    "expectedStdout": "5",
+                    "normalize": "trim",
+                    "timeoutMs": 5000,
+                    "hint": "Типы параметров и возвращаемого значения указываются через двоеточие."
+                  }
+                }
               ],
             },
             {

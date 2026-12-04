@@ -10,6 +10,7 @@ export type TextBlock =
   | { type: 'mermaid'; code: string; caption?: string }
   | { type: 'python'; python: PythonBlock }
   | { type: 'runtime'; runtime: RuntimeBlock }
+  | { type: 'js'; js: JsConsoleBlock }
   | { type: 'csharp'; csharp: ConsoleTaskBlock }
   | { type: 'c'; c: ConsoleTaskBlock }
   | { type: 'sandbox'; sandbox: SandboxBlock }
@@ -258,6 +259,10 @@ export interface ConsoleTaskBlock {
   hint?: string;
   forbidden?: string[];
   caption?: string;
+}
+
+export interface JsConsoleBlock extends ConsoleTaskBlock {
+  language?: 'javascript' | 'typescript';
 }
 
 export type CBlock = ConsoleTaskBlock;

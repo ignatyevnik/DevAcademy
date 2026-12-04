@@ -9,7 +9,7 @@ import { useTheme } from '@/lib/theme';
 
 interface Props {
   block: ConsoleTaskBlock;
-  language: 'c' | 'csharp';
+  language: 'c' | 'csharp' | 'javascript' | 'typescript';
   run: (code: string, timeoutMs: number, onProgress?: ConsoleProgress) => Promise<ConsoleRunResult>;
   onResult?: (result: QuizResult) => void;
 }
@@ -42,6 +42,8 @@ function forbiddenError(code: string, forbidden: string[] = []): string | null {
 /** Общий UI для C/C#: код уходит в браузерный WASM-раннер. */
 export function ConsoleTaskView({ block, language, run, onResult }: Props) {
   const isC = language === 'c';
+  const isJs = language === 'javascript' || language === 'typescript';
+  const languageLabel = isC ? 'C' : isJs ? (language === 'typescript' ? 'TS' : 'JS') : 'C#';
   const [code, setCode] = useState(block.starterCode ?? '');
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -120,10 +122,10 @@ export function ConsoleTaskView({ block, language, run, onResult }: Props) {
       <div className="border-b border-border p-5">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            {isC ? 'C-песочница' : 'C#-песочница'}
+            {isC ? 'C-песочница' : isJs ? `${languageLabel}-песочница` : 'C#-песочница'}
           </p>
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-            WebAssembly · работает без сервера
+            Web{isJs ? ' Worker' : 'Assembly'} · работает без сервера
           </span>
         </div>
         <p className="text-sm leading-relaxed">{block.task}</p>
@@ -148,7 +150,11 @@ export function ConsoleTaskView({ block, language, run, onResult }: Props) {
           <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" role="status">
             <div className="mb-2 flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              {isC ? 'Загружаем C-раннер (Clang WASM)…' : 'Загружаем C#-раннер (Roslyn WASM)…'}
+              {isC
+                ? 'Загружаем C-раннер (Clang WASM)…'
+                : isJs
+                  ? 'Запускаем JS-песочницу…'
+                  : 'Загружаем C#-раннер (Roslyn WASM)…'}
               {progress > 0 && <span className="ml-auto tabular-nums">{progress}%</span>}
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -237,10 +243,16 @@ export function ConsoleTaskView({ block, language, run, onResult }: Props) {
           </div>
         )}
 
-        {!isC && (
+        {!isC && !isJs && (
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <ServerOff className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             C#-раннер — Roslyn на .NET WASM; первая загрузка ~40 МБ, выполнение идёт в изолированном iframe.
+          </p>
+        )}
+        {isJs && (
+          <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <ServerOff className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Выполняется в браузерном Web Worker: сеть отключена, таймаут защищает от бесконечных циклов.
           </p>
         )}
       </div>

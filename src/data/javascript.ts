@@ -92,7 +92,21 @@ export const javascriptCourse: Course = {
                             "type": "p",
                             "text": "Чтобы запускать код в файле, создайте index.html и подключите script. Откройте страницу в браузере и смотрите консоль. Ошибки тоже появятся там — красным цветом."
                           }
-                        ]
+                        ,
+                {
+                  "type": "js",
+                  "js": {
+                    "language": "javascript",
+                    "task": "Напечатайте «Привет, JavaScript!» через console.log.",
+                    "starterCode": "// ваш код\n",
+                    "solution": "console.log(\"Привет, JavaScript!\");\n",
+                    "expectedStdout": "Привет, JavaScript!",
+                    "normalize": "trim",
+                    "timeoutMs": 5000,
+                    "hint": "Строка заключается в кавычки, затем точка с запятой."
+                  }
+                }
+              ]
                       },
                       {
                         "id": "js-intro-1-s3",
@@ -848,6 +862,20 @@ export const javascriptCourse: Course = {
                   type: 'note',
                   text: 'Ошибки: забыть `i++` и получить вечный цикл; перебирать массив через `for..in` и удивиться строковым индексам; ждать, что `break` внутри `switch` выйдет из цикла (он выходит только из `switch`); пытаться прервать `forEach`. Проверяйте границы: `i <= arr.length` вместо `<` даст `undefined` на последней итерации.',
                 },
+              
+                {
+                  "type": "js",
+                  "js": {
+                    "language": "javascript",
+                    "task": "Сложите числа от 1 до 5 через for и напечатайте результат.",
+                    "starterCode": "let sum = 0;\n// цикл и console.log\n",
+                    "solution": "let sum = 0;\nfor (let i = 1; i <= 5; i++) {\n  sum += i;\n}\nconsole.log(sum);\n",
+                    "expectedStdout": "15",
+                    "normalize": "trim",
+                    "timeoutMs": 5000,
+                    "hint": "Начало sum = 0; на каждой итерации sum += i."
+                  }
+                }
               ],
             },
             {

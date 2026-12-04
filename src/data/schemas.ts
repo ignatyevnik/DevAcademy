@@ -107,6 +107,21 @@ const textBlockSchema = z.discriminatedUnion('type', [
     }),
   }),
   z.object({
+    type: z.literal('js'),
+    js: z.object({
+      language: z.enum(['javascript', 'typescript']).optional(),
+      task: z.string().min(1, 'js.task пустой'),
+      starterCode: z.string().optional(),
+      solution: z.string().min(1, 'js.solution пустой'),
+      expectedStdout: z.string(),
+      normalize: z.enum(['trim', 'lines']).optional(),
+      timeoutMs: z.number().int().min(1000).max(180_000).optional(),
+      hint: z.string().optional(),
+      forbidden: z.array(z.string()).optional(),
+      caption: z.string().optional(),
+    }),
+  }),
+  z.object({
     type: z.literal('csharp'),
     csharp: z.object({
       task: z.string().min(1, 'csharp.task пустой'),

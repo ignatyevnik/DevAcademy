@@ -1,18 +1,44 @@
-﻿import { Input } from '@/components/ui/input';
-import type { ConsoleTaskBlock } from '@/data/types';
+import { Input } from '@/components/ui/input';
+import type { ConsoleTaskBlock, JsConsoleBlock } from '@/data/types';
 
 interface Props {
   block: ConsoleTaskBlock;
-  language: 'c' | 'csharp';
+  language: 'c' | 'csharp' | 'javascript' | 'typescript';
   onChange: (next: ConsoleTaskBlock) => void;
+  showLanguage?: boolean;
 }
 
-export function ConsoleTaskEditor({ block, language, onChange }: Props) {
-  const label = language === 'c' ? 'C' : 'C#';
+export function ConsoleTaskEditor({ block, language, onChange, showLanguage = false }: Props) {
+  const label =
+    language === 'c'
+      ? 'C'
+      : language === 'typescript'
+        ? 'TS'
+        : language === 'javascript'
+          ? 'JS'
+          : 'C#';
   const patch = (p: Partial<ConsoleTaskBlock>) => onChange({ ...block, ...p });
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-3">
+      {showLanguage && (
+        <div>
+          <label className="mb-1 block text-xs font-semibold">Язык песочницы</label>
+          <select
+            value={(block as JsConsoleBlock).language ?? 'javascript'}
+            onChange={(e) =>
+              onChange({
+                ...block,
+                language: e.target.value as 'javascript' | 'typescript',
+              } as JsConsoleBlock)
+            }
+            className="h-9 w-full rounded border border-input bg-background px-2 text-sm"
+          >
+            <option value="javascript">JavaScript</option>
+            <option value="typescript">TypeScript</option>
+          </select>
+        </div>
+      )}
       <div>
         <label className="mb-1 block text-xs font-semibold">Задание {label}-блока</label>
         <textarea
