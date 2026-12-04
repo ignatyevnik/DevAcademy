@@ -51,74 +51,76 @@ import { rabbitmqNatsCourse } from './rabbitmq-nats';
 import { nginxEnvoyCourse } from './nginx-envoy';
 import { courseSchema } from './schemas'; // <-- импорт схемы для кастомных курсов
 
-// Базовые курсы, сгруппированные по темам (порядок = отображение в каталоге)
+// Базовые курсы, сгруппированные по темам.
+// Внутри категории сначала «Новичок», затем «Средний», затем «Продвинутый».
 const baseCourses: Course[] = [
-  // 1. Фундамент: инструменты, которые нужны всем
+  // 1. Фундамент: информатика, инструменты и база для всех
   informaticsBasicsCourse,
   csBasicsCourse,
-  gitCourse,
   linuxCourse,
+  gitCourse,
   networksCourse,
   algorithmsCourse,
 
-  // 2. Данные
+  // 2. Данные: от SQL-основ до аналитики и глубокого PostgreSQL
   sqlBasicsCourse,
   sqlAdvancedCourse,
-  postgresqlDeepCourse,
+  dataEngineeringCourse,
   redisCourse,
   mongodbCourse,
+  postgresqlDeepCourse,
 
-  // 3. Языки программирования
+  // 3. Языки программирования: сначала базовые курсы, затем продвинутые
   pythonBasicsCourse,
+  goBasicsCourse,
+  csharpBasicsCourse,
   pythonAdvancedCourse,
   fastapiBackendCourse,
-  goBasicsCourse,
   goCourse,
-  csharpBasicsCourse,
   csharpAdvancedCourse,
+  nodejsBackendCourse,
+
+  // 4. Frontend: вёрстка и JS, затем TypeScript, React, Next.js и производительность
   htmlCssCourse,
   javascriptCourse,
   typescriptCourse,
   reactCourse,
   nextjsCourse,
   frontendPerformanceCourse,
-  nodejsBackendCourse,
-  jsTestingCourse,
-  dataEngineeringCourse,
 
-
-  // 4. QA
+  // 5. QA: ручное тестирование, автоматизация и senior-уровень
   qaFundamentalsCourse,
+  jsTestingCourse,
   qaAutomationCourse,
   qaSeniorCourse,
 
-  // 5. Контейнеры и оркестрация
+  // 6. Контейнеры и оркестрация
   dockerCourse,
   k8sBasicsCourse,
   k8sAdvancedCourse,
 
-  // 6. IaC и автоматизация
+  // 7. IaC и автоматизация
   terraformBasicsCourse,
   ansibleBasicsCourse,
-  kafkaBasicsCourse,
 
-  // 7. CI/CD и доставка
+  // 8. CI/CD, наблюдаемость и доставка
   cicdBasicsCourse,
-  gitopsCourse,
   observabilityCourse,
-  nginxEnvoyCourse,
-  sreCourse,
-  awsCloudCourse,
+  kafkaBasicsCourse,
   rabbitmqNatsCourse,
+  nginxEnvoyCourse,
+  awsCloudCourse,
+  gitopsCourse,
+  sreCourse,
 
-  // 8. AI
-  agentsCourse,
+  // 9. AI
   aiPracticalCourse,
+  agentsCourse,
 
-  // 9. Архитектура
+  // 10. Архитектура
   designCourse,
-  systemDesignCourse,
   apiDesignCourse,
+  systemDesignCourse,
   capstoneProjectCourse,
 ];
 

@@ -55,23 +55,6 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 650
     },
     {
-      "slug": "git-basics",
-      "title": "Git и командная работа",
-      "subtitle": "Версионирование, ветки, PR, хуки, bisect, submodules и модели ветвления",
-      "description": "Курс для тех, кто хочет уверенно работать с Git в команде. Разберём три состояния, ветки, слияния и конфликты, удалённые репозитории и pull request, а также продвинутые приёмы: rebase, reset, revert, stash, reflog, git hooks, worktree, bisect, signing, submodules/subtree и модели ветвления. Всё на конкретных примерах — от первого commit до спасения потерянных коммитов.",
-      "level": "Средний",
-      "tags": [
-        "Git",
-        "VCS",
-        "Командная работа"
-      ],
-      "accent": "#f05032",
-      "icon": "git",
-      "lessons": 18,
-      "steps": 101,
-      "minutes": 465
-    },
-    {
       "slug": "linux-basics",
       "title": "Linux: с нуля до уверенного пользователя",
       "subtitle": "Терминал, файловая система, права и пакеты — база для DevOps и не только",
@@ -87,6 +70,23 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 26,
       "steps": 143,
       "minutes": 690
+    },
+    {
+      "slug": "git-basics",
+      "title": "Git и командная работа",
+      "subtitle": "Версионирование, ветки, PR, хуки, bisect, submodules и модели ветвления",
+      "description": "Курс для тех, кто хочет уверенно работать с Git в команде. Разберём три состояния, ветки, слияния и конфликты, удалённые репозитории и pull request, а также продвинутые приёмы: rebase, reset, revert, stash, reflog, git hooks, worktree, bisect, signing, submodules/subtree и модели ветвления. Всё на конкретных примерах — от первого commit до спасения потерянных коммитов.",
+      "level": "Средний",
+      "tags": [
+        "Git",
+        "VCS",
+        "Командная работа"
+      ],
+      "accent": "#f05032",
+      "icon": "git",
+      "lessons": 18,
+      "steps": 101,
+      "minutes": 465
     },
     {
       "slug": "networks-http",
@@ -160,23 +160,23 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 445
     },
     {
-      "slug": "postgresql-deep",
-      "title": "PostgreSQL: глубоко",
-      "subtitle": "MVCC, WAL, VACUUM, EXPLAIN, индексы, партиционирование, репликация, PITR и pgvector",
-      "description": "Третий курс по SQL — теперь про сам PostgreSQL. Разберём внутренности (MVCC, WAL, VACUUM, autovacuum), производительность (EXPLAIN с BUFFERS, индексы GiST/GIN/BRIN, партиционирование), JSONB и полнотекстовый поиск, расширения (pg_stat_statements, pg_trgm, pgvector), репликацию и бэкапы (PITR, pgBackRest), PgBouncer, Row-Level Security и PL/pgSQL. Практикум — комплексный экзамен.",
-      "level": "Продвинутый",
+      "slug": "data-engineering",
+      "title": "Data engineering: пайплайны и хранилища",
+      "subtitle": "DWH, ETL/ELT, Airflow, dbt, качество данных и стриминг",
+      "description": "Практический курс по data engineering: жизненный цикл данных и хранилища, моделирование DWH и SCD, ETL/ELT и инкрементальные загрузки, Airflow и dbt, качество данных и контракты, Kafka и потоковая обработка, оркестрация, стоимость и итоговый пайплайн.",
+      "level": "Средний",
       "tags": [
-        "PostgreSQL",
-        "SQL",
-        "Performance",
-        "Backend",
-        "DevOps"
+        "Data Engineering",
+        "DWH",
+        "Airflow",
+        "dbt",
+        "Kafka"
       ],
-      "accent": "#336791",
-      "icon": "sql-advanced",
-      "lessons": 20,
-      "steps": 106,
-      "minutes": 580
+      "accent": "#0EA5E9",
+      "icon": "data",
+      "lessons": 10,
+      "steps": 50,
+      "minutes": 300
     },
     {
       "slug": "redis",
@@ -217,6 +217,25 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 390
     },
     {
+      "slug": "postgresql-deep",
+      "title": "PostgreSQL: глубоко",
+      "subtitle": "MVCC, WAL, VACUUM, EXPLAIN, индексы, партиционирование, репликация, PITR и pgvector",
+      "description": "Третий курс по SQL — теперь про сам PostgreSQL. Разберём внутренности (MVCC, WAL, VACUUM, autovacuum), производительность (EXPLAIN с BUFFERS, индексы GiST/GIN/BRIN, партиционирование), JSONB и полнотекстовый поиск, расширения (pg_stat_statements, pg_trgm, pgvector), репликацию и бэкапы (PITR, pgBackRest), PgBouncer, Row-Level Security и PL/pgSQL. Практикум — комплексный экзамен.",
+      "level": "Продвинутый",
+      "tags": [
+        "PostgreSQL",
+        "SQL",
+        "Performance",
+        "Backend",
+        "DevOps"
+      ],
+      "accent": "#336791",
+      "icon": "sql-advanced",
+      "lessons": 20,
+      "steps": 106,
+      "minutes": 580
+    },
+    {
       "slug": "python-basics",
       "title": "Python: основы",
       "subtitle": "Синтаксис, коллекции, функции и первые программы — фундамент для QA и автоматизации",
@@ -232,6 +251,43 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 15,
       "steps": 80,
       "minutes": 345
+    },
+    {
+      "slug": "go-basics",
+      "title": "Go с нуля: первые шаги",
+      "subtitle": "От первой программы до своих функций, коллекций и мини-проекта",
+      "description": "Спокойный вводный курс по Go для тех, кто ещё не программировал или пробовал другие языки. Начинаем с установки и hello world, разбираем переменные, условия, циклы, функции, срезы, мапы, структуры, указатели, интерфейсы и ошибки. В конце — пакеты, тесты и небольшой проект. Без гонки за concurrency: сначала уверенный фундамент.",
+      "level": "Новичок",
+      "tags": [
+        "Go",
+        "Основы",
+        "Backend",
+        "Программирование"
+      ],
+      "accent": "#00ADD8",
+      "icon": "go",
+      "lessons": 11,
+      "steps": 55,
+      "minutes": 305
+    },
+    {
+      "slug": "csharp-basics",
+      "title": "C#: основы",
+      "subtitle": ".NET, типы, ООП, коллекции, LINQ и async",
+      "description": "C# с нуля: платформа .NET и CLR, типы и операторы, классы/структуры/интерфейсы, records и generics, коллекции и LINQ, исключения и nullable, файлы и JSON, async/await и консольный мини-проект.",
+      "level": "Новичок",
+      "tags": [
+        "C#",
+        ".NET",
+        "Backend",
+        "ООП",
+        "LINQ"
+      ],
+      "accent": "#512BD4",
+      "icon": "csharp",
+      "lessons": 12,
+      "steps": 60,
+      "minutes": 397
     },
     {
       "slug": "python-advanced",
@@ -271,24 +327,6 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 455
     },
     {
-      "slug": "go-basics",
-      "title": "Go с нуля: первые шаги",
-      "subtitle": "От первой программы до своих функций, коллекций и мини-проекта",
-      "description": "Спокойный вводный курс по Go для тех, кто ещё не программировал или пробовал другие языки. Начинаем с установки и hello world, разбираем переменные, условия, циклы, функции, срезы, мапы, структуры, указатели, интерфейсы и ошибки. В конце — пакеты, тесты и небольшой проект. Без гонки за concurrency: сначала уверенный фундамент.",
-      "level": "Новичок",
-      "tags": [
-        "Go",
-        "Основы",
-        "Backend",
-        "Программирование"
-      ],
-      "accent": "#00ADD8",
-      "icon": "go",
-      "lessons": 11,
-      "steps": 55,
-      "minutes": 305
-    },
-    {
       "slug": "go",
       "title": "Go для DevOps и backend",
       "subtitle": "Синтаксис, concurrency, HTTP-сервисы, тесты и production",
@@ -308,25 +346,6 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 500
     },
     {
-      "slug": "csharp-basics",
-      "title": "C#: основы",
-      "subtitle": ".NET, типы, ООП, коллекции, LINQ и async",
-      "description": "C# с нуля: платформа .NET и CLR, типы и операторы, классы/структуры/интерфейсы, records и generics, коллекции и LINQ, исключения и nullable, файлы и JSON, async/await и консольный мини-проект.",
-      "level": "Новичок",
-      "tags": [
-        "C#",
-        ".NET",
-        "Backend",
-        "ООП",
-        "LINQ"
-      ],
-      "accent": "#512BD4",
-      "icon": "csharp",
-      "lessons": 12,
-      "steps": 60,
-      "minutes": 397
-    },
-    {
       "slug": "csharp-advanced",
       "title": "C#: продвинуто",
       "subtitle": "Generics, EF Core, ASP.NET Core, тесты и деплой",
@@ -341,6 +360,25 @@ export const baseCatalog: CourseMeta[] = [
       ],
       "accent": "#512BD4",
       "icon": "csharp",
+      "lessons": 12,
+      "steps": 60,
+      "minutes": 420
+    },
+    {
+      "slug": "nodejs-backend",
+      "title": "Node.js: бэкенд на TypeScript",
+      "subtitle": "Fastify, REST, PostgreSQL, auth, тесты и Docker",
+      "description": "Практический курс по бэкенду на Node.js и TypeScript: event loop и модули, HTTP и Fastify, валидация и ошибки, PostgreSQL и SQL, аутентификация по cookie/JWT, тесты API, конфигурация, Docker и наблюдаемость.",
+      "level": "Средний",
+      "tags": [
+        "Node.js",
+        "TypeScript",
+        "Fastify",
+        "Backend",
+        "PostgreSQL"
+      ],
+      "accent": "#5FA04E",
+      "icon": "node",
       "lessons": 12,
       "steps": 60,
       "minutes": 420
@@ -460,23 +498,21 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 240
     },
     {
-      "slug": "nodejs-backend",
-      "title": "Node.js: бэкенд на TypeScript",
-      "subtitle": "Fastify, REST, PostgreSQL, auth, тесты и Docker",
-      "description": "Практический курс по бэкенду на Node.js и TypeScript: event loop и модули, HTTP и Fastify, валидация и ошибки, PostgreSQL и SQL, аутентификация по cookie/JWT, тесты API, конфигурация, Docker и наблюдаемость.",
-      "level": "Средний",
+      "slug": "qa-fundamentals",
+      "title": "QA: основы",
+      "subtitle": "Тестирование с нуля: теория ISTQB, тест-дизайн, баг-репорты и первый автотест на pytest",
+      "description": "Курс для тех, кто хочет освоить профессию тестировщика с нуля. Разберём виды и уровни тестирования, техники тест-дизайна, работу с требованиями и баг-репортами, основы API-тестирования и первый автотест на pytest. Всё на практических примерах — без воды.",
+      "level": "Новичок",
       "tags": [
-        "Node.js",
-        "TypeScript",
-        "Fastify",
-        "Backend",
-        "PostgreSQL"
+        "QA",
+        "Тестирование",
+        "pytest"
       ],
-      "accent": "#5FA04E",
-      "icon": "node",
-      "lessons": 12,
-      "steps": 60,
-      "minutes": 420
+      "accent": "#0e9f6e",
+      "icon": "flask",
+      "lessons": 19,
+      "steps": 103,
+      "minutes": 465
     },
     {
       "slug": "js-testing",
@@ -496,42 +532,6 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 8,
       "steps": 40,
       "minutes": 240
-    },
-    {
-      "slug": "data-engineering",
-      "title": "Data engineering: пайплайны и хранилища",
-      "subtitle": "DWH, ETL/ELT, Airflow, dbt, качество данных и стриминг",
-      "description": "Практический курс по data engineering: жизненный цикл данных и хранилища, моделирование DWH и SCD, ETL/ELT и инкрементальные загрузки, Airflow и dbt, качество данных и контракты, Kafka и потоковая обработка, оркестрация, стоимость и итоговый пайплайн.",
-      "level": "Средний",
-      "tags": [
-        "Data Engineering",
-        "DWH",
-        "Airflow",
-        "dbt",
-        "Kafka"
-      ],
-      "accent": "#0EA5E9",
-      "icon": "data",
-      "lessons": 10,
-      "steps": 50,
-      "minutes": 300
-    },
-    {
-      "slug": "qa-fundamentals",
-      "title": "QA: основы",
-      "subtitle": "Тестирование с нуля: теория ISTQB, тест-дизайн, баг-репорты и первый автотест на pytest",
-      "description": "Курс для тех, кто хочет освоить профессию тестировщика с нуля. Разберём виды и уровни тестирования, техники тест-дизайна, работу с требованиями и баг-репортами, основы API-тестирования и первый автотест на pytest. Всё на практических примерах — без воды.",
-      "level": "Новичок",
-      "tags": [
-        "QA",
-        "Тестирование",
-        "pytest"
-      ],
-      "accent": "#0e9f6e",
-      "icon": "flask",
-      "lessons": 19,
-      "steps": 103,
-      "minutes": 465
     },
     {
       "slug": "qa-automation",
@@ -661,24 +661,6 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 425
     },
     {
-      "slug": "kafka-basics",
-      "title": "Kafka: event streaming",
-      "subtitle": "Topics, partitions, consumer groups, producer, репликация и экосистема",
-      "description": "Kafka — де-факто стандарт event-driven архитектуры: миллионы событий в секунду, гарантии доставки, ретеншен и потоковая обработка. Курс объясняет фундаментальные абстракции (topics, partitions, offsets, consumer groups), архитектуру (broker, репликация, ISR, KRaft), producer и consumer (acks, идемпотентность, транзакции, exactly-once), экосистему (Kafka Connect, Schema Registry, ksqlDB, Kafka Streams) и эксплуатацию (monitoring, security, Strimzi в K8s). Практикум — producer + consumer с DLQ и exactly-once.",
-      "level": "Средний",
-      "tags": [
-        "Kafka",
-        "Event Streaming",
-        "Backend",
-        "DevOps"
-      ],
-      "accent": "#231F20",
-      "icon": "kafka",
-      "lessons": 17,
-      "steps": 91,
-      "minutes": 430
-    },
-    {
       "slug": "cicd-basics",
       "title": "CI/CD: основы",
       "subtitle": "GitHub Actions, GitLab CI, Jenkins, тесты и Docker в пайплайне",
@@ -695,25 +677,6 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 12,
       "steps": 66,
       "minutes": 395
-    },
-    {
-      "slug": "gitops",
-      "title": "GitOps и деплой",
-      "subtitle": "ArgoCD, Flux, стратегии деплоя, feature flags, supply chain и secrets",
-      "description": "Продвинутый курс по доставке в прод. Разберём стратегии деплоя (rolling, blue-green, canary) и feature flags, GitOps-подход (ArgoCD и Flux — Git как единственный источник правды), supply chain security (SBOM, cosign, SLSA), управление секретами (Vault, OIDC, sealed-secrets) и DORA-метрики для мониторинга самого пайплайна. Практикум — комплексная практика.",
-      "level": "Продвинутый",
-      "tags": [
-        "GitOps",
-        "ArgoCD",
-        "Flux",
-        "Supply chain",
-        "DevOps"
-      ],
-      "accent": "#f97316",
-      "icon": "gitops",
-      "lessons": 8,
-      "steps": 46,
-      "minutes": 265
     },
     {
       "slug": "observability",
@@ -733,6 +696,43 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 9,
       "steps": 53,
       "minutes": 270
+    },
+    {
+      "slug": "kafka-basics",
+      "title": "Kafka: event streaming",
+      "subtitle": "Topics, partitions, consumer groups, producer, репликация и экосистема",
+      "description": "Kafka — де-факто стандарт event-driven архитектуры: миллионы событий в секунду, гарантии доставки, ретеншен и потоковая обработка. Курс объясняет фундаментальные абстракции (topics, partitions, offsets, consumer groups), архитектуру (broker, репликация, ISR, KRaft), producer и consumer (acks, идемпотентность, транзакции, exactly-once), экосистему (Kafka Connect, Schema Registry, ksqlDB, Kafka Streams) и эксплуатацию (monitoring, security, Strimzi в K8s). Практикум — producer + consumer с DLQ и exactly-once.",
+      "level": "Средний",
+      "tags": [
+        "Kafka",
+        "Event Streaming",
+        "Backend",
+        "DevOps"
+      ],
+      "accent": "#231F20",
+      "icon": "kafka",
+      "lessons": 17,
+      "steps": 91,
+      "minutes": 430
+    },
+    {
+      "slug": "rabbitmq-nats",
+      "title": "RabbitMQ и NATS: событийные брокеры",
+      "subtitle": "Очереди, pub/sub, JetStream, надёжность и выбор брокера",
+      "description": "Событийные брокеры на практике: модели доставки и идемпотентность, архитектура RabbitMQ (exchanges, queues, ack, DLQ, quorum), NATS и JetStream (subjects, queue groups, streams, consumers), кластеры, надёжность, наблюдаемость, сравнение с Kafka и проектирование событийной системы.",
+      "level": "Средний",
+      "tags": [
+        "RabbitMQ",
+        "NATS",
+        "Брокеры",
+        "Backend",
+        "DevOps"
+      ],
+      "accent": "#FF6600",
+      "icon": "broker",
+      "lessons": 12,
+      "steps": 60,
+      "minutes": 380
     },
     {
       "slug": "nginx-envoy",
@@ -757,25 +757,6 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 277
     },
     {
-      "slug": "sre",
-      "title": "SRE: надёжность, инциденты и on-call",
-      "subtitle": "SLO и error budget, алерты, инцидент-менеджмент, chaos и capacity",
-      "description": "Практика Site Reliability Engineering: SLI/SLO и бюджеты ошибок, дежурства и алертинг, инцидент-менеджмент и постмортемы, chaos engineering, планирование мощности, деградация, восстановление после аварий, автоматизация toil и release engineering.",
-      "level": "Продвинутый",
-      "tags": [
-        "SRE",
-        "Надёжность",
-        "SLO",
-        "DevOps",
-        "Инциденты"
-      ],
-      "accent": "#0EA5E9",
-      "icon": "sre",
-      "lessons": 16,
-      "steps": 80,
-      "minutes": 445
-    },
-    {
       "slug": "aws-cloud",
       "title": "AWS: облачная инфраструктура",
       "subtitle": "IAM, VPC, EC2, S3, RDS, Lambda, контейнеры, стоимость и DR",
@@ -795,40 +776,42 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 640
     },
     {
-      "slug": "rabbitmq-nats",
-      "title": "RabbitMQ и NATS: событийные брокеры",
-      "subtitle": "Очереди, pub/sub, JetStream, надёжность и выбор брокера",
-      "description": "Событийные брокеры на практике: модели доставки и идемпотентность, архитектура RabbitMQ (exchanges, queues, ack, DLQ, quorum), NATS и JetStream (subjects, queue groups, streams, consumers), кластеры, надёжность, наблюдаемость, сравнение с Kafka и проектирование событийной системы.",
-      "level": "Средний",
+      "slug": "gitops",
+      "title": "GitOps и деплой",
+      "subtitle": "ArgoCD, Flux, стратегии деплоя, feature flags, supply chain и secrets",
+      "description": "Продвинутый курс по доставке в прод. Разберём стратегии деплоя (rolling, blue-green, canary) и feature flags, GitOps-подход (ArgoCD и Flux — Git как единственный источник правды), supply chain security (SBOM, cosign, SLSA), управление секретами (Vault, OIDC, sealed-secrets) и DORA-метрики для мониторинга самого пайплайна. Практикум — комплексная практика.",
+      "level": "Продвинутый",
       "tags": [
-        "RabbitMQ",
-        "NATS",
-        "Брокеры",
-        "Backend",
+        "GitOps",
+        "ArgoCD",
+        "Flux",
+        "Supply chain",
         "DevOps"
       ],
-      "accent": "#FF6600",
-      "icon": "broker",
-      "lessons": 12,
-      "steps": 60,
-      "minutes": 380
+      "accent": "#f97316",
+      "icon": "gitops",
+      "lessons": 8,
+      "steps": 46,
+      "minutes": 265
     },
     {
-      "slug": "ai-agents",
-      "title": "Настройка ИИ-агентов",
-      "subtitle": "Промпты, инструменты, память и безопасность LLM-агентов в работе",
-      "description": "Курс о том, как устроены и настраиваются агенты на базе больших языковых моделей: системный промпт, подключение инструментов (function calling), память и RAG, оценка качества и защита от промпт-инъекций. Подойдёт разработчикам и энтузиастам, которые хотят собирать агентов, а не просто чатиться с моделью.",
-      "level": "Средний",
+      "slug": "sre",
+      "title": "SRE: надёжность, инциденты и on-call",
+      "subtitle": "SLO и error budget, алерты, инцидент-менеджмент, chaos и capacity",
+      "description": "Практика Site Reliability Engineering: SLI/SLO и бюджеты ошибок, дежурства и алертинг, инцидент-менеджмент и постмортемы, chaos engineering, планирование мощности, деградация, восстановление после аварий, автоматизация toil и release engineering.",
+      "level": "Продвинутый",
       "tags": [
-        "ИИ",
-        "LLM",
-        "Агенты"
+        "SRE",
+        "Надёжность",
+        "SLO",
+        "DevOps",
+        "Инциденты"
       ],
-      "accent": "#e8590c",
-      "icon": "bot",
-      "lessons": 21,
-      "steps": 110,
-      "minutes": 605
+      "accent": "#0EA5E9",
+      "icon": "sre",
+      "lessons": 16,
+      "steps": 80,
+      "minutes": 445
     },
     {
       "slug": "ai-practical",
@@ -851,6 +834,23 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 161
     },
     {
+      "slug": "ai-agents",
+      "title": "Настройка ИИ-агентов",
+      "subtitle": "Промпты, инструменты, память и безопасность LLM-агентов в работе",
+      "description": "Курс о том, как устроены и настраиваются агенты на базе больших языковых моделей: системный промпт, подключение инструментов (function calling), память и RAG, оценка качества и защита от промпт-инъекций. Подойдёт разработчикам и энтузиастам, которые хотят собирать агентов, а не просто чатиться с моделью.",
+      "level": "Средний",
+      "tags": [
+        "ИИ",
+        "LLM",
+        "Агенты"
+      ],
+      "accent": "#e8590c",
+      "icon": "bot",
+      "lessons": 21,
+      "steps": 110,
+      "minutes": 605
+    },
+    {
       "slug": "design-patterns",
       "title": "Проектирование и паттерны",
       "subtitle": "SOLID, GoF-паттерны и архитектура — как писать код, который переживёт рефакторинг",
@@ -866,24 +866,6 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 13,
       "steps": 70,
       "minutes": 410
-    },
-    {
-      "slug": "system-design",
-      "title": "System Design: высоконагруженные системы",
-      "subtitle": "Масштабирование, кэши, шардирование, CAP, очереди, Rate Limiting и разбор реальных архитектур",
-      "description": "Практический курс по проектированию распределённых и высоконагруженных систем. Научимся считать нагрузку на салфетке (RPS, трафик, диски), выбирать между L4 и L7 балансировщиками, строить многоуровневое кэширование без каскадных падений, шардировать базы данных через консистентное хеширование, применять теорему CAP/PACELC, защищать сервисы с помощью Rate Limiting и проектировать реальные системы уровня собеседований BigTech (URL Shortener, News Feed, мессенджер).",
-      "level": "Продвинутый",
-      "tags": [
-        "System Design",
-        "Архитектура",
-        "Highload",
-        "Backend"
-      ],
-      "accent": "#0ea5e9",
-      "icon": "system-design",
-      "lessons": 16,
-      "steps": 86,
-      "minutes": 505
     },
     {
       "slug": "api-design",
@@ -904,6 +886,24 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 16,
       "steps": 80,
       "minutes": 480
+    },
+    {
+      "slug": "system-design",
+      "title": "System Design: высоконагруженные системы",
+      "subtitle": "Масштабирование, кэши, шардирование, CAP, очереди, Rate Limiting и разбор реальных архитектур",
+      "description": "Практический курс по проектированию распределённых и высоконагруженных систем. Научимся считать нагрузку на салфетке (RPS, трафик, диски), выбирать между L4 и L7 балансировщиками, строить многоуровневое кэширование без каскадных падений, шардировать базы данных через консистентное хеширование, применять теорему CAP/PACELC, защищать сервисы с помощью Rate Limiting и проектировать реальные системы уровня собеседований BigTech (URL Shortener, News Feed, мессенджер).",
+      "level": "Продвинутый",
+      "tags": [
+        "System Design",
+        "Архитектура",
+        "Highload",
+        "Backend"
+      ],
+      "accent": "#0ea5e9",
+      "icon": "system-design",
+      "lessons": 16,
+      "steps": 86,
+      "minutes": 505
     },
     {
       "slug": "capstone-project",

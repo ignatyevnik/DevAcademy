@@ -27,6 +27,8 @@ import { StreakWidget } from '@/components/StreakWidget';
 
 type CategoryFilter = 'all' | CategoryId | 'other';
 
+const LEVEL_ORDER = ['Новичок', 'Средний', 'Продвинутый'] as const;
+
 export default function Home() {
   const catalogVersion = useSyncExternalStore(subscribeCatalog, getCatalogVersion);
   const catalog = useMemo(() => {
@@ -126,6 +128,15 @@ export default function Home() {
         ? bySearch
         : bySearch.filter((c) => (courseCategory[c.slug] ?? 'other') === category),
     [bySearch, category],
+  );
+
+  const levelOrder = LEVEL_ORDER;
+  const coursesByLevel = useMemo(
+    () =>
+      levelOrder
+        .map((level) => ({ level, courses: visibleCourses.filter((c) => c.level === level) }))
+        .filter((group) => group.courses.length > 0),
+    [visibleCourses, levelOrder],
   );
 
   const hasCustomCourses = useMemo(
@@ -319,8 +330,26 @@ export default function Home() {
                   )}
                 </div>
               ) : (
-                <div className="mt-4 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {visibleCourses.map((c) => <CourseCard key={c.slug} course={c} />)}
+                <div className="mt-4 space-y-7">
+                  {coursesByLevel.map(({ level, courses: levelCourses }) => (
+                    <section key={level} aria-labelledby={`level-${level}`}>
+                      <div className="flex items-center gap-3">
+                        <h3
+                          id={`level-${level}`}
+                          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                        >
+                          {level}
+                        </h3>
+                        <span className="text-[11px] tabular-nums text-muted-foreground/70">
+                          {levelCourses.length}
+                        </span>
+                        <div className="h-px flex-1 bg-border" aria-hidden="true" />
+                      </div>
+                      <div className="mt-3 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        {levelCourses.map((c) => <CourseCard key={c.slug} course={c} />)}
+                      </div>
+                    </section>
+                  ))}
                 </div>
               )}
             </section>

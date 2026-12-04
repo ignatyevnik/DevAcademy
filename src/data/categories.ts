@@ -18,10 +18,10 @@ export interface Category {
 
 /** Порядок категорий на главной */
 export const categories: Category[] = [
-  { id: 'fundamentals', title: 'Фундамент', description: 'Git, Linux, сети — нужны везде' },
-  { id: 'data', title: 'Данные', description: 'SQL, PostgreSQL и data engineering' },
-  { id: 'languages', title: 'Языки', description: 'Python, C# и Node.js' },
-  { id: 'frontend', title: 'Frontend', description: 'HTML, CSS, TypeScript, React и Next.js' },
+  { id: 'fundamentals', title: 'Фундамент', description: 'Информатика, Git, Linux, сети — база для всех' },
+  { id: 'data', title: 'Данные', description: 'SQL, PostgreSQL, аналитика и data engineering' },
+  { id: 'languages', title: 'Языки', description: 'Python, Go, C#, Node.js и backend' },
+  { id: 'frontend', title: 'Frontend', description: 'HTML, CSS, JavaScript, TypeScript, React и Next.js' },
   { id: 'qa', title: 'QA', description: 'Тестирование, автоматизация, senior' },
   { id: 'containers', title: 'Контейнеры', description: 'Docker и Kubernetes' },
   { id: 'iac', title: 'IaC и автоматизация', description: 'Terraform и Ansible' },
