@@ -206,6 +206,22 @@ export const csharpBasicsCourse: Course = {
                     ],
                   ],
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Напечатайте \"C# ready\".",
+                    "starterCode": "// ваш код\n",
+                    "solution": "Console.WriteLine(\"C# ready\");\n",
+                    "expectedStdout": "C# ready",
+                    "timeoutMs": 120000,
+                    "hint": "Console.WriteLine.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -680,6 +696,22 @@ export const csharpBasicsCourse: Course = {
                   type: 'note',
                   text: 'Ошибки на границах: путаница `Length`/`Count`, `<=` вместо `<` в `for`, обращение к `[^0]` (это исключение: `^0` = `Length`), срез `[2..1]` (пустой, но не ошибка), изменение коллекции внутри `foreach` (`InvalidOperationException` у `List<T>`, у массива размер фиксирован). `new int[0]` — валидный пустой массив, а `null` — отсутствие массива; проверяйте `is null` до `Length`. Ковариантность `object[] a = new string[1]; a[0] = 1;` компилируется, но падает в рантайме с `ArrayTypeMismatchException`. В production избегайте LINQ-цепочек в горячем цикле и лишних `ToArray()`: они аллоцируют. Для парсинга берите `ReadOnlySpan<char>` и `int.TryParse(span, out var n)` — без подстроки и без лишней строки.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Отсортируйте массив { 3, 1, 2 } и напечатайте элементы через запятую. Ожидается 1,2,3.",
+                    "starterCode": "int[] nums = { 3, 1, 2 };\n// отсортируйте и напечатайте\n",
+                    "solution": "int[] nums = { 3, 1, 2 };\nArray.Sort(nums);\nConsole.WriteLine(string.Join(\",\", nums));\n",
+                    "expectedStdout": "1,2,3",
+                    "timeoutMs": 120000,
+                    "hint": "Array.Sort и string.Join.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -1062,6 +1094,22 @@ export const csharpBasicsCourse: Course = {
                   ],
                   caption: 'Три способа переиспользовать поведение',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Опишите interface IShape с double Area(), sealed class Square : IShape со стороной 3 и напечатайте Area(). Ожидается 9.",
+                    "starterCode": "var shape = new Square(3);\nConsole.WriteLine(shape.Area());\n\ninterface IShape\n{\n    double Area();\n}\n\nsealed class Square : IShape\n{\n    // сторона и Area\n}\n",
+                    "solution": "var shape = new Square(3);\nConsole.WriteLine(shape.Area());\n\ninterface IShape\n{\n    double Area();\n}\n\nsealed class Square : IShape\n{\n    public Square(double side) => Side = side;\n    public double Side { get; }\n    public double Area() => Side * Side;\n}\n",
+                    "expectedStdout": "9",
+                    "timeoutMs": 120000,
+                    "hint": "Свойство Side и Area() => Side * Side.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -1551,6 +1599,22 @@ export const csharpBasicsCourse: Course = {
                   type: 'note',
                   text: 'Ошибки: объявлять параметр как `List<T>`, хотя достаточно `IEnumerable<T>`; возвращать изменяемый `List<T>` из публичного метода; считать, что `IReadOnlyList<T>` — глубокая неизменяемость; перечислять ленивый `IEnumerable<T>` дважды (два запроса в БД или повторное чтение файла); приводить `IEnumerable<T>` к `List<T>` через `as` без проверки — получите `null`.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Посчитайте слова в массиве { \"a\", \"b\", \"a\" } через Dictionary и напечатайте \"a=2 b=1\".",
+                    "starterCode": "var words = new[] { \"a\", \"b\", \"a\" };\nvar counts = new Dictionary<string, int>();\n// заполните counts\nConsole.WriteLine($\"a={counts[\"a\"]} b={counts[\"b\"]}\");\n",
+                    "solution": "var words = new[] { \"a\", \"b\", \"a\" };\nvar counts = new Dictionary<string, int>();\nforeach (var word in words)\n{\n    counts.TryGetValue(word, out var count);\n    counts[word] = count + 1;\n}\nConsole.WriteLine($\"a={counts[\"a\"]} b={counts[\"b\"]}\");\n",
+                    "expectedStdout": "a=2 b=1",
+                    "timeoutMs": 120000,
+                    "hint": "TryGetValue и индексатор.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -2473,6 +2537,7 @@ export const csharpBasicsCourse: Course = {
                   type: 'note',
                   text: '`ConfigureAwait(false)` нужен в библиотеках и общем коде, а не в приложении: обработчик UI-события с ним вернётся не в UI-поток, и обращение к контролам упадёт. `IAsyncEnumerable<T>` с `await foreach` — аналог `WhenAll` для потоковой обработки: элементы приходят по одному, память не растёт. Верхний уровень приложения — `static async Task Main`: рантайм сам синхронно ждёт задачу, поэтому внутри `Main` блокировать нечего.',
                 },
+              
               ],
             },
             {
@@ -2748,4 +2813,5 @@ export const csharpBasicsCourse: Course = {
     },
   ],
 };
+
 

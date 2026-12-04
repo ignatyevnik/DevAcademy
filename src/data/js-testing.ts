@@ -371,6 +371,51 @@ export const jsTestingCourse: Course = {
                     "Пустой `catch` в тесте скрывает регрессию: ошибка должна либо проверяться, либо ронять тест."
                   ]
                 }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте summarize(results): { passed, failed } по массиву { status: \"pass\" | \"fail\" }.",
+                    "starterCode": "function summarize(results: { status: \"pass\" | \"fail\" }[]): { passed: number; failed: number } {\n  // ...\n}\n",
+                    "solution": "function summarize(results: { status: \"pass\" | \"fail\" }[]): { passed: number; failed: number } {\n  return results.reduce((acc, r) => {\n    if (r.status === \"pass\") acc.passed += 1;\n    else acc.failed += 1;\n    return acc;\n  }, { passed: 0, failed: 0 });\n}\n",
+                    "functionName": "summarize",
+                    "tests": [
+                      {
+                        "name": "смешанные",
+                        "args": [
+                          [
+                            {
+                              "status": "pass"
+                            },
+                            {
+                              "status": "fail"
+                            },
+                            {
+                              "status": "pass"
+                            }
+                          ]
+                        ],
+                        "expected": {
+                          "passed": 2,
+                          "failed": 1
+                        }
+                      },
+                      {
+                        "name": "пусто",
+                        "args": [
+                          []
+                        ],
+                        "expected": {
+                          "passed": 0,
+                          "failed": 0
+                        }
+                      }
+                    ],
+                    "hint": "reduce с начальным объектом.",
+                    "forbidden": []
+                  }
+                }
               ]
             },
             {
@@ -1550,6 +1595,42 @@ export const jsTestingCourse: Course = {
                   "lang": "yaml",
                   "caption": "Минимальный workflow для Playwright",
                   "code": "name: e2e\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npx playwright install --with-deps chromium\n      - run: npx playwright test\n      - if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: playwright-report\n          path: playwright-report/"
+                }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте formatDuration(ms): \"500ms\", \"1.5s\", \"2m\". Округляйте секунды до одного знака.",
+                    "starterCode": "function formatDuration(ms: number): string {\n  // ...\n}\n",
+                    "solution": "function formatDuration(ms: number): string {\n  if (ms < 1000) return `${ms}ms`;\n  if (ms < 60000) return `${Number((ms / 1000).toFixed(1))}s`;\n  return `${Number((ms / 60000).toFixed(1))}m`;\n}\n",
+                    "functionName": "formatDuration",
+                    "tests": [
+                      {
+                        "name": "миллисекунды",
+                        "args": [
+                          500
+                        ],
+                        "expected": "500ms"
+                      },
+                      {
+                        "name": "секунды",
+                        "args": [
+                          1500
+                        ],
+                        "expected": "1.5s"
+                      },
+                      {
+                        "name": "минуты",
+                        "args": [
+                          120000
+                        ],
+                        "expected": "2m"
+                      }
+                    ],
+                    "hint": "Проверяйте пороги по порядку.",
+                    "forbidden": []
+                  }
                 }
               ]
             },

@@ -947,6 +947,59 @@ export const javascriptCourse: Course = {
                   type: 'note',
                   text: 'Месяцы в `Date` начинаются с нуля, а дни — с единицы: `getMonth() === 0` — это январь. `new Date(\'2024-02-30\')` не бросает ошибку, а перекатывается на март; проверяйте дату через `getTime()` и `Number.isNaN`. И не мутируйте дату, которую передали в функцию: клонируйте `new Date(date)`.',
                 },
+              
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте groupBy(items, key): объект, где значения сгруппированы по строковому полю key.",
+                    "starterCode": "function groupBy<T extends Record<string, unknown>>(items: T[], key: keyof T): Record<string, T[]> {\n  // ...\n}\n",
+                    "solution": "function groupBy<T extends Record<string, unknown>>(items: T[], key: keyof T): Record<string, T[]> {\n  const out: Record<string, T[]> = {};\n  for (const item of items) {\n    const group = String(item[key]);\n    (out[group] ??= []).push(item);\n  }\n  return out;\n}\n",
+                    "functionName": "groupBy",
+                    "tests": [
+                      {
+                        "name": "по типу",
+                        "args": [
+                          [
+                            {
+                              "type": "a",
+                              "n": 1
+                            },
+                            {
+                              "type": "b",
+                              "n": 2
+                            },
+                            {
+                              "type": "a",
+                              "n": 3
+                            }
+                          ],
+                          "type"
+                        ],
+                        "expected": {
+                          "a": [
+                            {
+                              "type": "a",
+                              "n": 1
+                            },
+                            {
+                              "type": "a",
+                              "n": 3
+                            }
+                          ],
+                          "b": [
+                            {
+                              "type": "b",
+                              "n": 2
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "hint": "Используйте объект-аккумулятор.",
+                    "forbidden": []
+                  }
+                }
               ],
             },
             {

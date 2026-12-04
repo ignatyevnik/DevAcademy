@@ -584,6 +584,39 @@ export const typescriptCourse: Course = {
                   type: 'note',
                   text: 'Частые ошибки: тег объявлен как `string`, и сужение рассыпается; в `default` стоит `return undefined`, и новая фигура молча даёт `undefined`; варианты описаны флагами `isCircle?`/`isSquare?` — тогда запрещённых комбинаций нет; в `switch` забыт `return` или `break`, и результат теряется после провала.',
                 },
+              
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте pick<T, K extends keyof T>(obj, keys): объект только с выбранными ключами.",
+                    "starterCode": "function pick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {\n  // ...\n}\n",
+                    "solution": "function pick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {\n  const out = {} as Pick<T, K>;\n  for (const key of keys) out[key] = obj[key];\n  return out;\n}\n",
+                    "functionName": "pick",
+                    "tests": [
+                      {
+                        "name": "два поля",
+                        "args": [
+                          {
+                            "a": 1,
+                            "b": 2,
+                            "c": 3
+                          },
+                          [
+                            "a",
+                            "c"
+                          ]
+                        ],
+                        "expected": {
+                          "a": 1,
+                          "c": 3
+                        }
+                      }
+                    ],
+                    "hint": "Скопируйте только переданные ключи.",
+                    "forbidden": []
+                  }
+                }
               ],
             },
             {

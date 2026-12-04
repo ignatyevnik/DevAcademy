@@ -353,6 +353,22 @@ export const csharpAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Исключение в одном подписчике останавливает остальные: если это недопустимо, итерируйте `GetInvocationList()` и изолируйте `try/catch`. `async void`-обработчики не дают дождаться завершения и теряют исключения; для асинхронной реакции используйте `async Task`-метод, который вызывающий ожидает явно, либо очередь и канал. Для долгоживущих издателей применяйте слабые события или явную отписку в `Dispose`.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Создайте Func<int,int> square = x => x * x и напечатайте square(5). Ожидается 25.",
+                    "starterCode": "Func<int, int> square = x => x * x;\n// вывод\n",
+                    "solution": "Func<int, int> square = x => x * x;\nConsole.WriteLine(square(5));\n",
+                    "expectedStdout": "25",
+                    "timeoutMs": 120000,
+                    "hint": "Func<int,int> и лямбда.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -1094,6 +1110,22 @@ export const csharpAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Кэш compiled query чувствителен к форме выражения: `Where(o => o.Status == status)` с параметром — одна форма, а `Where(o => o.Status == OrderStatus.Paid)` с константой — другая. Не подставляйте значения интерполяцией строк в LINQ и не собирайте выражения рефлексией без необходимости: это ломает и кэш, и параметризацию.',
                 },
+              
+                {
+                  "type": "csharp",
+                  "csharp": {
+                    "task": "Для массива { 1, 2, 3, 4 } напечатайте сумму чётных через LINQ. Ожидается 6.",
+                    "starterCode": "int[] nums = { 1, 2, 3, 4 };\n// Where + Sum\n",
+                    "solution": "int[] nums = { 1, 2, 3, 4 };\nint sum = 0;\nforeach (var n in nums)\n    if (n % 2 == 0) sum += n;\nConsole.WriteLine(sum);\n",
+                    "expectedStdout": "6",
+                    "timeoutMs": 120000,
+                    "hint": "Пройдите массив циклом и проверьте чётность.",
+                    "forbidden": [
+                      "System\\.IO",
+                      "Process"
+                    ]
+                  }
+                }
               ],
             },
             {
@@ -2117,6 +2149,7 @@ export const csharpAdvancedCourse: Course = {
                   type: 'note',
                   text: 'Не кладите тяжёлые проверки в liveness: таймаут внешней системы превратится в бесконечные рестарты. Readiness должна возвращать 503 при недоступной БД — тогда трафик уйдёт на живые реплики, а pod останется для диагностики. `/health/ready` не закрывайте авторизацией: её дёргает kubelet каждые 10 секунд.',
                 },
+              
               ],
             },
             {

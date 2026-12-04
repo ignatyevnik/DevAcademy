@@ -391,6 +391,45 @@ export const nodejsBackendCourse: Course = {
                   "caption": "src/config/env.ts: валидация окружения на старте",
                   "code": "import { z } from 'zod';\n\nconst EnvSchema = z.object({\n  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),\n  PORT: z.coerce.number().int().positive().default(3000),\n  DATABASE_URL: z.string().url(),\n});\n\nexport const env = Object.freeze(EnvSchema.parse(process.env));\nexport type Env = z.infer<typeof EnvSchema>;"
                 }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте parseBool(value, fallback): true для \"1/true/yes/on\", false для \"0/false/no/off\", иначе fallback.",
+                    "starterCode": "function parseBool(value: string | undefined, fallback: boolean): boolean {\n  // ...\n}\n",
+                    "solution": "function parseBool(value: string | undefined, fallback: boolean): boolean {\n  if (value === undefined) return fallback;\n  const v = value.trim().toLowerCase();\n  if ([\"1\", \"true\", \"yes\", \"on\"].includes(v)) return true;\n  if ([\"0\", \"false\", \"no\", \"off\"].includes(v)) return false;\n  return fallback;\n}\n",
+                    "functionName": "parseBool",
+                    "tests": [
+                      {
+                        "name": "on",
+                        "args": [
+                          "YES",
+                          false
+                        ],
+                        "expected": true
+                      },
+                      {
+                        "name": "off",
+                        "args": [
+                          "0",
+                          true
+                        ],
+                        "expected": false
+                      },
+                      {
+                        "name": "неизвестно",
+                        "args": [
+                          "maybe",
+                          true
+                        ],
+                        "expected": true
+                      }
+                    ],
+                    "hint": "Приведите строку к нижнему регистру.",
+                    "forbidden": []
+                  }
+                }
               ]
             },
             {
@@ -1128,6 +1167,58 @@ export const nodejsBackendCourse: Course = {
                 {
                   "type": "note",
                   "text": "Добавление обязательного поля — ломающее изменение, даже если старый клиент просто его не присылает. Совместимость проверяйте тестами: запрос из предыдущей версии должен по-прежнему получать осмысленный ответ или явную ошибку с кодом, а не `500`."
+                }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте paginate(items, page, size): { items, page, totalPages }. page с 1, size >= 1; страница вне диапазона даёт пустой items.",
+                    "starterCode": "function paginate<T>(items: T[], page: number, size: number): { items: T[]; page: number; totalPages: number } {\n  // ...\n}\n",
+                    "solution": "function paginate<T>(items: T[], page: number, size: number): { items: T[]; page: number; totalPages: number } {\n  const totalPages = Math.max(1, Math.ceil(items.length / size));\n  const start = (page - 1) * size;\n  return { items: items.slice(start, start + size), page, totalPages };\n}\n",
+                    "functionName": "paginate",
+                    "tests": [
+                      {
+                        "name": "первая",
+                        "args": [
+                          [
+                            1,
+                            2,
+                            3,
+                            4,
+                            5
+                          ],
+                          1,
+                          2
+                        ],
+                        "expected": {
+                          "items": [
+                            1,
+                            2
+                          ],
+                          "page": 1,
+                          "totalPages": 3
+                        }
+                      },
+                      {
+                        "name": "за пределами",
+                        "args": [
+                          [
+                            1
+                          ],
+                          5,
+                          2
+                        ],
+                        "expected": {
+                          "items": [],
+                          "page": 5,
+                          "totalPages": 1
+                        }
+                      }
+                    ],
+                    "hint": "slice(start, start + size).",
+                    "forbidden": []
+                  }
                 }
               ]
             },

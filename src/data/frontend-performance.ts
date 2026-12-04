@@ -358,6 +358,55 @@ export const frontendPerformanceCourse: Course = {
                     "Проверяйте, что общий чанк не тянет за собой весь фреймворк в первый экран."
                   ]
                 }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте chunk(items, size): массив подмассивов по size элементов, последний может быть короче.",
+                    "starterCode": "function chunk<T>(items: T[], size: number): T[][] {\n  // ...\n}\n",
+                    "solution": "function chunk<T>(items: T[], size: number): T[][] {\n  const out: T[][] = [];\n  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));\n  return out;\n}\n",
+                    "functionName": "chunk",
+                    "tests": [
+                      {
+                        "name": "по два",
+                        "args": [
+                          [
+                            1,
+                            2,
+                            3,
+                            4,
+                            5
+                          ],
+                          2
+                        ],
+                        "expected": [
+                          [
+                            1,
+                            2
+                          ],
+                          [
+                            3,
+                            4
+                          ],
+                          [
+                            5
+                          ]
+                        ]
+                      },
+                      {
+                        "name": "пустой",
+                        "args": [
+                          [],
+                          2
+                        ],
+                        "expected": []
+                      }
+                    ],
+                    "hint": "Шаг цикла равен size.",
+                    "forbidden": []
+                  }
+                }
               ]
             },
             {
@@ -743,6 +792,38 @@ export const frontendPerformanceCourse: Course = {
                       "Ввод не ждёт тяжёлого списка"
                     ]
                   ]
+                }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте stableKey(value): JSON с отсортированными ключами объекта, чтобы одинаковые данные давали одинаковый ключ.",
+                    "starterCode": "function stableKey(value: Record<string, unknown>): string {\n  // ...\n}\n",
+                    "solution": "function stableKey(value: Record<string, unknown>): string {\n  return JSON.stringify(Object.keys(value).sort().map((key) => [key, value[key]]));\n}\n",
+                    "functionName": "stableKey",
+                    "tests": [
+                      {
+                        "name": "порядок ключей",
+                        "args": [
+                          {
+                            "b": 2,
+                            "a": 1
+                          }
+                        ],
+                        "expected": "[[\"a\",1],[\"b\",2]]"
+                      },
+                      {
+                        "name": "пустой",
+                        "args": [
+                          {}
+                        ],
+                        "expected": "[]"
+                      }
+                    ],
+                    "hint": "Object.keys().sort() до JSON.stringify.",
+                    "forbidden": []
+                  }
                 }
               ]
             },

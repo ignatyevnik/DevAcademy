@@ -925,6 +925,40 @@ export const nextjsCourse: Course = {
                   "type": "note",
                   "text": "`force-dynamic` не делает компонент клиентским и не отключает кэш браузера. Он лишь просит Next.js рендерить маршрут на каждый запрос; для данных внутри действуют собственные настройки `fetch`. Проверить режим рендера можно по выводу `next build`: статические маршруты помечены значком `○`, динамические — `ƒ`."
                 }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте cacheKey(path, params): ключ вида path?a=1&b=2, параметры отсортированы по имени.",
+                    "starterCode": "function cacheKey(path: string, params: Record<string, string | number>): string {\n  // ...\n}\n",
+                    "solution": "function cacheKey(path: string, params: Record<string, string | number>): string {\n  const entries = Object.entries(params).sort(([a], [b]) => a.localeCompare(b));\n  return entries.length === 0 ? path : `${path}?${entries.map(([k, v]) => `${k}=${v}`).join(\"&\")}`;\n}\n",
+                    "functionName": "cacheKey",
+                    "tests": [
+                      {
+                        "name": "сортировка",
+                        "args": [
+                          "/posts",
+                          {
+                            "b": 2,
+                            "a": 1
+                          }
+                        ],
+                        "expected": "/posts?a=1&b=2"
+                      },
+                      {
+                        "name": "без параметров",
+                        "args": [
+                          "/posts",
+                          {}
+                        ],
+                        "expected": "/posts"
+                      }
+                    ],
+                    "hint": "Object.entries + sort + map.",
+                    "forbidden": []
+                  }
+                }
               ]
             },
             {
@@ -1770,6 +1804,38 @@ export const nextjsCourse: Course = {
                 {
                   "type": "note",
                   "text": "Пагинация — это состояние, которое обязано переживать перезагрузку и копирование ссылки: держите её в URL, а не в `useState`. Не создавайте отдельные маршруты `/courses/page/2`: один маршрут с `searchParams` проще кэшировать и поддерживать. Если список большой, отдавайте в `generateMetadata` только то, что зависит от фильтра, а сортировку в заголовке не отражайте: поисковику она не нужна."
+                }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте buildQuery(params): строка ?a=1&b=2 с сортировкой ключей, пустая строка для пустого объекта.",
+                    "starterCode": "function buildQuery(params: Record<string, string | number>): string {\n  // ...\n}\n",
+                    "solution": "function buildQuery(params: Record<string, string | number>): string {\n  const entries = Object.entries(params).sort(([a], [b]) => a.localeCompare(b));\n  return entries.length === 0 ? \"\" : `?${entries.map(([k, v]) => `${k}=${v}`).join(\"&\")}`;\n}\n",
+                    "functionName": "buildQuery",
+                    "tests": [
+                      {
+                        "name": "два параметра",
+                        "args": [
+                          {
+                            "b": 2,
+                            "a": 1
+                          }
+                        ],
+                        "expected": "?a=1&b=2"
+                      },
+                      {
+                        "name": "пустой",
+                        "args": [
+                          {}
+                        ],
+                        "expected": ""
+                      }
+                    ],
+                    "hint": "Сортируйте entries перед сборкой.",
+                    "forbidden": []
+                  }
                 }
               ]
             },

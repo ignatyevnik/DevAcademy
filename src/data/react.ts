@@ -1,4 +1,4 @@
-import type { Course } from './types';
+﻿import type { Course } from './types';
 
 export const reactCourse: Course = {
   "slug": "react",
@@ -704,6 +704,53 @@ export const reactCourse: Course = {
                     "Производные значения (сумму, отфильтрованный список, `isValid`) считайте в рендере, а не храните в state.",
                     "Для сброса к исходному состоянию используйте `key` на компоненте, а не копирование пропсов в state."
                   ]
+                }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте updateItem<T>(items, index, next): новый массив, где элемент index заменён на next. Исходный массив не меняется.",
+                    "starterCode": "function updateItem<T>(items: T[], index: number, next: T): T[] {\n  // верните новый массив\n}\n",
+                    "solution": "function updateItem<T>(items: T[], index: number, next: T): T[] {\n  return items.map((item, i) => (i === index ? next : item));\n}\n",
+                    "functionName": "updateItem",
+                    "tests": [
+                      {
+                        "name": "замена",
+                        "args": [
+                          [
+                            1,
+                            2,
+                            3
+                          ],
+                          1,
+                          9
+                        ],
+                        "expected": [
+                          1,
+                          9,
+                          3
+                        ]
+                      },
+                      {
+                        "name": "индекс вне диапазона",
+                        "args": [
+                          [
+                            1
+                          ],
+                          5,
+                          9
+                        ],
+                        "expected": [
+                          1
+                        ]
+                      }
+                    ],
+                    "hint": "map создаёт новый массив; сравните i с index.",
+                    "forbidden": [
+                      "splice\\s*\\("
+                    ]
+                  }
                 }
               ]
             },
@@ -2033,6 +2080,61 @@ export const reactCourse: Course = {
                   "type": "note",
                   "text": "`lazy` ждёт модуль с `default`-экспортом: для именованного экспорта пишите `lazy(() => import('./Chart').then((m) => ({ default: m.Chart })))`. Ошибку загрузки чанка `Suspense` не ловит — её обрабатывает error boundary, и после обновления версии приложения старые чанки могут исчезнуть. Не ставьте один `Suspense` на всё приложение: при навигации пропадёт весь интерфейс, включая меню. Ленивая загрузка — это в первую очередь уменьшение стартового бандла, а не ускорение уже открытой страницы. Если чанк не загрузился, покажите кнопку «Повторить» и не оставляйте пользователя с вечным спиннером. Отдельный `Suspense` вокруг виджета позволяет странице остаться интерактивной."
                 }
+              ,
+                {
+                  "type": "runtime",
+                  "runtime": {
+                    "language": "typescript",
+                    "task": "Реализуйте uniqueBy<T>(items, key): уникальные элементы по строковому полю key, сохраняя первый порядок.",
+                    "starterCode": "function uniqueBy<T extends Record<string, unknown>>(items: T[], key: keyof T): T[] {\n  // ...\n}\n",
+                    "solution": "function uniqueBy<T extends Record<string, unknown>>(items: T[], key: keyof T): T[] {\n  const seen = new Set<string>();\n  return items.filter((item) => {\n    const value = String(item[key]);\n    if (seen.has(value)) return false;\n    seen.add(value);\n    return true;\n  });\n}\n",
+                    "functionName": "uniqueBy",
+                    "tests": [
+                      {
+                        "name": "по id",
+                        "args": [
+                          [
+                            {
+                              "id": 1,
+                              "n": "a"
+                            },
+                            {
+                              "id": 2,
+                              "n": "b"
+                            },
+                            {
+                              "id": 1,
+                              "n": "c"
+                            }
+                          ],
+                          "id"
+                        ],
+                        "expected": [
+                          {
+                            "id": 1,
+                            "n": "a"
+                          },
+                          {
+                            "id": 2,
+                            "n": "b"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "пустой",
+                        "args": [
+                          [],
+                          "id"
+                        ],
+                        "expected": []
+                      }
+                    ],
+                    "hint": "Map сохраняет первое значение для ключа и порядок вставки.",
+                    "forbidden": [
+                      "\\.reduce\\s*\\("
+                    ]
+                  }
+                }
               ]
             },
             {
@@ -2301,3 +2403,4 @@ export const reactCourse: Course = {
     "Знакомство с npm и сборкой фронтенда"
   ]
 };
+
