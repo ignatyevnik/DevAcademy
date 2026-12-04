@@ -1,4 +1,4 @@
-﻿# Зависимости и сборка
+# Зависимости и сборка
 node_modules/
 dist/
 coverage/
@@ -16,6 +16,7 @@ Thumbs.db
 
 
 # Локальный сервер
-data/
+/data/
 dist-server/
 dist-offline/
+
