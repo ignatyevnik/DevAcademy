@@ -72,6 +72,25 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 715
     },
     {
+      "slug": "storage-filesystems",
+      "title": "Диски, файловые системы и монтирование",
+      "subtitle": "От /dev/sda и GPT до ext4, XFS, Btrfs, fstab, LVM, RAID и LUKS",
+      "description": "Практический курс про хранение данных в Linux: как ядро видит диски и разделы, чем отличаются MBR и GPT, как устроены ext4, XFS, Btrfs, ZFS, FAT/exFAT и NTFS, как создать файловую систему и безопасно смонтировать её через fstab. Разберём LVM, RAID, LUKS, swap, SMART, диагностику «диск заполнен», производительность и бэкапы. Много команд и реальных сценариев.",
+      "level": "Средний",
+      "tags": [
+        "Linux",
+        "Диски",
+        "Файловые системы",
+        "Storage",
+        "DevOps"
+      ],
+      "accent": "#0EA5E9",
+      "icon": "linux",
+      "lessons": 10,
+      "steps": 50,
+      "minutes": 270
+    },
+    {
       "slug": "git-basics",
       "title": "Git и командная работа",
       "subtitle": "Версионирование, ветки, PR, хуки, bisect, submodules и модели ветвления",

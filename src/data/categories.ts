@@ -34,6 +34,7 @@ export const categories: Category[] = [
 export const courseCategory: Record<string, CategoryId> = {
   'informatics-basics': 'fundamentals',
   'cs-basics': 'fundamentals',
+  'storage-filesystems': 'fundamentals',
   'git-basics': 'fundamentals',
   'linux-basics': 'fundamentals',
   'networks-http': 'fundamentals',

@@ -24,6 +24,7 @@ import { jsTestingCourse } from './js-testing';
 import { dataEngineeringCourse } from './data-engineering';
 import { gitCourse } from './git';
 import { linuxCourse } from './linux';
+import { storageFilesystemsCourse } from './storage-filesystems';
 import { networksCourse } from './networks';
 import { cicdBasicsCourse } from './cicd-basics';
 import { gitopsCourse } from './gitops';
@@ -58,6 +59,7 @@ const baseCourses: Course[] = [
   informaticsBasicsCourse,
   csBasicsCourse,
   linuxCourse,
+  storageFilesystemsCourse,
   gitCourse,
   networksCourse,
   algorithmsCourse,
