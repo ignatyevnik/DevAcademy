@@ -4,7 +4,7 @@ export const javascriptCourse: Course = {
   slug: 'javascript',
   title: 'JavaScript: основы',
   subtitle: 'Типы, функции, массивы, асинхронность, DOM и современный tooling',
-  description: 'JavaScript с нуля до уверенного уровня: типы и операторы, функции и замыкания, объекты/массивы и функциональные методы, промисы и async/await, event loop, DOM и события, модули и npm, классы и прототипы, практикум с fetch и интерактивной страницей.',
+  description: 'JavaScript с нуля до уверенного уровня. Начинается с модуля «Старт для новичков»: что такое JavaScript, консоль, первая программа на странице, переменные и простые типы — без предположений об опыте. Дальше — функции и замыкания, объекты/массивы и функциональные методы, промисы и async/await, event loop, DOM и события, модули и npm, классы и прототипы, практикум с fetch и интерактивной страницей.',
   level: 'Новичок',
   tags: [
     'JavaScript',
@@ -26,12 +26,451 @@ export const javascriptCourse: Course = {
     'Собрать интерактивную страницу с fetch и обработкой ошибок',
   ],
   requirements: [
-    'Основы HTML/CSS (курс «Основы вёрстки»)',
-    'Умение пользоваться DevTools',
-    'Базовое понимание алгоритмов',
-    'Желательно: опыт с любым языком программирования',
+    'Никакого опыта программирования: модуль «Старт для новичков» объясняет всё с нуля',
+    'Браузер и желание экспериментировать в консоли',
+    'HTML/CSS полезны, но не обязательны — всё нужное разберём по ходу',
+    'Достаточно школьной математики',
   ],
   modules: [
+    {
+                "id": "js-m0",
+                "title": "Старт для новичков",
+                "lessons": [
+                  {
+                    "id": "js-intro-1",
+                    "title": "Что такое JavaScript и как его запустить",
+                    "minutes": 20,
+                    "steps": [
+                      {
+                        "id": "js-intro-1-s1",
+                        "title": "JavaScript делает страницу живой",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "HTML создаёт структуру страницы: заголовки, кнопки, поля. CSS оформляет: цвета, размеры, отступы. JavaScript добавляет поведение: реагирует на клики, проверяет формы, загружает данные, меняет текст без перезагрузки."
+                          },
+                          {
+                            "type": "p",
+                            "text": "JavaScript не имеет отношения к Java — это разные языки. Он работает в браузере почти на любом устройстве и не требует установки. Тот же язык можно запустить на сервере через Node.js, но начинать проще в браузере."
+                          },
+                          {
+                            "type": "list",
+                            "items": [
+                              "Кнопка «Показать пароль» — JavaScript.",
+                              "Проверка email до отправки формы — JavaScript.",
+                              "Подгрузка новых сообщений без перезагрузки — JavaScript.",
+                              "Анимация меню — часто CSS, но управлять ею может JavaScript."
+                            ]
+                          },
+                          {
+                            "type": "note",
+                            "text": "В этом модуле предполагается, что вы не программировали. Если уже знаете другой язык, всё равно просмотрите: синтаксис JS имеет свои ловушки."
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-1-s2",
+                        "title": "Консоль и первый вывод",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "Самый быстрый способ запустить JavaScript — открыть DevTools в браузере (F12 или Ctrl+Shift+I) и вкладку Console. Там можно писать команды и сразу видеть результат. Это называется REPL: прочитал, вычислил, напечатал."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "console.log(\"Привет, JavaScript!\");\n2 + 2\n\"Аня\" + \" и Борис\"",
+                            "caption": "Первые команды в консоли"
+                          },
+                          {
+                            "type": "p",
+                            "text": "console.log печатает значение. Текст заключается в кавычки — одинарные, двойные или обратные. Числа пишут без кавычек. Точка с запятой в JavaScript необязательна, но с ней проще избежать неожиданностей."
+                          },
+                          {
+                            "type": "p",
+                            "text": "Чтобы запускать код в файле, создайте index.html и подключите script. Откройте страницу в браузере и смотрите консоль. Ошибки тоже появятся там — красным цветом."
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-1-s3",
+                        "title": "Проверка: первый запуск",
+                        "type": "quiz",
+                        "quiz": {
+                          "kind": "single",
+                          "question": "Где быстрее всего попробовать первую команду JavaScript?",
+                          "options": [
+                            {
+                              "id": "a",
+                              "text": "В консоли DevTools браузера"
+                            },
+                            {
+                              "id": "b",
+                              "text": "В командной строке Windows без установки"
+                            },
+                            {
+                              "id": "c",
+                              "text": "В Word"
+                            },
+                            {
+                              "id": "d",
+                              "text": "В настройках браузера"
+                            }
+                          ],
+                          "correct": [
+                            "a"
+                          ],
+                          "explanation": "DevTools → Console позволяет выполнять код сразу. Для файлов нужен HTML и тег script, а для Node.js — установка Node."
+                        }
+                      },
+                      {
+                        "id": "js-intro-1-s4",
+                        "title": "Переменные: let и const",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "Переменная — имя для значения. В современном JavaScript используют let, если значение будет меняться, и const, если нет. Старый var лучше не использовать на старте: у него странные правила видимости."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "const name = \"Аня\";\nlet age = 25;\nage = 26; // можно\n// name = \"Борис\"; // ошибка: const нельзя переприсвоить\n\nconsole.log(name, age);",
+                            "caption": "let и const"
+                          },
+                          {
+                            "type": "p",
+                            "text": "Тип значения определяется автоматически: 25 — число, \"Аня\" — строка, true — логическое значение. typeof показывает тип. Но JavaScript не требует указывать тип при объявлении."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "console.log(typeof 42);      // \"number\"\nconsole.log(typeof \"текст\"); // \"string\"\nconsole.log(typeof true);    // \"boolean\"\nconsole.log(typeof undefined); // \"undefined\"",
+                            "caption": "typeof"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-1-s5",
+                        "title": "Практика: знакомство",
+                        "type": "quiz",
+                        "quiz": {
+                          "kind": "code",
+                          "question": "Создайте переменные name (строка) и age (число) через const/let и напечатайте их через console.log.",
+                          "starterCode": "// объявите name и age\n// напечатайте их\n",
+                          "mustInclude": [
+                            {
+                              "pattern": "(?:const|let)\\s+name\\s*=",
+                              "message": "Объявите name через const или let."
+                            },
+                            {
+                              "pattern": "(?:const|let)\\s+age\\s*=",
+                              "message": "Объявите age."
+                            },
+                            {
+                              "pattern": "console\\.log\\s*\\(",
+                              "message": "Напечатайте значения через console.log."
+                            }
+                          ],
+                          "explanation": "Например: const name = \"Аня\"; let age = 25; console.log(name, age);. Строка в кавычках, число без кавычек."
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "js-intro-2",
+                    "title": "Первая программа на странице",
+                    "minutes": 20,
+                    "steps": [
+                      {
+                        "id": "js-intro-2-s1",
+                        "title": "HTML, script и DOM",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "Браузер читает HTML и строит дерево элементов — DOM. JavaScript может находить элементы и менять их. Например, document.querySelector(\"h1\") находит первый заголовок h1, а textContent позволяет прочитать или заменить текст."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "html",
+                            "code": "<!doctype html>\n<html lang=\"ru\">\n  <body>\n    <h1 id=\"title\">Привет</h1>\n    <button id=\"change\">Изменить</button>\n    <script src=\"app.js\" defer></script>\n  </body>\n</html>",
+                            "caption": "HTML со скриптом"
+                          },
+                          {
+                            "type": "p",
+                            "text": "Атрибут defer просит браузер сначала разобрать HTML, а потом выполнить скрипт. Без него скрипт в head может не найти элементы, которых ещё нет. Это самая частая причина ошибки «Cannot read properties of null»."
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-2-s2",
+                        "title": "Событие клика",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "Событие — это сигнал, что что-то произошло: клик, ввод, отправка формы. Мы добавляем обработчик — функцию, которая выполнится при событии. addEventListener(\"click\", ...) связывает кнопку и действие."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "const title = document.querySelector(\"#title\");\nconst button = document.querySelector(\"#change\");\n\nbutton.addEventListener(\"click\", () => {\n  title.textContent = \"Текст изменён!\";\n});",
+                            "caption": "app.js"
+                          },
+                          {
+                            "type": "p",
+                            "text": "Стрелочная функция () => { ... } — короткая запись функции. Она выполнится не сразу, а когда пользователь нажмёт кнопку. Это называется обратным вызовом."
+                          },
+                          {
+                            "type": "p",
+                            "text": "Если элемент не найден, querySelector вернёт null, и обращение к свойству вызовет ошибку. Проверьте id в HTML и в JS: они должны совпадать, включая регистр."
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-2-s3",
+                        "title": "Проверка: DOM и события",
+                        "type": "quiz",
+                        "quiz": {
+                          "kind": "single",
+                          "question": "Что делает addEventListener(\"click\", handler)?",
+                          "options": [
+                            {
+                              "id": "a",
+                              "text": "Вызывает handler сразу при загрузке"
+                            },
+                            {
+                              "id": "b",
+                              "text": "Регистрирует функцию, которая выполнится при клике"
+                            },
+                            {
+                              "id": "c",
+                              "text": "Удаляет элемент со страницы"
+                            },
+                            {
+                              "id": "d",
+                              "text": "Меняет цвет кнопки навсегда"
+                            }
+                          ],
+                          "correct": [
+                            "b"
+                          ],
+                          "explanation": "addEventListener подписывает элемент на событие. Функция-обработчик будет вызвана позже, когда событие произойдёт."
+                        }
+                      },
+                      {
+                        "id": "js-intro-2-s4",
+                        "title": "DevTools: ошибки и отладка",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "В DevTools есть вкладки Elements, Console, Sources и Network. Elements показывает DOM, Console — вывод и ошибки, Sources позволяет ставить точки останова. Начните с Console: там видно, на какой строке произошла ошибка."
+                          },
+                          {
+                            "type": "p",
+                            "text": "Если код не работает, проверьте по порядку: подключён ли файл, правильный ли путь, нет ли опечатки в id, не выполнился ли скрипт раньше DOM. Часто помогает console.log(\"дошли сюда\") в ключевых местах."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "console.log(\"скрипт загружен\");\nconst button = document.querySelector(\"#change\");\nconsole.log(\"кнопка:\", button); // null? значит, id не совпал",
+                            "caption": "Проверка элементов"
+                          },
+                          {
+                            "type": "note",
+                            "text": "Не оставляйте console.log с паролями и токенами: консоль доступна любому, кто откроет DevTools."
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-2-s5",
+                        "title": "Практика: изменить текст",
+                        "type": "quiz",
+                        "quiz": {
+                          "kind": "code",
+                          "question": "Найдите элемент с id=\"title\" и при клике на #change замените его текст на «Готово». Используйте addEventListener.",
+                          "starterCode": "const title = document.querySelector(\"#title\");\nconst button = document.querySelector(\"#change\");\n\n// добавьте обработчик\n",
+                          "mustInclude": [
+                            {
+                              "pattern": "querySelector\\s*\\(\\s*[\"']#title",
+                              "message": "Найдите #title."
+                            },
+                            {
+                              "pattern": "addEventListener\\s*\\(\\s*[\"']click",
+                              "message": "Подпишитесь на click."
+                            },
+                            {
+                              "pattern": "textContent\\s*=",
+                              "message": "Измените textContent."
+                            },
+                            {
+                              "pattern": "Готово",
+                              "message": "Установите текст «Готово»."
+                            }
+                          ],
+                          "explanation": "button.addEventListener(\"click\", () => { title.textContent = \"Готово\"; });. Стрелочная функция выполнится при клике."
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "js-intro-3",
+                    "title": "Строки, числа и ввод",
+                    "minutes": 25,
+                    "steps": [
+                      {
+                        "id": "js-intro-3-s1",
+                        "title": "Строки и шаблоны",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "Строка — это текст в кавычках. Строки можно склеивать через +, но удобнее шаблонные строки с обратными кавычками: внутри ${...} можно подставить значение. Это особенно полезно, когда частей много."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "const name = \"Аня\";\nconst age = 25;\n\nconsole.log(\"Привет, \" + name + \"!\");\nconsole.log(`Привет, ${name}! Тебе ${age} лет.`);",
+                            "caption": "Конкатенация и шаблон"
+                          },
+                          {
+                            "type": "p",
+                            "text": "Строки неизменяемы: методы возвращают новую строку, а не меняют исходную. length показывает длину, toUpperCase переводит в верхний регистр, trim убирает пробелы по краям."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "const text = \"  привет  \";\nconsole.log(text.trim());          // \"привет\"\nconsole.log(text.trim().length);   // 6\nconsole.log(\"Аня\".toUpperCase());  // \"АНЯ\"",
+                            "caption": "Методы строк"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-3-s2",
+                        "title": "Числа и преобразования",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "В JavaScript все обычные числа — числа с плавающей точкой. 1 и 1.5 — один тип number. Операторы +, -, *, / работают как в математике, но / не отбрасывает дробную часть."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "console.log(5 / 2);      // 2.5\nconsole.log(5 % 2);      // 1 — остаток\nconsole.log(2 + 3 * 4);  // 14 — умножение первым\nconsole.log(0.1 + 0.2);  // 0.30000000000000004",
+                            "caption": "Арифметика"
+                          },
+                          {
+                            "type": "p",
+                            "text": "Оператор + перегружен: для чисел это сложение, для строк — склейка. Если хотя бы один операнд строка, результат станет строкой. Поэтому \"5\" + 2 даёт \"52\", а \"5\" - 2 — 3."
+                          },
+                          {
+                            "type": "p",
+                            "text": "Значение из поля ввода или prompt всегда строка. Чтобы сложить, преобразуйте его: Number(value) или parseInt. Проверяйте Number.isNaN, если пользователь мог ввести текст."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "const raw = \"42\";\nconst n = Number(raw);\nconsole.log(n + 1); // 43\nconsole.log(Number.isNaN(Number(\"abc\"))); // true",
+                            "caption": "Явное преобразование"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-3-s3",
+                        "title": "Проверка: типы и преобразования",
+                        "type": "quiz",
+                        "quiz": {
+                          "kind": "multiple",
+                          "question": "Какие утверждения верны?",
+                          "options": [
+                            {
+                              "id": "a",
+                              "text": "Шаблонная строка использует обратные кавычки и ${...}"
+                            },
+                            {
+                              "id": "b",
+                              "text": "Оператор + всегда выполняет математическое сложение"
+                            },
+                            {
+                              "id": "c",
+                              "text": "Number(\"42\") возвращает число 42"
+                            },
+                            {
+                              "id": "d",
+                              "text": "5 / 2 даёт 2, потому что числа целые"
+                            },
+                            {
+                              "id": "e",
+                              "text": "trim() убирает пробелы по краям строки"
+                            }
+                          ],
+                          "correct": [
+                            "a",
+                            "c",
+                            "e"
+                          ],
+                          "explanation": "+ склеивает строки, если один из операндов строка. В JS нет отдельного целочисленного деления: 5 / 2 = 2.5. Для проверки чисел используйте Number и Number.isNaN."
+                        }
+                      },
+                      {
+                        "id": "js-intro-3-s4",
+                        "title": "Ввод пользователя и проверка",
+                        "type": "theory",
+                        "blocks": [
+                          {
+                            "type": "p",
+                            "text": "В браузере можно спросить значение через prompt, но в реальных формах используют input. Значение поля всегда строка; его нужно проверять и преобразовывать. Пустая строка, пробелы и буквы вместо цифр — обычные случаи."
+                          },
+                          {
+                            "type": "code",
+                            "lang": "javascript",
+                            "code": "const input = document.querySelector(\"#age\");\nconst value = input.value.trim();\nconst age = Number(value);\n\nif (!value || Number.isNaN(age)) {\n  console.log(\"Введите число\");\n} else {\n  console.log(`Через год вам будет ${age + 1}`);\n}",
+                            "caption": "Проверка поля"
+                          },
+                          {
+                            "type": "p",
+                            "text": "Сначала проверьте, что значение вообще есть, потом преобразуйте, потом проверьте результат. Не сравнивайте строку с числом через ==: используйте === и явные преобразования."
+                          }
+                        ]
+                      },
+                      {
+                        "id": "js-intro-3-s5",
+                        "title": "Практика: приветствие",
+                        "type": "quiz",
+                        "quiz": {
+                          "kind": "code",
+                          "question": "Напишите функцию greet(name), которая возвращает строку «Привет, <name>!». Используйте шаблонную строку или конкатенацию.",
+                          "starterCode": "function greet(name) {\n  // верните приветствие\n}\n\nconsole.log(greet(\"Аня\"));\n",
+                          "mustInclude": [
+                            {
+                              "pattern": "function\\s+greet\\s*\\(",
+                              "message": "Объявите функцию greet."
+                            },
+                            {
+                              "pattern": "return\\s+",
+                              "message": "Верните строку через return."
+                            },
+                            {
+                              "pattern": "name",
+                              "message": "Используйте параметр name."
+                            },
+                            {
+                              "pattern": "`|\\+",
+                              "message": "Соберите строку через шаблон или +."
+                            }
+                          ],
+                          "explanation": "Например: function greet(name) { return `Привет, ${name}!`; }. Не забудьте return: без него функция вернёт undefined."
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
     {
       id: 'js-m1',
       title: 'Основы языка',
@@ -2502,6 +2941,5 @@ export const javascriptCourse: Course = {
           ],
         },
       ],
-    },
-  ],
+    }],
 };

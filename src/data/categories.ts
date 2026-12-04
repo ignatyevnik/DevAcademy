@@ -48,6 +48,7 @@ export const courseCategory: Record<string, CategoryId> = {
   'python-advanced': 'languages',
   'fastapi-backend': 'languages',
   'go': 'languages',
+  'go-basics': 'languages',
   'csharp-basics': 'languages',
   'csharp-advanced': 'languages',
 

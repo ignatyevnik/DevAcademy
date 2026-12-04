@@ -10,6 +10,7 @@ import { pythonBasicsCourse } from './python-basics';
 import { pythonAdvancedCourse } from './python-advanced';
 import { fastapiBackendCourse } from './fastapi-backend';
 import { goCourse } from './go';
+import { goBasicsCourse } from './go-basics';
 import { csharpBasicsCourse } from './csharp-basics';
 import { csharpAdvancedCourse } from './csharp-advanced';
 import { htmlCssCourse } from './html-css';
@@ -69,6 +70,7 @@ const baseCourses: Course[] = [
   pythonBasicsCourse,
   pythonAdvancedCourse,
   fastapiBackendCourse,
+  goBasicsCourse,
   goCourse,
   csharpBasicsCourse,
   csharpAdvancedCourse,

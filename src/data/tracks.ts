@@ -174,6 +174,7 @@ export const tracks: Track[] = [
       { slug: 'git-basics', label: 'Git' },
       { slug: 'linux-basics', label: 'Linux' },
       { slug: 'networks-http', label: 'Сети' },
+      { slug: 'go-basics', label: 'Go с нуля' },
       { slug: 'go', label: 'Go' },
       { slug: 'api-design', label: 'Проектирование API' },
       { slug: 'sql-basics', label: 'SQL' },
