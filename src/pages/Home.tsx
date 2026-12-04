@@ -263,11 +263,15 @@ export default function Home() {
             {/* Hero: задача, CTA и короткая статистика */}
             <section className="pt-8 pb-2 sm:pt-10">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <WifiOff className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  Работает полностью офлайн
-                </span>
-                <span className="hidden sm:inline">·</span>
+                {authMode === 'offline' && (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <WifiOff className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      Работает полностью офлайн
+                    </span>
+                    <span className="hidden sm:inline">·</span>
+                  </>
+                )}
                 <span>
                   <strong className="font-semibold text-foreground">{catalog.length}</strong>{' '}
                   {coursesWord(catalog.length)} ·{' '}
