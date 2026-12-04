@@ -107,18 +107,22 @@ export function Header() {
             </Link>
           )}
 
-          <span className="hidden max-w-[120px] truncate text-sm font-medium text-muted-foreground lg:block" title={user?.username}>
-            {user?.username}
-          </span>
-          <button
-            type="button"
-            onClick={logout}
-            className="hidden h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-accent lg:grid"
-            aria-label="Выйти"
-            title="Выйти"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          {authMode !== 'offline' && (
+            <>
+              <span className="hidden max-w-[120px] truncate text-sm font-medium text-muted-foreground lg:block" title={user?.username}>
+                {user?.username}
+              </span>
+              <button
+                type="button"
+                onClick={logout}
+                className="hidden h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-accent lg:grid"
+                aria-label="Выйти"
+                title="Выйти"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </>
+          )}
 
           <Link
             to="/notes"
@@ -207,19 +211,21 @@ export function Header() {
                 Админка
               </Link>
             )}
-            <div className="mt-1 flex items-center justify-between gap-2 border-t border-border px-3 pt-3">
-              <span className="truncate text-sm font-medium">{user?.username}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  logout();
-                }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent"
-              >
-                <LogOut className="h-4 w-4" /> Выйти
-              </button>
-            </div>
+            {authMode !== 'offline' && (
+              <div className="mt-1 flex items-center justify-between gap-2 border-t border-border px-3 pt-3">
+                <span className="truncate text-sm font-medium">{user?.username}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    logout();
+                  }}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent"
+                >
+                  <LogOut className="h-4 w-4" /> Выйти
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
