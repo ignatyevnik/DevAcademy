@@ -535,7 +535,7 @@ export default function EditorPage() {
                               />
                             ))}
                             <div className="flex flex-wrap gap-1">
-                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'mermaid', 'sandbox', 'python', 'runtime', 'c', 'csharp', 'terminal'] as const).map((t) => (
+                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'video', 'mermaid', 'sandbox', 'python', 'runtime', 'c', 'csharp', 'terminal'] as const).map((t) => (
                                 <Button key={t} variant="outline" size="sm" onClick={() => {
                                   const newBlock: any = { type: t };
                                   if (t === 'p' || t === 'h3' || t === 'note') newBlock.text = '';
@@ -545,6 +545,12 @@ export default function EditorPage() {
                                   else if (t === 'image') {
                                     newBlock.src = 'https://placehold.co/600x400?text=Image';
                                     newBlock.alt = 'Описание изображения';
+                                  }
+                                  else if (t === 'video') {
+                                    newBlock.src = '';
+                                    newBlock.poster = '';
+                                    newBlock.title = '';
+                                    newBlock.caption = '';
                                   }
                                   else if (t === 'mermaid') { newBlock.code = 'graph TD\n  A --> B'; }
                                   else if (t === 'sandbox') {

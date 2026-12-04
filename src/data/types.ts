@@ -6,6 +6,7 @@ export type TextBlock =
   | { type: 'note'; text: string }
   | { type: 'table'; head: string[]; rows: string[][]; caption?: string }
   | { type: 'image'; src: string; alt: string; caption?: string }
+| { type: 'video'; src: string; poster?: string; title?: string; caption?: string }
   | { type: 'mermaid'; code: string; caption?: string }
   | { type: 'python'; python: PythonBlock }
   | { type: 'runtime'; runtime: RuntimeBlock }

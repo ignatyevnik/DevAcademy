@@ -4,11 +4,11 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   worker: {
     format: 'es',
   },
-  base: '/DevAcademy/',
+  base: mode === 'server' ? '/' : '/DevAcademy/',
   plugins: [
     react(),
     VitePWA({
@@ -105,7 +105,11 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 3000,
+    strictPort: false,
     open: '/DevAcademy/',
+    proxy: {
+      '/api': 'http://127.0.0.1:3001',
+    },
   },
   resolve: {
     alias: {
@@ -113,6 +117,7 @@ export default defineConfig({
     },
   },
   build: {
+    outDir: mode === 'server' ? 'dist-server' : 'dist',
     rollupOptions: {
       output: {
         // Выделяем стабильные чанки: вендоры и контент курсов кэшируются
@@ -151,4 +156,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

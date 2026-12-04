@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { QuizView } from './StepContent';
+import { QuizView, TextBlocks } from './StepContent';
 import { ProgressProvider } from '@/lib/progress';
 import { ExamModeProvider } from '@/lib/exam-mode';
 import type { ClozeQuiz, Step } from '@/data';
@@ -193,5 +193,28 @@ describe('QuizView: вне экзамена', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
 
     expect(onResult).toHaveBeenCalledWith('ok');
+  });
+});
+
+describe('TextBlocks', () => {
+  it('рендерит видеоблок с постером и подписью', () => {
+    const { container } = render(
+      <TextBlocks
+        blocks={[
+          {
+            type: 'video',
+            src: '/videos/lesson.mp4',
+            poster: '/images/poster.jpg',
+            title: 'Демонстрация',
+            caption: 'Подпись',
+          },
+        ]}
+      />,
+    );
+    const video = container.querySelector('video');
+    expect(video).toHaveAttribute('src', '/videos/lesson.mp4');
+    expect(video).toHaveAttribute('poster', '/images/poster.jpg');
+    expect(screen.getByText('Демонстрация')).toBeInTheDocument();
+    expect(screen.getByText('Подпись')).toBeInTheDocument();
   });
 });

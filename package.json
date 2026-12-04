@@ -12,7 +12,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepare": "husky"
+    "prepare": "husky",
+    "build:offline": "tsc -b && vite build",
+    "build:server": "tsc -b && vite build --mode server",
+    "server": "node server/server.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

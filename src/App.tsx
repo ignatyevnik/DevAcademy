@@ -24,7 +24,14 @@ const NotesPage = lazy(() => import('./pages/NotesPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 function RequireAdmin({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, mode } = useAuth();
+  if (mode === 'offline') return <Navigate to="/" replace />;
+  return user?.role === 'admin' ? <>{children}</> : <Navigate to="/" replace />;
+}
+
+function RequireEditor({ children }: { children: ReactNode }) {
+  const { user, mode } = useAuth();
+  if (mode === 'offline') return <>{children}</>;
   return user?.role === 'admin' ? <>{children}</> : <Navigate to="/" replace />;
 }
 
@@ -62,7 +69,7 @@ function AppContent() {
           <Route path="/course/:slug/lesson/:lessonId" element={<LessonPage />} />
           <Route path="*" element={<Home />} />
           <Route path="/review" element={<ReviewPage />} />
-          <Route path="/editor" element={<RequireAdmin><EditorPage /></RequireAdmin>} />
+          <Route path="/editor" element={<RequireEditor><EditorPage /></RequireEditor>} />
           <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
           <Route path="/track/:slug" element={<TrackPage />} />
           <Route path="/course/:slug/exam" element={<ExamPage />} />

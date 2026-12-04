@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      # Для локального http оставьте 0; за HTTPS-прокси поставьте 1.
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+    volumes:
+      - devacademy-data:/data
+    restart: unless-stopped
+
+volumes:
+  devacademy-data:

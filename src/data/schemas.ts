@@ -135,6 +135,13 @@ const textBlockSchema = z.discriminatedUnion('type', [
     }),
   }),
   z.object({
+    type: z.literal('video'),
+    src: z.string().min(1, 'video.src пустой'),
+    poster: z.string().optional(),
+    title: z.string().optional(),
+    caption: z.string().optional(),
+  }),
+  z.object({
     type: z.literal('terminal'),
     terminal: z.object({
       prompt: z.string().optional(),

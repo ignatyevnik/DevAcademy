@@ -12,6 +12,7 @@ import { coursesWord } from '@/lib/pluralize';
 import { getCatalog, baseCatalogBySlug } from '@/data/catalog';
 import { getCatalogVersion, subscribeCatalog } from '@/data/catalog-events';
 import { useProgress } from '@/lib/progress';
+import { useAuth } from '@/lib/auth';
 import { Header } from '@/components/Header';
 import { CourseCard } from '@/components/CourseCard';
 import { tracks } from '@/data/tracks';
@@ -43,6 +44,7 @@ export default function Home() {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const deferredQuery = useDeferredValue(query);
   const { state, totalStats, courseProgress, getDueCount } = useProgress();
+  const { user, mode: authMode } = useAuth();
   const dueCount = useMemo(() => getDueCount(), [getDueCount]);
 
   // URL → state
@@ -359,12 +361,14 @@ export default function Home() {
             >
               Мои заметки
             </Link>
-            <Link
-              to="/editor"
-              className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors hover:underline underline-offset-4"
-            >
-              Создать свой курс
-            </Link>
+            {(authMode === 'offline' || user?.role === 'admin') && (
+              <Link
+                to="/editor"
+                className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors hover:underline underline-offset-4"
+              >
+                Создать свой курс
+              </Link>
+            )}
             <ReportError context="Главная" className="bg-background" />
           </div>
         </div>

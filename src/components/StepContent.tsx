@@ -163,6 +163,22 @@ export function TextBlocks({
                 {b.caption && <figcaption className="mt-2 text-center text-xs text-muted-foreground">{b.caption}</figcaption>}
               </figure>
             );
+          case 'video':
+            return (
+              <figure key={i} className="my-6">
+                <video
+                  src={b.src}
+                  poster={b.poster}
+                  title={b.title}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full max-w-2xl mx-auto rounded-lg border border-border bg-black"
+                />
+                {b.title && <p className="mt-2 text-center text-sm font-medium">{b.title}</p>}
+                {b.caption && <figcaption className="mt-1 text-center text-xs text-muted-foreground">{b.caption}</figcaption>}
+              </figure>
+            );
           case 'mermaid':
             return <MermaidDiagram key={i} code={b.code} caption={b.caption} />;
           case 'sandbox':

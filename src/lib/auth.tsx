@@ -1,23 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { AuthUser, Role } from './auth-db';
+import type { AuthApi, AuthUser, Role } from './auth-types';
+import {
+  AUTH_MODE,
+  AuthCtx,
+  OfflineAuthProvider,
+  ServerAuthProvider,
+} from './auth-server';
 
 const SESSION_KEY = 'devacademy-auth-session-v1';
-
-export interface AuthApi {
-  user: AuthUser | null;
-  ready: boolean;
-  needsSetup: boolean;
-  dbError: string | null;
-  login: (username: string, password: string) => Promise<void>;
-  setupAdmin: (username: string, password: string) => Promise<void>;
-  createUser: (username: string, password: string, role: Role) => Promise<void>;
-  deleteUser: (id: number) => Promise<void>;
-  listUsers: () => Promise<AuthUser[]>;
-  logout: () => void;
-}
-
-const AuthCtx = createContext<AuthApi | null>(null);
 
 function readSessionId(): number | null {
   try {
@@ -39,7 +30,7 @@ function saveSession(user: AuthUser | null): void {
   }
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+function LocalAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [ready, setReady] = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -126,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthApi>(() => ({
+    mode: 'local',
     user,
     ready,
     needsSetup,
@@ -139,6 +131,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }), [user, ready, needsSetup, dbError, login, setupAdmin, createUser, deleteUser, refreshUsers, logout]);
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  if (AUTH_MODE === 'offline') return <OfflineAuthProvider>{children}</OfflineAuthProvider>;
+  if (AUTH_MODE === 'server') return <ServerAuthProvider>{children}</ServerAuthProvider>;
+  return <LocalAuthProvider>{children}</LocalAuthProvider>;
 }
 
 export function useAuth(): AuthApi {

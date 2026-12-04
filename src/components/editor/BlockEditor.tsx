@@ -64,6 +64,35 @@ export function BlockEditor({ block, onChange, onDelete }: Props) {
         </>
       )}
 
+      {block.type === 'video' && (
+        <>
+          <Input
+            value={block.src}
+            onChange={(e) => field('src', e.target.value)}
+            placeholder="URL видео или путь (/videos/lesson.mp4)"
+            className="bg-background"
+          />
+          <Input
+            value={block.poster || ''}
+            onChange={(e) => field('poster', e.target.value)}
+            placeholder="Постер (опционально)"
+            className="bg-background"
+          />
+          <Input
+            value={block.title || ''}
+            onChange={(e) => field('title', e.target.value)}
+            placeholder="Заголовок над видео (опционально)"
+            className="bg-background"
+          />
+          <Input
+            value={block.caption || ''}
+            onChange={(e) => field('caption', e.target.value)}
+            placeholder="Подпись (опционально)"
+            className="bg-background"
+          />
+        </>
+      )}
+
       {block.type === 'note' && (
         <>
           <textarea

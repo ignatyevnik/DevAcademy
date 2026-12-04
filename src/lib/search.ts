@@ -44,6 +44,8 @@ function extractText(blocks: TextBlock[]): string {
           return [...b.head, ...b.rows.flat()].join(' ');
         case 'image':
           return `${b.alt} ${b.caption ?? ''}`;
+        case 'video':
+          return `${b.title ?? ''} ${b.caption ?? ''}`;
         case 'mermaid':
           return `${b.code} ${b.caption ?? ''}`;
         case 'terminal': {

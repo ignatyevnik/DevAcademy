@@ -13,7 +13,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { openSearch } = useSearch();
   const { state } = useProgress();
-  const { user, logout } = useAuth();
+  const { user, logout, mode: authMode } = useAuth();
   const scrollTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export function Header() {
           {/* ВОЗВРАЩАЕМ ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ СЮДА */}
           <ThemeToggle />
 
-          {user?.role === 'admin' && (
+          {authMode !== 'offline' && user?.role === 'admin' && (
             <Link
               to="/admin"
               className="hidden items-center gap-1.5 rounded-md px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent hover:text-foreground lg:flex"
@@ -198,7 +198,7 @@ export function Header() {
             >
               Закладки {bookmarksCount > 0 && `(${bookmarksCount})`}
             </Link>
-            {user?.role === 'admin' && (
+            {authMode !== 'offline' && user?.role === 'admin' && (
               <Link
                 to="/admin"
                 onClick={() => setMobileOpen(false)}
