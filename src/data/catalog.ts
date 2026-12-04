@@ -510,9 +510,9 @@ export const baseCatalog: CourseMeta[] = [
       ],
       "accent": "#0e9f6e",
       "icon": "flask",
-      "lessons": 19,
-      "steps": 103,
-      "minutes": 465
+      "lessons": 20,
+      "steps": 108,
+      "minutes": 490
     },
     {
       "slug": "js-testing",
