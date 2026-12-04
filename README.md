@@ -842,3 +842,19 @@ npm run build       # прод-сборка (проверит, что всё с�
 ## Лицензия
 
 MIT. См. [LICENSE.MD](LICENSE.MD).
+# DevAcademy SMTP
+
+Если провайдер/фаервол блокирует HTTPS к `api.resend.com`, сервер умеет отправлять письма через Resend SMTP:
+
+```env
+EMAIL_DEV_MODE=0
+EMAIL_TRANSPORT=smtp
+RESEND_API_KEY=re_...
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=465
+SMTP_USER=resend
+SMTP_PASS=re_...   # можно не задавать: возьмётся RESEND_API_KEY
+MAIL_FROM=DevAcademy <noreply@your-domain.ru>
+```
+
+Порт 465 (SMTPS) обычно доступен даже там, где HTTPS к Cloudflare/Resend блокируется. Для HTTP-транспорта оставьте `EMAIL_TRANSPORT=http`.

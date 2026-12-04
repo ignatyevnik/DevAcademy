@@ -1,4 +1,5 @@
 import http from 'node:http';
+import tls from 'node:tls';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -15,6 +16,11 @@ const SECURE_COOKIE = process.env.COOKIE_SECURE === '1';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const MAIL_FROM = process.env.MAIL_FROM || 'DevAcademy <onboarding@resend.dev>';
 const EMAIL_DEV_MODE = process.env.EMAIL_DEV_MODE === '1';
+const EMAIL_TRANSPORT = (process.env.EMAIL_TRANSPORT || 'http').toLowerCase();
+const SMTP_HOST = process.env.SMTP_HOST || 'smtp.resend.com';
+const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
+const SMTP_USER = process.env.SMTP_USER || 'resend';
+const SMTP_PASS = process.env.SMTP_PASS || RESEND_API_KEY;
 const CODE_TTL_MS = 10 * 60 * 1000;
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
@@ -98,6 +104,17 @@ async function sendEmailCode(email, code) {
     console.log(`[email] ${email}: код подтверждения ${code}`);
     return;
   }
+
+  if (EMAIL_TRANSPORT === 'smtp') {
+    try {
+      await sendViaSmtp(email, code);
+      return;
+    } catch (error) {
+      console.error(`[email] SMTP не сработал: ${error.message}`);
+      throw error;
+    }
+  }
+
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -114,6 +131,103 @@ async function sendEmailCode(email, code) {
   if (!response.ok) {
     const text = await response.text().catch(() => '');
     throw new Error(`Не удалось отправить письмо: HTTP ${response.status}${text ? ` ${text}` : ''}`);
+  }
+}
+
+function smtpAddress(value) {
+  const match = value.match(/<([^>]+)>/);
+  return (match ? match[1] : value).trim();
+}
+
+/** Минимальный SMTP-клиент для Resend (SMTPS 465, AUTH LOGIN). */
+async function sendViaSmtp(email, code) {
+  if (!SMTP_PASS) throw new Error('SMTP_PASS/Resend API key не задан');
+
+  const socket = tls.connect({
+    host: SMTP_HOST,
+    port: SMTP_PORT,
+    servername: SMTP_HOST,
+    rejectUnauthorized: true,
+  });
+
+  let buffer = '';
+  let lines = [];
+  const waiters = [];
+  const flush = () => {
+    let index;
+    while ((index = buffer.indexOf('\r\n')) >= 0) {
+      const line = buffer.slice(0, index);
+      buffer = buffer.slice(index + 2);
+      lines.push(line);
+      if (/^\d{3} /.test(line)) {
+        const response = lines;
+        lines = [];
+        const waiter = waiters.shift();
+        if (waiter) waiter(response);
+      }
+    }
+  };
+  const read = () =>
+    new Promise((resolve) => {
+      waiters.push(resolve);
+      flush();
+    });
+
+  socket.on('data', (chunk) => {
+    buffer += chunk.toString('utf8');
+    flush();
+  });
+  socket.on('error', (error) => {
+    while (waiters.length) waiters.shift()([`500 ${error.message}`]);
+  });
+
+  await new Promise((resolve, reject) => {
+    socket.once('secureConnect', resolve);
+    socket.once('error', reject);
+  });
+
+  const command = async (line) => {
+    socket.write(`${line}\r\n`);
+    const response = await read();
+    const codeNumber = Number(response[response.length - 1].slice(0, 3));
+    if (codeNumber >= 400) throw new Error(`SMTP ${codeNumber}: ${response.join(' / ')}`);
+    return response;
+  };
+
+  try {
+    await read(); // приветствие 220
+    await command('EHLO devacademy.local');
+    socket.write('AUTH LOGIN\r\n');
+    let auth = await read();
+    if (Number(auth[auth.length - 1].slice(0, 3)) !== 334) throw new Error('SMTP не принял AUTH LOGIN');
+    socket.write(`${Buffer.from(SMTP_USER).toString('base64')}\r\n`);
+    auth = await read();
+    if (Number(auth[auth.length - 1].slice(0, 3)) !== 334) throw new Error('SMTP не принял логин');
+    socket.write(`${Buffer.from(SMTP_PASS).toString('base64')}\r\n`);
+    auth = await read();
+    if (Number(auth[auth.length - 1].slice(0, 3)) !== 235) throw new Error('SMTP отклонил ключ Resend');
+
+    const from = smtpAddress(MAIL_FROM);
+    await command(`MAIL FROM:<${from}>`);
+    await command(`RCPT TO:<${email}>`);
+    await command('DATA');
+    const body = [
+      `From: ${MAIL_FROM}`,
+      `To: <${email}>`,
+      'Subject: DevAcademy: код подтверждения',
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset=UTF-8',
+      'Content-Transfer-Encoding: 8bit',
+      '',
+      `Ваш код подтверждения: ${code}`,
+      '',
+      'Код действует 10 минут. Если вы не регистрировались, просто проигнорируйте письмо.',
+    ].join('\r\n');
+    socket.write(`${body.replace(/\r\n\./g, '\r\n..')}\r\n.\r\n`);
+    await read();
+    await command('QUIT');
+  } finally {
+    socket.end();
   }
 }
 
