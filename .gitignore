@@ -20,3 +20,13 @@ Thumbs.db
 dist-server/
 dist-offline/
 
+
+# Python E2E
+.venv/
+.pytest_cache/
+tests/e2e/artifacts/
+
+# Python cache
+__pycache__/
+*.pyc
+
