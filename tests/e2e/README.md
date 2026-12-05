@@ -32,6 +32,21 @@ python -m pip install -r tests/e2e/requirements.txt
 python -m playwright install chromium
 ```
 
+> Важно: после `Activate.ps1` команда `pytest` появляется в PATH только в этом окне PowerShell.
+> Если вы открыли новое окно или активация не сработала, запускайте через Python:
+>
+> ```powershell
+> .\.venv\Scripts\python.exe -m pytest tests/e2e -v
+> ```
+>
+> Это самый надёжный вариант — он не зависит от активации venv.
+> Если PowerShell блокирует Activate.ps1:
+>
+> ```powershell
+> Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+> .\.venv\Scripts\Activate.ps1
+> ```
+
 `requirements.txt` ставит три вещи:
 
 - `pytest` — сам тест-раннер;
@@ -64,7 +79,15 @@ PowerShell:
 
 ```powershell
 $env:BASE_URL = "http://127.0.0.1:5180/DevAcademy/"
-pytest tests/e2e -v
+.\.venv\Scripts\python.exe -m pytest tests/e2e -v
+```
+
+Или без активации и без запоминания пути:
+
+```powershell
+.\tests\e2e\run.ps1
+.\tests\e2e\run.ps1 --headed --slowmo=500
+.\tests\e2e\run.ps1 -k "search or quiz"
 ```
 
 macOS / Linux:
