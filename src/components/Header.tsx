@@ -60,7 +60,7 @@ export function Header() {
             <GraduationCap className="h-5 w-5 text-primary-foreground" aria-hidden="true" />
           </span>
           <span className="text-lg font-bold tracking-tight">
-            Dev<span className="text-primary">Академия</span>
+            Учебник<span className="text-primary">Онлайн</span>
           </span>
         </Link>
 

@@ -62,7 +62,7 @@ export function LoginPage() {
                   ? 'Подтвердите email'
                   : screen === 'register'
                     ? 'Регистрация'
-                    : 'Вход в DevAcademy'}
+                    : 'Вход в УчебникОнлайн'}
             </h1>
           </div>
           {registration && (

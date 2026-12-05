@@ -283,11 +283,11 @@ export default function Home() {
               <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
                   <h1 className="max-w-2xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-                    Инженерная база знаний
+                    УчебникОнлайн
                   </h1>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                    Короткие уроки с проверкой знаний и практикой в песочницах: Git, Linux, сети, SQL,
-                    Python, QA, Docker, Kubernetes, IaC, Kafka и ИИ-агенты.
+                    Каркас обучающей платформы: уроки, квизы, песочницы, прогресс и редактор курсов.
+                    Добавьте свой контент — платформа уже готова.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -321,7 +321,18 @@ export default function Home() {
                 <CatalogFilters layout="inline" {...filterProps} />
               </div>
 
-              {visibleCourses.length === 0 ? (
+              {catalog.length === 0 ? (
+                <div className="mt-6 rounded-xl border border-dashed border-primary/30 bg-card p-8 text-center">
+                  <p className="font-semibold">Платформа пуста — это каркас</p>
+                  <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                    Встроенных курсов нет. Создайте первый курс в редакторе: модули, уроки,
+                    теория, квизы и песочницы уже поддерживаются.
+                  </p>
+                  <Button asChild variant="default" size="sm" className="mt-4">
+                    <Link to="/editor">Создать первый курс</Link>
+                  </Button>
+                </div>
+              ) : visibleCourses.length === 0 ? (
                 <div className="mt-6 rounded-xl border border-dashed border-border bg-card p-8 text-center">
                   <p className="font-semibold">Ничего не найдено</p>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -359,6 +370,7 @@ export default function Home() {
             </section>
 
             {/* Треки — компактной лентой после каталога */}
+            {tracks.length > 0 && (
             <section id="tracks" className="mt-12 scroll-mt-20">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xl font-bold tracking-tight">Треки обучения</h2>
@@ -372,6 +384,7 @@ export default function Home() {
                 ))}
               </div>
             </section>
+            )}
 
             <ProgressExport />
           </div>
@@ -382,9 +395,9 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">
-              Dev<span className="text-primary">Академия</span>
+              Учебник<span className="text-primary">Онлайн</span>
             </p>
-            <p className="text-xs">Прогресс хранится локально на этом устройстве</p>
+            <p className="text-xs">Каркас платформы · прогресс хранится локально</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">

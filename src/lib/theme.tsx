@@ -18,13 +18,8 @@ function getStoredTheme(): Theme | null {
   return stored === 'light' || stored === 'dark' ? stored : null;
 }
 
-function getSystemTheme(): Theme {
-  if (typeof window === 'undefined') return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
 function getInitialTheme(): Theme {
-  return getStoredTheme() ?? getSystemTheme();
+  return getStoredTheme() ?? 'dark';
 }
 
 function applyTheme(theme: Theme): void {
@@ -34,7 +29,7 @@ function applyTheme(theme: Theme): void {
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#17211c' : '#2c9e66');
+    meta.setAttribute('content', theme === 'dark' ? '#0b1220' : '#0891b2');
   }
 }
 
@@ -49,16 +44,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (explicitRef.current) safeSetItem(STORAGE_KEY, theme);
   }, [theme]);
 
-  // Слушаем системные изменения, пока пользователь не выбрал тему вручную.
-  useEffect(() => {
-    const mql = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e: MediaQueryListEvent) => {
-      if (explicitRef.current) return;
-      setThemeState(e.matches ? 'dark' : 'light');
-    };
-    mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
-  }, []);
+  // Каркас по умолчанию тёмно-синий; пользователь может переключить тему вручную.
 
   const setTheme = (next: Theme) => {
     explicitRef.current = true;

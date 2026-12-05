@@ -30,3 +30,6 @@ tests/e2e/artifacts/
 __pycache__/
 *.pyc
 
+
+# Skeleton release artifacts
+release/

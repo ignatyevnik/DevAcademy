@@ -123,7 +123,7 @@ export function BlockEditor({ block, onChange, onDelete }: Props) {
             <Input
               value={block.lang}
               onChange={(e) => field('lang', e.target.value)}
-              placeholder="Язык (python, sql, bash)"
+              placeholder="Язык (например, text)"
               className="bg-background"
             />
             <Input
@@ -190,7 +190,7 @@ export function BlockEditor({ block, onChange, onDelete }: Props) {
           <Input
             value={block.src}
             onChange={(e) => field('src', e.target.value)}
-            placeholder="URL картинки или путь (/images/docker.png)"
+            placeholder="URL картинки или путь (/images/example.png)"
             className="bg-background"
           />
           <Input

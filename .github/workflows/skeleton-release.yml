@@ -1,0 +1,43 @@
+name: Skeleton release
+
+on:
+  push:
+    tags:
+      - 'uchebnik-online-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build static skeleton
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Pack
+        run: |
+          mkdir -p release/uchebnik-online
+          cp -r dist/. release/uchebnik-online/
+          cp README.md LICENSE.MD release/uchebnik-online/
+          cd release
+          zip -qr uchebnik-online-skeleton.zip uchebnik-online
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release/uchebnik-online-skeleton.zip \
+            --title "УчебникОнлайн $GITHUB_REF_NAME" \
+            --notes "Каркас обучающей платформы: пустой каталог, тестовая категория, тёмно-синяя тема, редактор курсов и прогресс. Это статическая сборка без backend и развёртывания."

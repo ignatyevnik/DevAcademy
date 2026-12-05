@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
   worker: {
     format: 'es',
   },
-  base: mode === 'server' || mode === 'offline-release' ? '/' : '/DevAcademy/',
+  base: '/',
   plugins: [
     react(),
     VitePWA({
@@ -16,13 +16,13 @@ export default defineConfig(({ mode }) => ({
       injectRegister: 'auto',
       includeAssets: ['icons/*.png'],
       manifest: {
-        name: 'ДевАкадемия — офлайн-учебник',
-        short_name: 'ДевАкадемия',
+        name: 'УчебникОнлайн — каркас обучающей платформы',
+        short_name: 'УчебникОнлайн',
         description:
-          'База обучения по тестированию, Docker, Kubernetes и настройке ИИ-агентов. Работает офлайн.',
+          'Каркас обучающей платформы: уроки, квизы, песочницы, прогресс и редактор курсов.',
         lang: 'ru',
-        theme_color: '#2c9e66',
-        background_color: '#f4f7f5',
+        theme_color: '#0b1220',
+        background_color: '#0b1220',
         display: 'standalone',
         start_url: './',
         scope: './',
@@ -106,7 +106,7 @@ export default defineConfig(({ mode }) => ({
     host: '127.0.0.1',
     port: 3000,
     strictPort: false,
-    open: '/DevAcademy/',
+    open: '/',
     proxy: {
       '/api': 'http://127.0.0.1:3001',
     },

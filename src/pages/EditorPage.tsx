@@ -24,7 +24,7 @@ function createEmptyCourse(): Course {
     level: 'Новичок',
     tags: ['Custom'],
     accent: '#4a90d9',
-    icon: 'python',
+    icon: 'design',
     outcomes: ['Чему-то научиться'],
     requirements: ['Желание учиться'],
     modules: [],
@@ -286,7 +286,7 @@ export default function EditorPage() {
       level: 'Новичок',
       tags: ['Custom'],
       accent: '#4a90d9',
-      icon: 'python',
+      icon: 'design',
       outcomes: ['Чему-то научиться'],
       requirements: ['Желание учиться'],
       modules: [
@@ -535,7 +535,7 @@ export default function EditorPage() {
                               />
                             ))}
                             <div className="flex flex-wrap gap-1">
-                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'video', 'mermaid', 'sandbox', 'python', 'runtime', 'js', 'c', 'csharp', 'terminal'] as const).map((t) => (
+                              {(['p', 'h3', 'list', 'code', 'note', 'table', 'image', 'video', 'mermaid'] as const).map((t) => (
                                 <Button key={t} variant="outline" size="sm" onClick={() => {
                                   const newBlock: any = { type: t };
                                   if (t === 'p' || t === 'h3' || t === 'note') newBlock.text = '';
@@ -553,77 +553,6 @@ export default function EditorPage() {
                                     newBlock.caption = '';
                                   }
                                   else if (t === 'mermaid') { newBlock.code = 'graph TD\n  A --> B'; }
-                                  else if (t === 'sandbox') {
-                                    newBlock.sandbox = {
-                                      schema: 'CREATE TABLE users (id INTEGER, email TEXT);\nINSERT INTO users VALUES (1, \'a@x.com\');',
-                                      task: 'Выберите все email.',
-                                      solution: 'SELECT email FROM users;',
-                                    };
-                                  }
-                                  else if (t === 'python') {
-                                    newBlock.python = {
-                                      starterCode: '# ваш код\n',
-                                      task: 'Напечатайте Hello, World!',
-                                      solution: "print('Hello, World!')",
-                                      expected: { type: 'stdout', value: 'Hello, World!' },
-                                    };
-                                  }
-                                  else if (t === 'runtime') {
-                                    newBlock.runtime = {
-                                      language: 'javascript',
-                                      task: 'Реализуйте функцию solve(a, b), возвращающую сумму.',
-                                      starterCode: 'function solve(a, b) {\n  // ваш код\n}\n',
-                                      solution: 'function solve(a, b) {\n  return a + b;\n}\n',
-                                      functionName: 'solve',
-                                      tests: [
-                                        { name: '2 + 3', args: [2, 3], expected: 5 },
-                                        { name: 'отрицательные', args: [-2, 7], expected: 5 },
-                                      ],
-                                    };
-                                  }
-                                  else if (t === 'js') {
-                                    newBlock.js = {
-                                      language: 'javascript',
-                                      task: 'Напечатайте сумму чисел от 1 до 5 через console.log.',
-                                      starterCode: 'let sum = 0;\n// сложите числа и напечатайте результат\n',
-                                      solution: 'let sum = 0;\nfor (let i = 1; i <= 5; i++) sum += i;\nconsole.log(sum);\n',
-                                      expectedStdout: '15',
-                                      normalize: 'trim',
-                                      timeoutMs: 5000,
-                                    };
-                                  }
-                                  else if (t === 'c') {
-                                    newBlock.c = {
-                                      task: 'Напечатайте Hello, C!',
-                                      starterCode: '#include <stdio.h>\n\nint main(void)\n{\n    printf("Hello, C!\\n");\n    return 0;\n}\n',
-                                      solution: '#include <stdio.h>\n\nint main(void)\n{\n    printf("Hello, C!\\n");\n    return 0;\n}\n',
-                                      expectedStdout: 'Hello, C!',
-                                      timeoutMs: 60000,
-                                    };
-                                  }
-                                  else if (t === 'csharp') {
-                                    newBlock.csharp = {
-                                      task: 'Напечатайте Hello, C#!',
-                                      starterCode: 'Console.WriteLine("Hello, C#!");\n',
-                                      solution: 'Console.WriteLine("Hello, C#!");\n',
-                                      expectedStdout: 'Hello, C#!',
-                                      timeoutMs: 120000,
-                                    };
-                                  }
-                                  else if (t === 'terminal') {
-                                    newBlock.terminal = {
-                                      prompt: 'student@devacademy:~$',
-                                      task: 'Выведите подробный список всех файлов (включая скрытые) в текущей директории.',
-                                      commands: [
-                                        {
-                                          instruction: 'Введите ls с флагами -la',
-                                          acceptedPatterns: ['^ls\\s+-(la|al)$'],
-                                          output: 'drwxr-xr-x 2 student student 4096 .bashrc',
-                                        },
-                                      ],
-                                      solution: 'ls -la',
-                                    };
-                                  }
                                   const n = [...course.modules];
                                   (n[mIdx].lessons[lIdx].steps[sIdx] as any).blocks.push(newBlock);
                                   setCourse({ ...course, modules: n });

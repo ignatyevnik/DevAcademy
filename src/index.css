@@ -1,38 +1,38 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 @config "../tailwind.config.js";
 @custom-variant dark (&:where(.dark, .dark *));
 
 
 @layer base {
   :root {
-    --background: 140 9% 97%;
-    --foreground: 155 18% 13%;
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 155 18% 13%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 155 18% 13%;
-    --primary: 152 56% 36%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 199 89% 42%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 150 12% 93%;
-    --secondary-foreground: 155 18% 16%;
-    --muted: 150 12% 93%;
-    --muted-foreground: 155 8% 42%;
-    --accent: 150 25% 90%;
-    --accent-foreground: 155 30% 20%;
+    --secondary: 204 30% 94%;
+    --secondary-foreground: 222 47% 16%;
+    --muted: 204 30% 94%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 199 60% 90%;
+    --accent-foreground: 222 47% 18%;
     --destructive: 4 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 150 10% 88%;
-    --input: 150 10% 85%;
-    --ring: 152 56% 36%;
+    --border: 210 20% 88%;
+    --input: 210 20% 85%;
+    --ring: 199 89% 42%;
     --radius: 0.625rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 210 40% 98%;
+    --sidebar-foreground: 222 47% 16%;
+    --sidebar-primary: 199 89% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 199 60% 92%;
+    --sidebar-accent-foreground: 222 47% 18%;
+    --sidebar-border: 210 20% 88%;
+    --sidebar-ring: 199 89% 42%;
     color-scheme: light;
   }
 }
@@ -64,7 +64,7 @@
 
   /* Р‘Р»РѕРє РєРѕРґР° РІРЅСѓС‚СЂРё С‚РµРѕСЂРёРё */
   .code-block {
-    @apply rounded-lg border border-border bg-[#17211c] text-[#d9e7de] overflow-hidden;
+    @apply rounded-lg border border-border bg-[#0b1220] text-[#dbeafe] overflow-hidden;
   }
 
   .code-block pre {
@@ -79,33 +79,33 @@
 
 @layer base {
   .dark {
-    --background: 155 22% 8%;
-    --foreground: 150 12% 92%;
-    --card: 155 20% 11%;
-    --card-foreground: 150 12% 92%;
-    --popover: 155 20% 11%;
-    --popover-foreground: 150 12% 92%;
-    --primary: 152 55% 55%;
-    --primary-foreground: 155 25% 10%;
-    --secondary: 155 15% 18%;
-    --secondary-foreground: 150 12% 92%;
-    --muted: 155 15% 18%;
-    --muted-foreground: 150 8% 62%;
-    --accent: 152 35% 20%;
-    --accent-foreground: 150 12% 95%;
+    --background: 222 47% 7%;
+    --foreground: 210 40% 96%;
+    --card: 222 40% 10%;
+    --card-foreground: 210 40% 96%;
+    --popover: 222 40% 10%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 190 90% 55%;
+    --primary-foreground: 222 47% 8%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 199 60% 18%;
+    --accent-foreground: 210 40% 96%;
     --destructive: 4 65% 55%;
     --destructive-foreground: 0 0% 98%;
-    --border: 155 15% 20%;
-    --input: 155 15% 22%;
-    --ring: 152 55% 55%;
-    --sidebar-background: 155 20% 10%;
-    --sidebar-foreground: 150 12% 92%;
-    --sidebar-primary: 152 55% 55%;
-    --sidebar-primary-foreground: 155 25% 10%;
-    --sidebar-accent: 152 35% 20%;
-    --sidebar-accent-foreground: 150 12% 95%;
-    --sidebar-border: 155 15% 20%;
-    --sidebar-ring: 152 55% 55%;
+    --border: 217 33% 20%;
+    --input: 217 33% 22%;
+    --ring: 190 90% 55%;
+    --sidebar-background: 222 45% 9%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 190 90% 55%;
+    --sidebar-primary-foreground: 222 47% 8%;
+    --sidebar-accent: 199 60% 18%;
+    --sidebar-accent-foreground: 210 40% 96%;
+    --sidebar-border: 217 33% 20%;
+    --sidebar-ring: 190 90% 55%;
     color-scheme: dark;
   }
 }
