@@ -1,4 +1,4 @@
-import { Link, useParams, useSearchParams, Navigate, useNavigate } from 'react-router';
+import { Link, useParams, useSearchParams, useNavigate } from 'react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, CheckCircle2, CircleHelp, FileText, ListTree, X, Bookmark, BookmarkCheck, StickyNote, Library, ChevronRight
@@ -10,6 +10,7 @@ import { useProgress, stepKey } from '@/lib/progress';
 import type { QuizResult } from '@/lib/progress';
 import { MAX_NOTE_LENGTH } from '@/lib/progress-schema';
 import { TextBlocks, QuizView } from '@/components/StepContent';
+import NotFoundPage from '@/pages/NotFoundPage';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -233,7 +234,7 @@ export default function LessonPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [nav, navigate]);
 
-  if (!course || !found || !lesson || !step) return <Navigate to="/" replace />;
+  if (!course || !found || !lesson || !step) return <NotFoundPage />;
 
   const doneCount = lesson.steps.filter((s) => isStepDone(course.slug, s.id)).length;
   const lessonPct = Math.round((doneCount / lesson.steps.length) * 100);

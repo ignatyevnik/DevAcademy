@@ -48,10 +48,13 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
     setQuery('');
     setActiveIndex(0);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 50);
 
     return () => {
       window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
       const previous = previousFocusRef.current;
       if (previous && previous.isConnected) previous.focus();
       previousFocusRef.current = null;
@@ -137,6 +140,11 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Поиск по всем урокам и заданиям..."
             aria-label="Поиск по урокам и заданиям"
+            role="combobox"
+            aria-expanded={results.length > 0}
+            aria-controls="search-results"
+            aria-autocomplete="list"
+            aria-activedescendant={results[activeIndex] ? `search-result-${activeIndex}` : undefined}
             className="flex-1 bg-transparent px-4 py-4 text-base outline-none placeholder:text-muted-foreground"
           />
           <button onClick={onClose} className="rounded p-1 hover:bg-accent text-muted-foreground" aria-label="Закрыть">
@@ -154,11 +162,14 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
               Ничего не найдено по запросу «{query}»
             </p>
           ) : (
-            <ul className="space-y-1">
+            <ul id="search-results" role="listbox" aria-label="Результаты поиска" className="space-y-1">
               {results.map((r, i) => (
                 <li key={`${r.courseSlug}-${r.lessonId}-${r.stepIndex}`}>
                   <button
+                    id={`search-result-${i}`}
                     type="button"
+                    role="option"
+                    aria-selected={activeIndex === i}
                     onClick={() => {
                       navigate(`/course/${r.courseSlug}/lesson/${r.lessonId}?step=${r.stepIndex}`);
                       onClose();

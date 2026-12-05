@@ -1,4 +1,4 @@
-import { Link, useParams, Navigate } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useState, useMemo } from 'react';
 import {
   ArrowLeft,
@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { lessonsWord, stepsWord } from '@/lib/pluralize';
+import NotFoundPage from '@/pages/NotFoundPage';
 
 export default function CoursePage() {
   const { slug } = useParams();
@@ -43,7 +44,7 @@ export default function CoursePage() {
     return n;
   }, [course]);
 
-  if (!course) return <Navigate to="/" replace />;
+  if (!course) return <NotFoundPage />;
 
   const { lessons, steps } = courseStats(course);
   const { pct, done } = courseProgress(course.slug);

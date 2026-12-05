@@ -7,6 +7,7 @@ import { QuizView } from '@/components/StepContent';
 import { ExamModeProvider } from '@/lib/exam-mode';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import NotFoundPage from '@/pages/NotFoundPage';
 import type { Course } from '@/data';
 
 type QuizStep = Extract<Step, { type: 'quiz' }>;
@@ -56,7 +57,7 @@ export default function ExamPage() {
   const [answeredCurrent, setAnsweredCurrent] = useState(false);
   const [finished, setFinished] = useState(false);
 
-  if (!course) return <Navigate to="/" replace />;
+  if (!course) return <NotFoundPage />;
   if (questions.length === 0) return <Navigate to={`/course/${course.slug}`} replace />;
 
   const total = questions.length;

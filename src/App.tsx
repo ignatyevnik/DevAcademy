@@ -13,6 +13,7 @@ import { getCatalogVersion, subscribeCatalog } from '@/data/catalog-events';
 // Маршруты грузятся лениво: тяжёлые экраны (урок с песочницами, редактор,
 // заметки) не попадают в стартовый бандл.
 const Home = lazy(() => import('./pages/Home'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const CoursePage = lazy(() => import('./pages/CoursePage'));
 const LessonPage = lazy(() => import('./pages/LessonPage'));
 const ReviewPage = lazy(() => import('./pages/ReviewPage'));
@@ -67,7 +68,7 @@ function AppContent() {
           <Route path="/" element={<Home />} />
           <Route path="/course/:slug" element={<CoursePage />} />
           <Route path="/course/:slug/lesson/:lessonId" element={<LessonPage />} />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFoundPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/editor" element={<RequireEditor><EditorPage /></RequireEditor>} />
           <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />

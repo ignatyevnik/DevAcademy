@@ -4,6 +4,7 @@ import type { CourseMeta } from '@/data/catalog';
 import { useProgress } from '@/lib/progress';
 import { CourseIcon } from './CourseIcon';
 import { Badge } from '@/components/ui/badge';
+import { lessonsWord, stepsWord } from '@/lib/pluralize';
 
 export function CourseCard({ course }: { course: CourseMeta }) {
   const { courseProgress } = useProgress();
@@ -22,9 +23,9 @@ export function CourseCard({ course }: { course: CourseMeta }) {
         </Badge>
       </div>
 
-      <h3 className="mt-4 text-lg font-bold leading-snug tracking-tight group-hover:text-primary line-clamp-2 break-words">
+      <h4 className="mt-4 text-lg font-bold leading-snug tracking-tight group-hover:text-primary line-clamp-2 break-words">
         {course.title}
-      </h3>
+      </h4>
       <p className="mt-1.5 line-clamp-2 flex-1 text-sm leading-relaxed text-muted-foreground">
         {course.subtitle}
       </p>
@@ -32,7 +33,7 @@ export function CourseCard({ course }: { course: CourseMeta }) {
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-          {lessons} уроков · {steps} шагов
+          {lessons} {lessonsWord(lessons)} · {steps} {stepsWord(steps)}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />≈{Math.round(minutes / 60)} ч

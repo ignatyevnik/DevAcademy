@@ -1,4 +1,4 @@
-import { useParams, Link, Navigate } from 'react-router';
+import { useParams, Link } from 'react-router';
 import { ArrowLeft, CheckCircle2, PlayCircle, Clock, BookOpen } from 'lucide-react';
 import { tracks } from '@/data/tracks';
 import { getCourse, courseStats, findLesson } from '@/data';
@@ -6,13 +6,14 @@ import { useProgress } from '@/lib/progress';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import NotFoundPage from '@/pages/NotFoundPage';
 
 export default function TrackPage() {
   const { slug } = useParams();
   const track = tracks.find((t) => t.slug === slug);
   const { courseProgress, state } = useProgress();
 
-  if (!track) return <Navigate to="/" replace />;
+  if (!track) return <NotFoundPage />;
 
   // Собираем курсы с их прогрессом
   const trackCourses = track.courses

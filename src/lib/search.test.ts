@@ -113,6 +113,39 @@ const { mockCourses } = vi.hoisted(() => ({
         },
       ],
     },
+    {
+      slug: 'docker-course',
+      title: 'Docker: основы',
+      subtitle: '',
+      description: '',
+      level: 'Новичок',
+      tags: ['Docker'],
+      accent: '#000',
+      icon: 'docker',
+      outcomes: [],
+      requirements: [],
+      modules: [
+        {
+          id: 'mod-2',
+          title: 'Контейнеры',
+          lessons: [
+            {
+              id: 'les-2',
+              title: 'Контейнеры',
+              minutes: 10,
+              steps: [
+                {
+                  id: 'step-2-1',
+                  title: 'Что такое Docker',
+                  type: 'theory',
+                  blocks: [{ type: 'p', text: 'Docker запускает контейнеры.' }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
   ],
 }));
 
@@ -145,6 +178,11 @@ describe('searchContent', () => {
     const titleResult = results.find((r) => r.matchType === 'title');
     expect(titleResult).toBeDefined();
     expect(titleResult?.stepIndex).toBe(0);
+  });
+
+  it('ставит совпадение в названии курса выше упоминания в тексте', () => {
+    const results = searchContent('Docker');
+    expect(results[0].courseSlug).toBe('docker-course');
   });
 
   it('возвращает не более 30 результатов', () => {

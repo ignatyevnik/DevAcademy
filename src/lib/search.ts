@@ -12,6 +12,46 @@ export interface SearchResult {
   matchType: 'theory' | 'quiz' | 'title';
 }
 
+type ScoredResult = SearchResult & { score: number };
+
+/**
+ * Релевантность важнее порядка курсов в каталоге: запрос «JavaScript»
+ * должен вести в курс JavaScript, а не в случайное упоминание слова
+ * в SQL-уроке. Совпадения в названии курса/урока/шага весят больше,
+ * чем совпадения в тексте.
+ */
+function scoreResult(
+  course: { title: string; tags: string[] },
+  lesson: { title: string },
+  step: { title: string },
+  matchType: SearchResult['matchType'],
+  text: string,
+  q: string,
+): number {
+  const title = course.title.toLowerCase();
+  const lessonTitle = lesson.title.toLowerCase();
+  const stepTitle = step.title.toLowerCase();
+  let score = 0;
+
+  if (title === q) score += 2000;
+  else if (title.startsWith(q)) score += 1200;
+  else if (title.includes(q)) score += 900;
+
+  if (lessonTitle === q) score += 700;
+  else if (lessonTitle.includes(q)) score += 450;
+
+  if (stepTitle === q) score += 500;
+  else if (stepTitle.includes(q)) score += 300;
+
+  if (course.tags.some((tag) => tag.toLowerCase().includes(q))) score += 250;
+  if (matchType === 'title') score += 100;
+
+  const occurrences = text.toLowerCase().split(q).length - 1;
+  score += Math.min(occurrences, 10) * 10;
+
+  return score;
+}
+
 /** Рекурсивно собирает весь текст из блоков теории */
 function extractText(blocks: TextBlock[]): string {
   return blocks
@@ -88,7 +128,7 @@ export function searchContent(query: string, catalogVersion?: number): SearchRes
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
 
-  const results: SearchResult[] = [];
+  const results: ScoredResult[] = [];
 
   for (const course of courses) {
     for (const mod of course.modules) {
@@ -133,6 +173,7 @@ export function searchContent(query: string, catalogVersion?: number): SearchRes
               stepTitle: step.title,
               snippet: getSnippet(searchableText, q),
               matchType,
+              score: scoreResult(course, lesson, step, matchType, searchableText, q),
             });
           } else if (lesson.title.toLowerCase().includes(q) && stepIndex === 0) {
             results.push({
@@ -144,6 +185,7 @@ export function searchContent(query: string, catalogVersion?: number): SearchRes
               stepTitle: step.title,
               snippet: lesson.title,
               matchType: 'title',
+              score: scoreResult(course, lesson, step, 'title', lesson.title, q),
             });
           }
         });
@@ -151,11 +193,14 @@ export function searchContent(query: string, catalogVersion?: number): SearchRes
     }
   }
 
-  const unique = new Map<string, SearchResult>();
+  const unique = new Map<string, ScoredResult>();
   for (const r of results) {
     const key = `${r.courseSlug}-${r.lessonId}-${r.stepIndex}`;
     if (!unique.has(key)) unique.set(key, r);
   }
 
-  return Array.from(unique.values()).slice(0, 30);
+  return Array.from(unique.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 30)
+    .map(({ score: _score, ...result }) => result);
 }
