@@ -58,3 +58,5 @@
 - [x] javascript
 - [x] typescript
 - [x] capstone-project
+
+- [x] jmeter — Apache JMeter: нагрузочное тестирование (9 уроков, 45 шагов)

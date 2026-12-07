@@ -572,6 +572,25 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 1140
     },
     {
+      "slug": "jmeter",
+      "title": "Apache JMeter: нагрузочное тестирование",
+      "subtitle": "От первого Test Plan до distributed-нагрузки, анализа p95 и CI",
+      "description": "Практический курс по Apache JMeter для тестировщиков и DevOps: как собрать Test Plan, настроить Thread Group и профиль нагрузки, параметризовать данные через CSV, извлечь токен через JSON Extractor, добавить assertions и timers, запустить тест без GUI, распределить нагрузку и разобрать отчёт. Без «клик-клик» без понимания: разберём, что именно измеряет JMeter и как не получить красивые, но бесполезные цифры.",
+      "level": "Средний",
+      "tags": [
+        "JMeter",
+        "QA",
+        "Нагрузочное тестирование",
+        "Performance",
+        "DevOps"
+      ],
+      "accent": "#D22128",
+      "icon": "qa-automation",
+      "lessons": 9,
+      "steps": 45,
+      "minutes": 275
+    },
+    {
       "slug": "qa-senior",
       "title": "QA Senior: архитектура качества",
       "subtitle": "Стратегия, экономика качества, архитектура фреймворков, безопасность и Observability",

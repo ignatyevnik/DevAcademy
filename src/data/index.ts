@@ -1,6 +1,7 @@
 import type { Course } from './types';
 import { qaFundamentalsCourse } from './qa-fundamentals';
 import { qaAutomationCourse } from './qa-automation';
+import { jmeterCourse } from './jmeter';
 import { qaSeniorCourse } from './qa-senior';
 import { dockerCourse } from './docker';
 import { k8sBasicsCourse } from './kubernetes-basics';
@@ -94,6 +95,7 @@ const baseCourses: Course[] = [
   qaFundamentalsCourse,
   jsTestingCourse,
   qaAutomationCourse,
+  jmeterCourse,
   qaSeniorCourse,
 
   // 6. Контейнеры и оркестрация

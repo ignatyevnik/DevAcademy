@@ -30,3 +30,9 @@ tests/e2e/artifacts/
 __pycache__/
 *.pyc
 
+
+# Локальный контекст агента (LM Studio / Qwen / DSH) — не коммитить
+.agents/
+
+# Сгенерированные релизные архивы
+release/

@@ -66,6 +66,7 @@ export const courseCategory: Record<string, CategoryId> = {
 
   'qa-fundamentals': 'qa',
   'qa-automation': 'qa',
+  'jmeter': 'qa',
   'qa-senior': 'qa',
 
   'docker-basics': 'containers',
