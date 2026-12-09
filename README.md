@@ -200,7 +200,7 @@
 В GitHub Releases с тегом `latest` лежат два архива:
 
 - **`devacademy-offline.zip`** — статическая офлайн-версия без авторизации. Можно открыть локально или залить на любой статический хостинг; GitHub Pages обновляется автоматически при пуше в `main`.
-- **`devacademy-server.zip`** — локальный сервер с SQLite-авторизацией: `dist-server/`, `server/`, Dockerfile, compose и `.env.example`.
+- **`devacademy-server.zip`** — локальный сервер с SQLite-авторизацией: `dist-server/`, `server/`, Dockerfile, compose и `.env.example`. Внутри также лежит `AUTO-HOMELIB.md` — готовый compose-фрагмент и карточка для дашборда auto-homelib.
 
 ### Офлайн-версия
 

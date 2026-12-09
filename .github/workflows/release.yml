@@ -37,7 +37,7 @@ jobs:
           cp -r dist-server server release-server/
           cp Dockerfile.release release-server/Dockerfile
           cp docker-compose.release.yml release-server/docker-compose.yml
-          cp README.md .env.example release-server/
+          cp README.md .env.example AUTO-HOMELIB.md release-server/
           cd release-server
           zip -qr ../devacademy-server.zip .
           cd ..
