@@ -19,9 +19,9 @@
 | 11 | `javascript` | JavaScript: основы | Новичок/Средний | 16–18 / 80–90 | Frontend | Frontend, QA |
 | 12 | `typescript` | TypeScript | Средний | 14–16 / 70–80 | Frontend | Frontend, QA |
 | 13 | `capstone-project` | Проектный практикум: сервис целиком | Продвинутый | 8–10 / 45–55 | Архитектура | все инженерные |
-| 14 | `java-spring` | Java и Spring Boot: backend-разработка | Средний | 11 / 60 | Языки | Java / Spring Backend |
-| 15 | `application-security` | Application Security и DevSecOps | Средний | 12 / 60 | CI/CD и доставка | Java / Backend, DevSecOps |
-| 16 | `java-from-zero` | Java с нуля: от первой программы до backend | Новичок | 13 / 65 | Языки | Java / Spring Backend |
+| 14 | `java-spring` | Java и Spring Boot: backend-разработка | Средний | 24 / 120 | Языки | Java / Spring Backend |
+| 15 | `application-security` | Application Security и DevSecOps | Средний | 24 / 120 | CI/CD и доставка | Java / Backend, DevSecOps |
+| 16 | `java-from-zero` | Java с нуля: от первой программы до backend | Новичок | 25 / 125 | Языки | Java / Spring Backend |
 
 **Не берём сейчас:** data-инженерный блок (Airflow/dbt/Spark/ClickHouse).
 
@@ -63,6 +63,6 @@
 - [x] capstone-project
 
 - [x] jmeter — Apache JMeter: нагрузочное тестирование (9 уроков, 45 шагов)
-- [x] java-spring — Java и Spring Boot: backend-разработка (11 уроков, 60 шагов)
-- [x] application-security — Application Security и DevSecOps (12 уроков, 60 шагов)
-- [x] java-from-zero — Java с нуля: от первой программы до backend (13 уроков, 65 шагов)
+- [x] java-spring — Java и Spring Boot: backend-разработка (24 урока, 120 шагов)
+- [x] application-security — Application Security и DevSecOps (24 урока, 120 шагов)
+- [x] java-from-zero — Java с нуля: от первой программы до backend (25 уроков, 125 шагов)

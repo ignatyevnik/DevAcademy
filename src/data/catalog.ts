@@ -400,9 +400,9 @@ export const baseCatalog: CourseMeta[] = [
       ],
       "accent": "#E76F00",
       "icon": "java",
-      "lessons": 11,
-      "steps": 60,
-      "minutes": 415
+      "lessons": 24,
+      "steps": 120,
+      "minutes": 815
     },
     {
       "slug": "nodejs-backend",
@@ -1000,30 +1000,34 @@ export const baseCatalog: CourseMeta[] = [
     ],
     "accent": "#16A34A",
     "icon": "security",
-    "lessons": 12,
-    "steps": 60,
-    "minutes": 282
+    "lessons": 24,
+    "steps": 120,
+    "minutes": 645
   },
 
   {
     "slug": "java-from-zero",
     "title": "Java с нуля: от первой программы до backend",
-    "subtitle": "Полный путь для начинающих: переменные, типы, условия, циклы, методы, ООП, коллекции, тесты и первый REST API на Spring Boot.",
-    "description": "Последовательный курс Java для тех, кто начинает программировать с нуля.",
+    "subtitle": "Полный путь для начинающих: JDK и JVM, типы и логика, циклы и методы, ООП, коллекции, Stream API, тесты, Maven и первый REST API на Spring Boot.",
+    "description": "Последовательный курс Java для тех, кто начинает программировать с нуля. Вы разберётесь, как JDK, компилятор и JVM превращают исходный код в работающую программу, освоите переменные, типы, операторы, ветвления, циклы, методы и массивы. Затем изучите классы, инкапсуляцию, наследование, интерфейсы, records, исключения и управление ресурсами. Отдельные модули посвящены generics, коллекциям, Stream API, JUnit 5, Maven и Gradle. В финале вы спроектируете и напишете небольшой REST API на Spring Boot: контроллеры, DTO, валидацию, сервисный слой, Spring Data JPA, транзакции, обработку ошибок и тесты.",
     "level": "Новичок",
     "tags": [
       "Java",
       "JDK",
       "JVM",
-      "Основы",
+      "ООП",
+      "Коллекции",
+      "Stream API",
+      "JUnit",
+      "Maven",
       "Spring Boot",
       "Backend"
     ],
     "accent": "#E76F00",
     "icon": "java",
-    "lessons": 13,
-    "steps": 65,
-    "minutes": 294
+    "lessons": 25,
+    "steps": 125,
+    "minutes": 653
   },
 
 ];

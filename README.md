@@ -43,7 +43,7 @@
 ## Возможности
 
 - 🔐 **Локальные профили:** SQLite (sql.js) в IndexedDB, роли admin/user, PBKDF2-хеши и отдельный прогресс у каждого пользователя
-- 📚 **54 курса** в 10 категориях, **799 уроков** и **4220 шагов**
+- 📚 **54 курса** в 10 категориях, **836 уроков** и **4400 шагов**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`: свободный запуск с stdout и задачи с тестами)
@@ -61,7 +61,7 @@
 
 ## Каталог курсов
 
-**54 курса, 799 уроков и 4220 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**54 курса, 836 уроков и 4400 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -98,8 +98,8 @@
 | Node.js: бэкенд на TypeScript | 12 | Event loop и модули, Fastify и REST, валидация/ошибки, PostgreSQL и транзакции, auth, тесты API, Docker и observability |
 | C#: основы | 12 | .NET/CLR, типы, ООП, records и generics, коллекции, LINQ, исключения/nullable, JSON, async, мини-проект |
 | C#: продвинуто | 12 | Generics/variance, delegates, Span, EF Core и миграции, LINQ to Entities, ASP.NET Core, auth, xUnit, Docker |
-| Java и Spring Boot: backend-разработка | 11 | JVM и байткод, современный Java 25, records/sealed, generics, Stream API, concurrency и virtual threads, Spring Boot 4.2, REST, JPA, Security, Testcontainers и Docker |
-| Java с нуля: от первой программы до backend | 13 | JDK/JVM, первая программа, переменные и `var`, типы, операторы, условия, циклы, методы, ООП, коллекции, исключения, тесты, первый REST API на Spring Boot |
+| Java и Spring Boot: backend-разработка | 24 | JVM и байткод, современный Java 25, records/sealed, generics, Stream API, concurrency и virtual threads, Spring Boot 4.2, REST, JPA, Security, Testcontainers и Docker |
+| Java с нуля: от первой программы до backend | 25 | JDK/JVM, первая программа, переменные и `var`, типы, операторы, условия, циклы, методы, ООП, коллекции, исключения, тесты, первый REST API на Spring Boot |
 
 ### Frontend
 
@@ -147,7 +147,7 @@
 | SRE: надёжность, инциденты и on-call | 16 | SLI/SLO/error budget, алертинг, инцидент-менеджмент, постмортемы, chaos, capacity, DR, toil |
 | AWS: облачная инфраструктура | 20 | IAM, VPC, EC2/ASG, Lambda, S3, RDS/Aurora, DynamoDB, SQS/SNS, ECS/EKS, CloudWatch, стоимость и DR |
 | RabbitMQ и NATS: событийные брокеры | 12 | Модели доставки, exchanges/queues/ack/DLQ, quorum, NATS subjects/JetStream, кластеры, выбор брокера |
-| Application Security и DevSecOps | 12 | Threat modeling, OWASP, auth/session, XSS/CSRF/SSRF, криптография, SAST/DAST/SCA, supply chain, Docker/K8s security, incident response |
+| Application Security и DevSecOps | 24 | Threat modeling, OWASP, auth/session, XSS/CSRF/SSRF, криптография, SAST/DAST/SCA, supply chain, Docker/K8s security, incident response |
 
 ### AI
 
