@@ -18,22 +18,27 @@ export default function NotFoundPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
-        <Compass className="h-7 w-7" aria-hidden="true" />
-      </span>
-      <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">404</p>
-      <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Страница не найдена</h1>
-      <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Такого адреса нет, возможно ссылка устарела или в ней опечатка.
-        Вернитесь в каталог — все курсы и прогресс на месте.
-      </p>
-      {path !== '/' && (
-        <code className="mt-4 max-w-full truncate rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
-          {path}
-        </code>
-      )}
-      <div className="mt-6 flex flex-wrap justify-center gap-2">
+    <main className="relative isolate flex min-h-[75vh] items-center justify-center overflow-hidden px-4 py-16">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[120px]" />
+        <div className="absolute inset-0 opacity-[0.025] [background-image:linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] [background-size:40px_40px]" />
+      </div>
+      <section className="w-full max-w-2xl rounded-3xl border border-border/80 bg-card/75 p-7 text-center shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-12">
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/20 to-violet-500/5 text-primary shadow-lg shadow-primary/10">
+          <Compass className="h-8 w-8" aria-hidden="true" />
+        </span>
+        <p className="mt-6 text-xs font-bold uppercase tracking-[0.28em] text-primary">Route not found / 404</p>
+        <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Страница не найдена</h1>
+        <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">
+          Такого адреса нет. Возможно, ссылка устарела или в ней опечатка.
+          Вернитесь в каталог — ваши курсы и прогресс на месте.
+        </p>
+        {path !== '/' && (
+          <code className="mx-auto mt-5 block max-w-full truncate rounded-xl border border-border bg-background/70 px-3 py-2 text-xs text-muted-foreground">
+            {path}
+          </code>
+        )}
+        <div className="mt-7 flex flex-wrap justify-center gap-2">
         <Link
           to="/"
           className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
@@ -48,7 +53,8 @@ export default function NotFoundPage() {
         >
           К каталогу курсов
         </button>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

@@ -206,9 +206,9 @@ export function TerminalView({ terminal, onResult }: Props) {
   }
 
   return (
-    <div className="my-6 overflow-hidden rounded-xl border border-border bg-card">
+    <div className="my-6 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
       {/* Шапка задания */}
-      <div className="border-b border-border p-5">
+      <div className="border-b border-border/80 bg-secondary/20 p-5">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
             <TerminalIcon className="h-4 w-4" /> Терминальный тренажёр
@@ -234,8 +234,13 @@ export function TerminalView({ terminal, onResult }: Props) {
       <div
         ref={scrollRef}
         onClick={() => inputRef.current?.focus()}
-        className="max-h-[340px] min-h-[200px] cursor-text overflow-y-auto bg-zinc-950 p-4 font-mono text-sm text-zinc-100"
+        className="relative max-h-[380px] min-h-[220px] cursor-text overflow-y-auto border-y border-white/10 bg-[#0b0d14] p-4 font-mono text-[13px] leading-relaxed text-zinc-100 sm:p-5"
       >
+        <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-1.5" aria-hidden="true">
+          <span className="h-2 w-2 rounded-full bg-rose-400/80" />
+          <span className="h-2 w-2 rounded-full bg-amber-300/80" />
+          <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
+        </div>
         <div className="mb-3 text-xs text-zinc-500">
           DevAcademy CLI Sandbox (введите команду и нажмите Enter, стрелки ↑/↓ — история, clear — очистить)
         </div>
@@ -244,16 +249,16 @@ export function TerminalView({ terminal, onResult }: Props) {
           {history.map((item, i) => (
             <div key={i} className="space-y-1">
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="select-none font-semibold text-emerald-400">{item.prompt}</span>
+                <span className="select-none font-semibold text-violet-300">{item.prompt}</span>
                 <span className="break-all text-zinc-100">{item.command}</span>
               </div>
               {item.output && (
                 <pre
                   className={
                     item.status === 'error'
-                      ? 'whitespace-pre-wrap text-xs text-red-400'
+                      ? 'whitespace-pre-wrap text-xs text-rose-300'
                       : item.status === 'mistake'
-                        ? 'whitespace-pre-wrap text-xs text-amber-400'
+                        ? 'whitespace-pre-wrap text-xs text-amber-300'
                         : item.status === 'ok'
                           ? 'whitespace-pre-wrap text-xs text-zinc-300'
                           : 'whitespace-pre-wrap text-xs text-zinc-400'
@@ -267,7 +272,7 @@ export function TerminalView({ terminal, onResult }: Props) {
 
           {!completed && (
             <div className="flex items-center gap-2">
-              <span className="select-none font-semibold text-emerald-400">{promptText}</span>
+              <span className="select-none font-semibold text-violet-300">{promptText}</span>
               <input
                 ref={inputRef}
                 type="text"
@@ -287,7 +292,7 @@ export function TerminalView({ terminal, onResult }: Props) {
       </div>
 
       {/* Панель управления и подсказки */}
-      <div className="space-y-3 border-t border-border p-4">
+      <div className="space-y-3 border-t border-border/80 bg-secondary/10 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
@@ -310,13 +315,13 @@ export function TerminalView({ terminal, onResult }: Props) {
         </div>
 
         {completed && (
-          <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
+          <div className="rounded-xl border border-primary/35 bg-primary/[0.07] p-3 text-sm">
             <span className="font-semibold text-primary">Отлично!</span> Все команды выполнены верно.
           </div>
         )}
 
         {showSolution && (
-          <div className="rounded-lg border border-border bg-background p-3">
+          <div className="rounded-xl border border-border/80 bg-background/70 p-3">
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Эталонное решение</p>
             <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-sm">
               {terminal.solution}

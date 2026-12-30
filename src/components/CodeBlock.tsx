@@ -75,27 +75,27 @@ const LANG_MAP: Record<string, string> = {
   txt: 'text',
 };
 
-// Тёмная тема под текущую палитру (bg #17211c)
+// Тёмная тема под палитру Dark Engineering / Violet (graphite)
 const codeTheme: PrismTheme = {
-  plain: { color: '#d9e7de', backgroundColor: '#17211c' },
+  plain: { color: '#e5e7eb', backgroundColor: '#10131d' },
   styles: [
     {
       types: ['comment', 'prolog', 'doctype', 'cdata'],
-      style: { color: '#7a9986', fontStyle: 'italic' },
+      style: { color: '#8992a8', fontStyle: 'italic' },
     },
-    { types: ['punctuation'], style: { color: '#8fae9c' } },
+    { types: ['punctuation'], style: { color: '#a5acc0' } },
     { types: ['namespace'], style: { opacity: 0.7 } },
-    { types: ['deleted', 'tag'], style: { color: '#ff7b72' } },
-    { types: ['boolean', 'number', 'constant'], style: { color: '#79c0ff' } },
+    { types: ['deleted', 'tag'], style: { color: '#ff8b9a' } },
+    { types: ['boolean', 'number', 'constant'], style: { color: '#8ab4ff' } },
     {
       types: ['selector', 'attr-name', 'string', 'char', 'builtin', 'inserted'],
-      style: { color: '#a5d6a7' },
+      style: { color: '#9bd7bd' },
     },
-    { types: ['operator', 'entity', 'url'], style: { color: '#b8c4d8' } },
-    { types: ['atrule', 'attr-value', 'keyword'], style: { color: '#ff7b72' } },
-    { types: ['function', 'class-name'], style: { color: '#d2a8ff' } },
-    { types: ['regex', 'important', 'variable'], style: { color: '#ffa657' } },
-    { types: ['property'], style: { color: '#b8c4d8' } },
+    { types: ['operator', 'entity', 'url'], style: { color: '#c0c6d6' } },
+    { types: ['atrule', 'attr-value', 'keyword'], style: { color: '#ff8b9a' } },
+    { types: ['function', 'class-name'], style: { color: '#c4a5ff' } },
+    { types: ['regex', 'important', 'variable'], style: { color: '#f4b77b' } },
+    { types: ['property'], style: { color: '#c0c6d6' } },
   ],
 };
 
@@ -122,15 +122,15 @@ export function CodeBlock({ code, lang, caption }: CodeBlockProps) {
   };
 
   return (
-    <figure className="code-block">
+    <figure className="code-block group/code">
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-[#8fae9c]">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[#a5acc0]">
           {caption ?? (isPlain ? 'текст' : lang)}
         </span>
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-[#8fae9c] transition-colors hover:bg-white/5 hover:text-[#d9e7de] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-[#a5acc0] transition-colors hover:bg-violet-400/10 hover:text-[#e5e7eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           aria-label="Скопировать код"
         >
           {copied ? (
@@ -158,7 +158,7 @@ export function CodeBlock({ code, lang, caption }: CodeBlockProps) {
             return lines.map((line, i) => (
               <div key={i} className="whitespace-pre">
                 <span
-                  className="sticky left-0 inline-block w-9 shrink-0 select-none bg-[#17211c] pr-2 text-right text-[#4a5f52] tabular-nums"
+                  className="sticky left-0 inline-block w-9 shrink-0 select-none bg-[#10131d] pr-2 text-right text-[#596176] tabular-nums"
                   aria-hidden="true"
                 >
                   {i + 1}
@@ -180,7 +180,7 @@ export function CodeBlock({ code, lang, caption }: CodeBlockProps) {
                     <div key={i} {...lineProps}>
                       {showNumbers && (
                         <span
-                          className="sticky left-0 inline-block w-9 shrink-0 select-none bg-[#17211c] pr-2 text-right text-[#4a5f52] tabular-nums"
+                          className="sticky left-0 inline-block w-9 shrink-0 select-none bg-[#10131d] pr-2 text-right text-[#596176] tabular-nums"
                           aria-hidden="true"
                         >
                           {i + 1}

@@ -353,9 +353,9 @@ export default function EditorPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-4xl items-center gap-2 px-4">
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_50%_-12%,rgb(124_58_237_/_0.12),transparent_42%),hsl(var(--background))]">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-card/80 shadow-[0_1px_0_rgb(255_255_255_/_0.03)] backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
           <Link to="/" className="grid h-10 w-10 place-items-center rounded-md hover:bg-accent shrink-0" aria-label="Назад в каталог" title="Назад в каталог"><ArrowLeft className="h-5 w-5" /></Link>
           <h1 className="text-lg font-bold hidden sm:block">Редактор</h1>
 
@@ -436,7 +436,23 @@ export default function EditorPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl p-4 pb-24 space-y-6">
+      <main className="mx-auto max-w-7xl space-y-6 p-4 pb-24 sm:p-6 sm:pb-24">
+        {!previewMode && (
+          <section className="relative isolate overflow-hidden rounded-3xl border border-violet-400/20 bg-gradient-to-br from-[#171329] via-[#111522] to-[#0b0e17] p-5 shadow-[0_24px_80px_-40px_rgba(139,92,246,.32)] sm:p-7">
+            <div className="pointer-events-none absolute -right-10 -top-20 -z-10 h-56 w-56 rounded-full bg-violet-500/15 blur-3xl" />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="max-w-2xl">
+                <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[.18em] text-violet-200"><FileJson className="h-3.5 w-3.5" /> Course workspace</span>
+                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Конструктор учебных курсов</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-300">Структурируйте программу, собирайте уроки и проверяйте результат в предпросмотре.</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3">
+                <p className="text-[10px] uppercase tracking-[.16em] text-slate-400">Состояние документа</p>
+                <p className={`mt-1 text-sm font-semibold ${saveStatus === 'error' ? 'text-rose-300' : saveStatus === 'saved' ? 'text-emerald-300' : 'text-violet-200'}`}>{saveStatus === 'saving' ? 'Сохранение…' : saveStatus === 'saved' ? 'Сохранено' : saveStatus === 'error' ? 'Есть ошибка' : 'Готов к работе'}</p>
+              </div>
+            </div>
+          </section>
+        )}
         {!previewMode && isBase && (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
             <p className="font-medium">Встроенный курс</p>
@@ -447,7 +463,7 @@ export default function EditorPage() {
         )}
 
         {!previewMode && (
-          <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+          <div className="rounded-2xl border border-white/10 bg-card/85 p-5 shadow-[0_14px_40px_-32px_rgba(139,92,246,.35)] sm:p-6">
             <h2 className="font-bold text-lg">Основная информация</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1"><span className="text-sm font-medium">Название</span><Input value={course.title} onChange={e => updateCourse('title', e.target.value)} /></label>
@@ -461,7 +477,7 @@ export default function EditorPage() {
         )}
 
         {course.modules.map((mod, mIdx) => (
-          <div key={mod.id} className="rounded-xl border border-border bg-card p-5 space-y-4">
+          <div key={mod.id} className="rounded-2xl border border-white/10 bg-card/85 p-5 shadow-[0_14px_40px_-32px_rgba(139,92,246,.35)] sm:p-6">
             <div className="flex items-center gap-2">
               {previewMode ? (
                 <h2 className="font-bold text-lg py-2">{mod.title}</h2>

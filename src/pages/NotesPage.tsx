@@ -94,27 +94,31 @@ export default function NotesPage() {
   return (
     <div className="min-h-dvh">
       <Header />
-      <main className="mx-auto max-w-4xl px-4 py-8 pb-24">
+      <main className="mx-auto max-w-5xl px-4 py-7 pb-24 sm:px-6 sm:py-10">
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground mb-6"
+          className="mb-6 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="h-4 w-4" /> На главную
         </button>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <h1 className="text-2xl font-extrabold tracking-tight flex items-center gap-2">
+        <section className="relative mb-8 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-card via-card to-violet-950/25 p-6 shadow-[0_24px_80px_-52px_rgba(139,92,246,0.45)] sm:p-8">
+          <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl" />
+          <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"><StickyNote className="h-3.5 w-3.5" /> Personal workspace</div>
+          <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
             <StickyNote className="h-6 w-6 text-primary" /> Мои заметки
-            <span className="text-muted-foreground font-normal text-base">· {items.length}</span>
-          </h1>
-          <Button onClick={handleExport} disabled={items.length === 0}>
+            <span className="text-base font-normal text-muted-foreground">· {items.length}</span>
+          </h1><p className="mt-2 text-sm leading-6 text-muted-foreground">Ваши личные комментарии, идеи и важные детали из уроков.</p></div>
+          <Button onClick={handleExport} disabled={items.length === 0} className="min-h-11">
             <Download className="h-4 w-4" /> Экспорт в .md
           </Button>
-        </div>
+          </div>
+        </section>
 
         {items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
+          <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center">
             <p className="font-semibold">Заметок пока нет</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Откройте урок и добавьте заметку в блоке «Мои заметки» под шагом.
@@ -127,7 +131,7 @@ export default function NotesPage() {
               const saved = savedKeys.has(item.key);
               const orphan = !item.course || !item.lesson;
               return (
-                <div key={item.key} className="rounded-xl border border-border bg-card p-4">
+                <div key={item.key} className="rounded-2xl border border-border bg-card/75 p-5 transition-colors hover:border-primary/25">
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
                       {orphan ? (
@@ -160,7 +164,7 @@ export default function NotesPage() {
                     maxLength={MAX_NOTE_LENGTH}
                     aria-label={`Заметка: ${item.course?.title ?? item.slug} — ${item.stepTitle ?? item.stepId}`}
                     placeholder="Текст заметки"
-                    className="w-full min-h-[80px] resize-y rounded-lg border border-input bg-background p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="min-h-[112px] w-full resize-y rounded-xl border border-input bg-background/80 p-4 text-sm leading-6 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   <div className="mt-1 flex justify-end text-xs">
                     {saved && (

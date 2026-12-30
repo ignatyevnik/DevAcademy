@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2c9e66" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#17211c" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f3f3f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)" />
   <meta name="description"
     content="ДевАкадемия — офлайн-учебник по тестированию, Docker, Kubernetes и настройке ИИ-агентов" />
   <link rel="icon" type="image/png" href="./icons/favicon-32.png" />
@@ -21,7 +21,7 @@
         if (isDark) {
           document.documentElement.classList.add('dark');
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', '#17211c');
+          if (meta) meta.setAttribute('content', '#0b0d14');
         }
       } catch (e) {
         // localStorage может быть заблокирован — не критично

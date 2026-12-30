@@ -29,9 +29,12 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.error) return this.props.children;
 
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background p-6">
-        <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center">
-          <h1 className="text-xl font-bold tracking-tight">Что-то пошло не так</h1>
+      <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-background p-6">
+        <div aria-hidden="true" className="absolute h-80 w-80 rounded-full bg-destructive/10 blur-[110px]" />
+        <div className="relative w-full max-w-lg rounded-3xl border border-destructive/20 bg-card/90 p-7 text-center shadow-2xl backdrop-blur-xl sm:p-9">
+          <span className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-destructive/10 text-destructive"><span className="text-2xl font-black">!</span></span>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-destructive">Runtime exception</p>
+          <h1 className="mt-2 text-xl font-bold tracking-tight">Что-то пошло не так</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Интерфейс столкнулся с неожиданной ошибкой. Прогресс хранится в этом
             браузере — перезагрузите страницу, чтобы продолжить.
@@ -45,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 min-h-[44px] rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-5 min-h-[44px] rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Перезагрузить
           </button>

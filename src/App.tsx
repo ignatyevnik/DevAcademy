@@ -38,10 +38,11 @@ function RequireEditor({ children }: { children: ReactNode }) {
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        Загрузка…
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-background p-6">
+      <div aria-hidden="true" className="absolute h-72 w-72 rounded-full bg-primary/10 blur-[100px]" />
+      <div className="relative flex items-center gap-3 rounded-2xl border border-border/70 bg-card/80 px-5 py-4 text-sm text-muted-foreground shadow-xl backdrop-blur-xl" role="status">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /></span>
+        Загружаем раздел…
       </div>
     </div>
   );

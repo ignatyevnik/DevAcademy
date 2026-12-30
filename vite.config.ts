@@ -21,8 +21,8 @@ export default defineConfig(({ mode }) => ({
         description:
           'База обучения по тестированию, Docker, Kubernetes и настройке ИИ-агентов. Работает офлайн.',
         lang: 'ru',
-        theme_color: '#2c9e66',
-        background_color: '#f4f7f5',
+        theme_color: '#0b0d14',
+        background_color: '#0b0d14',
         display: 'standalone',
         start_url: './',
         scope: './',

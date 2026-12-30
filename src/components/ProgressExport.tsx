@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Download, Upload, AlertTriangle, FileText } from 'lucide-react';
+import { Download, Upload, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProgress } from '@/lib/progress';
 import {
@@ -8,9 +8,6 @@ import {
   formatExportedAt,
   downloadJson,
   progressFilename,
-  exportNotesMarkdown,
-  notesFilename,
-  downloadText,
   sanitizeProgressState,
 } from '@/lib/progress-io';
 import { Button } from '@/components/ui/button';
@@ -40,16 +37,6 @@ export function ProgressExport() {
     } catch {
       toast.error('Не удалось сохранить прогресс');
     }
-  };
-
-  const onExportNotes = async () => {
-    const { markdown, count } = await exportNotesMarkdown(state);
-    if (count === 0) {
-      toast.message('Заметок пока нет — нечего экспортировать');
-      return;
-    }
-    downloadText(markdown, notesFilename(), 'text/markdown;charset=utf-8');
-    toast.success(`Экспортировано заметок: ${count}`);
   };
 
   const onImportClick = () => {
@@ -113,12 +100,6 @@ export function ProgressExport() {
               <span className="text-muted-foreground">закладок</span>
             </span>
           )}
-          {totalNotes > 0 && (
-            <span>
-              <span className="font-semibold text-primary">{totalNotes}</span>{' '}
-              <span className="text-muted-foreground">заметок</span>
-            </span>
-          )}
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -155,16 +136,6 @@ export function ProgressExport() {
             tabIndex={-1}
           />
 
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onExportNotes}
-            className="min-h-[44px]"
-            aria-label="Скачать заметки в Markdown"
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            Заметки (.md)
-          </Button>
         </div>
 
         {isEmpty && (

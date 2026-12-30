@@ -69,7 +69,7 @@ function CodeBlock({ code, caption }: { code: string; caption?: string }) {
     }
   };
   return (
-    <figure className="code-block">
+    <figure className="code-block group/code">
       {caption && (
         <figcaption className="code-caption">
           <InlineText text={caption} />
@@ -128,20 +128,20 @@ export function TextBlocks({
             return <CodeBlock key={i} code={b.code} caption={b.caption} />;
           case 'note':
             return (
-              <div key={i} className="flex gap-3 rounded-lg border border-primary/25 bg-accent/50 p-4">
+              <div key={i} className="flex gap-3 rounded-xl border border-primary/25 bg-primary/[0.06] p-4 shadow-sm">
                 <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <p className="max-w-[65ch] text-sm leading-relaxed sm:text-[15px]"><InlineText text={b.text} /></p>
               </div>
             );
           case 'table':
             return (
-              <figure key={i} className="overflow-x-auto rounded-lg border border-border">
+              <figure key={i} className="overflow-x-auto rounded-xl border border-border/80 bg-card/60 shadow-sm">
                 {b.caption && (
-                  <figcaption className="border-b border-border bg-muted/40 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <figcaption className="border-b border-border bg-secondary/60 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     <InlineText text={b.caption} />
                   </figcaption>
                 )}
-                <table className="w-full text-left text-sm">
+                <table className="w-full text-left text-sm leading-relaxed">
                   <thead className="bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
                     <tr>
                       {b.head.map((h, j) => <th key={j} className="px-4 py-2 font-semibold"><InlineText text={h} /></th>)}
@@ -149,7 +149,7 @@ export function TextBlocks({
                   </thead>
                   <tbody>
                     {b.rows.map((row, j) => (
-                      <tr key={j} className="border-t border-border">
+                      <tr key={j} className="border-t border-border/70 transition-colors hover:bg-muted/20">
                         {row.map((cell, k) => <td key={k} className="px-4 py-2 align-top"><InlineText text={cell} /></td>)}
                       </tr>
                     ))}

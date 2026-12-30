@@ -215,6 +215,7 @@ export default function LessonPage() {
       const target = e.target as HTMLElement | null;
       if (
         target &&
+        typeof target.closest === 'function' &&
         (target.isContentEditable ||
           target.closest('input, textarea, select, button, [contenteditable="true"]'))
       ) return;
@@ -363,24 +364,38 @@ export default function LessonPage() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[260px_1fr]">
+      <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:py-8 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,760px)_190px] xl:gap-8">
         <aside className="hidden lg:block">
-          <div className="sticky top-20">
-            <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Шаги урока · {doneCount}/{lesson.steps.length}
-            </p>
+          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-border/80 bg-card/60 p-2">
+            <div className="mb-3 flex items-center justify-between gap-2 px-3 pt-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Содержание урока
+              </p>
+              <span className="text-xs tabular-nums text-primary">{doneCount}/{lesson.steps.length}</span>
+            </div>
+            <div className="mx-3 mb-3 h-1.5 overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${lessonPct}%` }} />
+            </div>
             {sidebar}
           </div>
         </aside>
 
         <main className="min-w-0 pb-24">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="rounded-2xl border border-primary/15 bg-card/70 p-4 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {step.type === 'quiz' ? <CircleHelp className="h-4 w-4 text-primary" aria-hidden="true" /> : <FileText className="h-4 w-4 text-primary" aria-hidden="true" />}
             Шаг {stepIndex + 1} из {lesson.steps.length} · {step.type === 'quiz' ? 'Тест' : 'Теория'}
+            <span className="rounded-full border border-border bg-background/70 px-2.5 py-1 normal-case tracking-normal">
+              {isStepDone(course.slug, step.id) ? 'Шаг пройден' : 'В процессе'}
+            </span>
           </div>
-          <h1 ref={h1Ref} tabIndex={-1} className="mt-2 text-2xl font-extrabold tracking-tight focus:outline-none">{step.title}</h1>
+          <h1 ref={h1Ref} tabIndex={-1} className="mt-3 text-2xl font-extrabold leading-tight tracking-tight focus:outline-none sm:text-3xl">{step.title}</h1>
+          <div className="mt-5 h-1 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${((stepIndex + 1) / lesson.steps.length) * 100}%` }} />
+          </div>
+          </div>
 
-          <div className="mt-6" ref={contentRef}>
+          <div className="mx-auto mt-6 max-w-[760px]" ref={contentRef}>
             {step.type === 'theory' ? (
               <TextBlocks
                 key={step.id}
@@ -404,6 +419,7 @@ export default function LessonPage() {
             </p>
           )}
 
+          <div className="mx-auto max-w-[760px]">
           <StepNotes slug={course.slug} stepId={step.id} />
 
           <ReportError
@@ -430,7 +446,29 @@ export default function LessonPage() {
               </Button>
             )}
           </div>
+          </div>
         </main>
+
+        <aside className="hidden xl:block">
+          <div className="sticky top-20 space-y-3">
+            <div className="rounded-xl border border-border/80 bg-card/70 p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Прогресс урока</p>
+              <p className="mt-3 text-2xl font-bold tabular-nums">{lessonPct}%</p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${lessonPct}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{doneCount} из {lesson.steps.length} шагов завершено</p>
+            </div>
+            <div className="rounded-xl border border-border/80 bg-card/70 p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Навигация</p>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Можно переходить между шагами с помощью клавиш со стрелками ← и →.</p>
+            </div>
+            <Link to={`/course/${course.slug}`} className="flex items-center gap-2 rounded-xl border border-border/80 bg-card/70 p-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Вернуться к курсу
+            </Link>
+          </div>
+        </aside>
       </div>
 
       {sidebarOpen && (

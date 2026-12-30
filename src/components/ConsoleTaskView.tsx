@@ -118,8 +118,8 @@ export function ConsoleTaskView({ block, language, run, onResult }: Props) {
   }
 
   return (
-    <div className="my-6 overflow-hidden rounded-xl border border-border bg-card" aria-busy={running}>
-      <div className="border-b border-border p-5">
+    <div className="my-6 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm" aria-busy={running}>
+      <div className="border-b border-border/80 bg-secondary/20 p-5">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
             {isC ? 'C-песочница' : isJs ? `${languageLabel}-песочница` : 'C#-песочница'}
@@ -136,7 +136,7 @@ export function ConsoleTaskView({ block, language, run, onResult }: Props) {
         {block.caption && <p className="mt-2 text-xs text-muted-foreground">{block.caption}</p>}
       </div>
 
-      <div className="space-y-3 p-5">
+      <div className="space-y-3 bg-card/60 p-4 sm:p-5">
         <LazyCodeMirror
           value={code}
           onChange={setCode}
@@ -213,7 +213,7 @@ export function ConsoleTaskView({ block, language, run, onResult }: Props) {
         )}
 
         {result && !result.error && (
-          <div className="space-y-2 rounded-lg border border-border bg-background p-3">
+          <div className="space-y-2 rounded-xl border border-border/80 bg-[#0b0d14] p-3 text-zinc-100">
             <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
               <span>exit code: {result.exitCode}</span>
               {result.durationMs > 0 && <span>{result.durationMs} мс</span>}
@@ -236,7 +236,7 @@ export function ConsoleTaskView({ block, language, run, onResult }: Props) {
         )}
 
         {showSolution && (
-          <div className="rounded-lg border border-border bg-background p-3">
+          <div className="rounded-xl border border-border/80 bg-[#0b0d14] p-3 text-zinc-100">
             <p className="mb-2 text-xs font-semibold text-muted-foreground">Эталонное решение</p>
             <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-sm">{block.solution}</pre>
             {block.hint && <p className="mt-2 text-xs text-muted-foreground">Подсказка: {block.hint}</p>}

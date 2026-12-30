@@ -85,8 +85,8 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="border-b border-border bg-card">
+    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_50%_-12%,rgb(124_58_237_/_0.13),transparent_42%),hsl(var(--background))]">
+      <header className="border-b border-white/10 bg-card/80 shadow-[0_1px_0_rgb(255_255_255_/_0.03)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
           <Link
             to="/"
@@ -114,8 +114,22 @@ export default function AdminPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-        <form onSubmit={onCreate} className="rounded-xl border border-border bg-card p-5">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        <section className="relative isolate overflow-hidden rounded-3xl border border-violet-400/20 bg-gradient-to-br from-[#171329] via-[#111522] to-[#0b0e17] p-6 shadow-[0_24px_80px_-40px_rgba(139,92,246,.35)] sm:p-8">
+          <div className="pointer-events-none absolute -right-12 -top-24 -z-10 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl" />
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="max-w-2xl">
+              <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[.18em] text-violet-200"><Shield className="h-3.5 w-3.5" /> Control plane</span>
+              <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Центр управления DevAcademy</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">Управляйте доступом пользователей и пользовательскими курсами в одном рабочем пространстве.</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 text-right">
+              <p className="text-[10px] uppercase tracking-[.16em] text-slate-400">Текущий режим</p>
+              <p className="mt-1 text-sm font-semibold text-violet-200">{mode === 'server' ? 'Server' : mode === 'offline' ? 'Offline' : 'Local'}</p>
+            </div>
+          </div>
+        </section>
+        <form onSubmit={onCreate} className="rounded-2xl border border-white/10 bg-card/85 p-5 shadow-[0_14px_40px_-32px_rgba(139,92,246,.35)] backdrop-blur-sm">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-bold">
             <UserPlus className="h-4 w-4" /> Новый пользователь
           </h2>
@@ -187,7 +201,7 @@ export default function AdminPage() {
           )}
         </form>
 
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <section className="overflow-hidden rounded-2xl border border-white/10 bg-card/85 shadow-[0_14px_40px_-32px_rgba(139,92,246,.35)]">
           <div className="border-b border-border px-5 py-3">
             <h2 className="text-sm font-bold">Пользователи ({users?.length ?? 0})</h2>
           </div>
@@ -224,7 +238,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <section className="overflow-hidden rounded-2xl border border-white/10 bg-card/85 shadow-[0_14px_40px_-32px_rgba(139,92,246,.35)]">
           <div className="flex items-center gap-2 border-b border-border px-5 py-3">
             <BookOpen className="h-4 w-4 text-muted-foreground" />
             <h2 className="text-sm font-bold">Созданные курсы ({customCourses.length})</h2>

@@ -95,12 +95,12 @@ export default function ExamPage() {
 
     return (
       <div className="min-h-dvh bg-background">
-        <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
+        <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
             <button
               type="button"
               onClick={() => navigate(`/course/${course.slug}`)}
-              className="grid h-10 w-10 place-items-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="К курсу"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -112,9 +112,11 @@ export default function ExamPage() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-3xl px-4 py-8 pb-24">
-          <div className="rounded-2xl border border-border bg-card p-6 text-center sm:p-8">
-            <p className="text-6xl font-extrabold tracking-tight text-primary">{pct}%</p>
+        <main className="mx-auto max-w-4xl px-4 py-8 pb-24 sm:px-6 sm:py-10">
+          <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-card via-card to-violet-950/25 p-7 text-center shadow-[0_24px_80px_-52px_rgba(139,92,246,0.5)] sm:p-10">
+            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-primary/20 bg-primary/10"><CheckCircle2 className="h-7 w-7 text-primary" /></div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">Exam completed</p>
+            <p className="mt-2 text-6xl font-extrabold tracking-tight text-primary">{pct}%</p>
             <p className="mt-2 text-xl font-bold">{grade}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Правильно {correct} из {total}
@@ -131,14 +133,14 @@ export default function ExamPage() {
             </div>
           </div>
 
-          <div className="mt-6 space-y-2">
+          <div className="mt-7 space-y-3">
             {questions.map((q, i) => {
               const r = results[q.step.id];
               return (
                 <div
                   key={q.step.id}
                   className={cn(
-                    'flex items-start gap-3 rounded-lg border p-3 text-sm',
+                    'flex items-start gap-3 rounded-xl border bg-card/70 p-4 text-sm transition-colors',
                     r === 'ok' && 'border-primary/30 bg-primary/5',
                     r === 'partial' && 'border-amber-500/30 bg-amber-500/5',
                     r === 'fail' && 'border-destructive/30 bg-destructive/5',
@@ -167,8 +169,8 @@ export default function ExamPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
           <button
             type="button"
             onClick={() => {
@@ -176,7 +178,7 @@ export default function ExamPage() {
                 navigate(`/course/${course.slug}`);
               }
             }}
-            className="grid h-10 w-10 place-items-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Прервать экзамен"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -188,9 +190,9 @@ export default function ExamPage() {
             <p className="truncate text-sm font-bold">{course.title}</p>
           </div>
         </div>
-        <div className="h-1 bg-secondary">
+        <div className="h-1 bg-secondary/70">
           <div
-            className="h-full bg-primary transition-[width] duration-300"
+            className="h-full bg-gradient-to-r from-violet-500 via-primary to-fuchsia-400 transition-[width] duration-300"
             style={{ width: `${progressPct}%` }}
             role="progressbar"
             aria-label="Прогресс экзамена"
@@ -201,9 +203,15 @@ export default function ExamPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-8 pb-24">
-        <p className="mb-3 text-xs text-muted-foreground">Урок: {current.lessonTitle}</p>
+      <main className="mx-auto max-w-4xl px-4 py-8 pb-24 sm:px-6 sm:py-10">
+        <section className="mb-6 rounded-2xl border border-primary/20 bg-gradient-to-br from-card to-violet-950/20 p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Knowledge assessment</p><h1 className="mt-2 text-xl font-extrabold tracking-tight">Экзамен</h1><p className="mt-1 text-sm text-muted-foreground">{course.title} <span className="mx-1 text-border">·</span> {current.lessonTitle}</p></div>
+            <div className="rounded-xl border border-border bg-background/60 px-3 py-2"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Вопрос</p><p className="font-mono text-lg font-bold tabular-nums">{currentIndex + 1}<span className="text-muted-foreground"> / {total}</span></p></div>
+          </div>
+        </section>
 
+        <section className="rounded-2xl border border-border bg-card/70 p-3 shadow-sm sm:rounded-3xl sm:p-6">
         <ExamModeProvider>
           <QuizView
             key={`${current.lessonTitle}:${current.step.id}`}
@@ -212,6 +220,7 @@ export default function ExamPage() {
             onResult={onResult}
           />
         </ExamModeProvider>
+        </section>
 
         {answeredCurrent && (
           <div className="mt-6 flex justify-end">
