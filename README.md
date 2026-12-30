@@ -43,7 +43,7 @@
 ## Возможности
 
 - 🔐 **Локальные профили:** SQLite (sql.js) в IndexedDB, роли admin/user, PBKDF2-хеши и отдельный прогресс у каждого пользователя
-- 📚 **53 курса** в 10 категориях, **786 уроков** и **4155 шагов**
+- 📚 **54 курса** в 10 категориях, **799 уроков** и **4220 шагов**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`: свободный запуск с stdout и задачи с тестами)
@@ -61,7 +61,7 @@
 
 ## Каталог курсов
 
-**53 курса, 786 уроков и 4155 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**54 курса, 799 уроков и 4220 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -99,6 +99,7 @@
 | C#: основы | 12 | .NET/CLR, типы, ООП, records и generics, коллекции, LINQ, исключения/nullable, JSON, async, мини-проект |
 | C#: продвинуто | 12 | Generics/variance, delegates, Span, EF Core и миграции, LINQ to Entities, ASP.NET Core, auth, xUnit, Docker |
 | Java и Spring Boot: backend-разработка | 11 | JVM и байткод, современный Java 25, records/sealed, generics, Stream API, concurrency и virtual threads, Spring Boot 4.2, REST, JPA, Security, Testcontainers и Docker |
+| Java с нуля: от первой программы до backend | 13 | JDK/JVM, первая программа, переменные и `var`, типы, операторы, условия, циклы, методы, ООП, коллекции, исключения, тесты, первый REST API на Spring Boot |
 
 ### Frontend
 
@@ -182,7 +183,7 @@
 | **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |
 | **Go / Backend** | Git → Linux → Сети → Go → Проектирование API → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → Observability → System Design → Проектный практикум |
 | **Backend Node.js** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Node.js: бэкенд → Проектирование API → Redis → Docker → Observability → Проектный практикум |
-| **Java / Spring Backend** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Java и Spring Boot → Application Security → Проектирование API → Redis → Docker → Observability → System Design → Проектный практикум |
+| **Java / Spring Backend** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Java с нуля → Java и Spring Boot → Application Security → Проектирование API → Redis → Docker → Observability → System Design → Проектный практикум |
 | **DevSecOps** | Git → Linux → Сети → Application Security → CI/CD → Docker → Kubernetes → AWS → Observability |
 | **Data Engineering** | SQL → SQL: продвинуто → PostgreSQL: глубоко → Python: база → Data Engineering → Kafka → Docker → Observability → Проектный практикум |
 | **Backend Python** | Git → Linux → Python: база → Python: продвинуто → FastAPI и async backend → Проектирование API → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → MongoDB → Docker → Проектирование → System Design → Terraform → Kafka → RabbitMQ и NATS → Проектный практикум |

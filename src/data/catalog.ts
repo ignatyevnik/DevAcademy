@@ -1,4 +1,4 @@
-﻿import type { CourseIcon } from './types';
+import type { CourseIcon } from './types';
 
 export interface CourseMeta {
   slug: string;
@@ -1003,6 +1003,27 @@ export const baseCatalog: CourseMeta[] = [
     "lessons": 12,
     "steps": 60,
     "minutes": 282
+  },
+
+  {
+    "slug": "java-from-zero",
+    "title": "Java с нуля: от первой программы до backend",
+    "subtitle": "Полный путь для начинающих: переменные, типы, условия, циклы, методы, ООП, коллекции, тесты и первый REST API на Spring Boot.",
+    "description": "Последовательный курс Java для тех, кто начинает программировать с нуля.",
+    "level": "Новичок",
+    "tags": [
+      "Java",
+      "JDK",
+      "JVM",
+      "Основы",
+      "Spring Boot",
+      "Backend"
+    ],
+    "accent": "#E76F00",
+    "icon": "java",
+    "lessons": 13,
+    "steps": 65,
+    "minutes": 294
   },
 
 ];

@@ -15,6 +15,7 @@ import { goBasicsCourse } from './go-basics';
 import { csharpBasicsCourse } from './csharp-basics';
 import { csharpAdvancedCourse } from './csharp-advanced';
 import { javaSpringCourse } from './java-spring';
+import { javafromzeroCourse } from './java-from-zero';
 import { applicationsecurityCourse } from './application-security';
 import { htmlCssCourse } from './html-css';
 import { javascriptCourse } from './javascript';
@@ -83,6 +84,7 @@ const baseCourses: Course[] = [
   fastapiBackendCourse,
   goCourse,
   csharpAdvancedCourse,
+  javafromzeroCourse,
   javaSpringCourse,
   nodejsBackendCourse,
 

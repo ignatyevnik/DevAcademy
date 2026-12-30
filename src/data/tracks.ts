@@ -226,6 +226,7 @@ export const tracks: Track[] = [
       { slug: 'networks-http', label: 'Сети и HTTP' },
       { slug: 'sql-basics', label: 'SQL: основы' },
       { slug: 'postgresql-deep', label: 'PostgreSQL: глубоко' },
+      { slug: 'java-from-zero', label: 'Java с нуля' },
       { slug: 'java-spring', label: 'Java и Spring Boot' },
       { slug: 'application-security', label: 'Application Security' },
       { slug: 'api-design', label: 'Проектирование API' },
