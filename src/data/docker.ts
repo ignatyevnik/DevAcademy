@@ -1,4 +1,4 @@
-import type { Course } from './types';
+﻿import type { Course } from './types';
 
 export const dockerCourse: Course = {
   slug: 'docker-basics',
@@ -384,7 +384,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Multi-stage для фронтенда',
-                  code: 'FROM node:20 AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM nginx:alpine\nCOPY --from=build /app/dist /usr/share/nginx/html',
+                  code: 'FROM node:26 AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM nginx:alpine\nCOPY --from=build /app/dist /usr/share/nginx/html',
                 },
                 {
                   type: 'h3',
@@ -418,7 +418,7 @@ export const dockerCourse: Course = {
                   caption: 'Антипаттерн → последствие',
                   head: ['Антипаттерн', 'Последствие', 'Как правильно'],
                   rows: [
-                    ['`FROM node:latest`', 'сборка невоспроизводима', '`node:20.18.1-bookworm-slim` + digest'],
+                    ['`FROM node:latest`', 'сборка невоспроизводима', '`node:26.13.0-bookworm-slim` + digest'],
                     ['`RUN apt-get upgrade`', 'нестабильный образ, конфликты пакетов', 'обновлять базовый образ'],
                     ['`COPY . .` без ignore', 'раздувание и утечка `.env`', '`.dockerignore` + точечный COPY'],
                     ['`CMD app` в shell-форме', 'PID 1 — shell, SIGTERM не доходит', '`CMD ["app"]`'],
@@ -1124,7 +1124,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Non-root в Dockerfile',
-                  code: 'FROM node:20-alpine\n\n# создаём отдельного пользователя\nRUN addgroup -S app && adduser -S app -G app\n\nWORKDIR /app\nCOPY --chown=app:app package*.json ./\nRUN npm ci\nCOPY --chown=app:app . .\n\nUSER app\n\nCMD ["node", "server.js"]',
+                  code: 'FROM node:26-alpine\n\n# создаём отдельного пользователя\nRUN addgroup -S app && adduser -S app -G app\n\nWORKDIR /app\nCOPY --chown=app:app package*.json ./\nRUN npm ci\nCOPY --chown=app:app . .\n\nUSER app\n\nCMD ["node", "server.js"]',
                 },
                 { type: 'note', text: 'USER app ставьте ПОСЛЕ установки пакетов. Если поставить раньше — не хватит прав на npm install или apt-get. Идея: всё, что требует root (установка), — на этапе сборки; всё, что работает в рантайме, — от non-root.' },
                 {
@@ -1135,7 +1135,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'Non-root в Dockerfile',
                   lang: 'dockerfile',
-                  code: 'FROM node:20-bookworm-slim\nRUN groupadd --gid 10001 app \\\n && useradd --uid 10001 --gid app --create-home app\nWORKDIR /app\nCOPY --chown=app:app package*.json ./\nRUN npm ci --omit=dev\nCOPY --chown=app:app . .\nUSER 10001:10001\nCMD ["node", "server.js"]',
+                  code: 'FROM node:26-bookworm-slim\nRUN groupadd --gid 10001 app \\\n && useradd --uid 10001 --gid app --create-home app\nWORKDIR /app\nCOPY --chown=app:app package*.json ./\nRUN npm ci --omit=dev\nCOPY --chown=app:app . .\nUSER 10001:10001\nCMD ["node", "server.js"]',
                 },
                 {
                   type: 'code',
@@ -1327,7 +1327,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Go: 900 MB → 15 MB',
-                  code: '# Сборка\nFROM golang:1.23 AS build\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /app ./cmd/server\n\n# Runtime\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /app /app\nUSER nonroot:nonroot\nEXPOSE 8080\nENTRYPOINT ["/app"]',
+                  code: '# Сборка\nFROM golang:1.27 AS build\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /app ./cmd/server\n\n# Runtime\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /app /app\nUSER nonroot:nonroot\nEXPOSE 8080\nENTRYPOINT ["/app"]',
                 },
                 { type: 'note', text: '--from=build копирует только артефакт. Всё остальное — исходники, компилятор, кэш — остаётся в промежуточном образе и в финальный не попадает. Промежуточные образы можно чистить: docker builder prune.' },
                 {
@@ -1342,7 +1342,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'Build и runtime в одном файле',
                   lang: 'dockerfile',
-                  code: 'FROM golang:1.23 AS build\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nUSER nonroot:nonroot\nENTRYPOINT ["/app"]',
+                  code: 'FROM golang:1.27 AS build\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nUSER nonroot:nonroot\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'code',
@@ -1384,7 +1384,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Три стадии: build, test, runtime',
-                  code: '# Стадия 1: сборка\nFROM golang:1.23 AS build\nWORKDIR /src\nCOPY . .\nRUN go build -o /app ./cmd/server\n\n# Стадия 2: тесты (использует артефакт сборки)\nFROM build AS test\nRUN go test ./...\n\n# Стадия 3: финал (только бинарник)\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /app /app\nENTRYPOINT ["/app"]',
+                  code: '# Стадия 1: сборка\nFROM golang:1.27 AS build\nWORKDIR /src\nCOPY . .\nRUN go build -o /app ./cmd/server\n\n# Стадия 2: тесты (использует артефакт сборки)\nFROM build AS test\nRUN go test ./...\n\n# Стадия 3: финал (только бинарник)\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /app /app\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'code',
@@ -1401,7 +1401,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'Стадии, тесты и финал',
                   lang: 'dockerfile',
-                  code: '# syntax=docker/dockerfile:1.7\nFROM golang:1.23 AS build\nWORKDIR /src\nCOPY . .\nRUN go build -o /out/app ./cmd/server\n\nFROM build AS test\nRUN go test ./...\n\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
+                  code: '# syntax=docker/dockerfile:1.7\nFROM golang:1.27 AS build\nWORKDIR /src\nCOPY . .\nRUN go build -o /out/app ./cmd/server\n\nFROM build AS test\nRUN go test ./...\n\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'code',
@@ -1435,7 +1435,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Node: build → runtime',
-                  code: '# Build\nFROM node:20 AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\nRUN npm prune --production\n\n# Runtime\nFROM node:20-alpine\nWORKDIR /app\nCOPY --from=build /app/dist ./dist\nCOPY --from=build /app/node_modules ./node_modules\nCOPY package.json ./\nUSER node\nCMD ["node", "dist/index.js"]',
+                  code: '# Build\nFROM node:26 AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\nRUN npm prune --production\n\n# Runtime\nFROM node:26-alpine\nWORKDIR /app\nCOPY --from=build /app/dist ./dist\nCOPY --from=build /app/node_modules ./node_modules\nCOPY package.json ./\nUSER node\nCMD ["node", "dist/index.js"]',
                 },
                 { type: 'note', text: 'Для Python/Node выигрыш меньше (интерпретатор нужен в runtime), но всё равно значимый: уходят gcc, python3-dev, кэш pip, dev-зависимости. Экономия 200–500 МБ на образ.' },
                 {
@@ -1452,7 +1452,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'Node: сборка и production-зависимости',
                   lang: 'dockerfile',
-                  code: 'FROM node:20-bookworm AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build && npm prune --omit=dev\n\nFROM node:20-bookworm-slim\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=build /app/node_modules ./node_modules\nCOPY --from=build /app/dist ./dist\nCOPY package.json ./\nUSER node\nCMD ["node", "dist/index.js"]',
+                  code: 'FROM node:26-bookworm AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build && npm prune --omit=dev\n\nFROM node:26-bookworm-slim\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=build /app/node_modules ./node_modules\nCOPY --from=build /app/dist ./dist\nCOPY package.json ./\nUSER node\nCMD ["node", "dist/index.js"]',
                 },
                 {
                   type: 'table',
@@ -2493,6 +2493,142 @@ export const dockerCourse: Course = {
                   'Makefile — про воспроизводимость: одна команда `make release VERSION=1.4.2` вместо ручного набора build/tag/push. Одинаково у всех разработчиков и в CI. Не ускоряет, не требуется Docker — просто удобно.',
               },
             },
+
+            {
+              id: 'dk-l12-s6',
+              title: 'Проверьте неизменяемость релиза',
+              type: 'quiz',
+              quiz: {
+                kind: 'single',
+                question: 'Почему production-деплой лучше привязывать к digest образа, а не только к тегу `latest`?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Digest однозначно идентифицирует содержимое манифеста'
+                  },
+                  {
+                    id: 'b',
+                    text: 'latest шифрует образ'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Digest автоматически обновляет контейнер'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Тег latest запрещён registry'
+                  }
+                ],
+                correct: [
+                  'a'
+                ],
+                explanation: 'Тег может быть переназначен на другой образ. Digest является content-addressed идентификатором и позволяет точно воспроизвести развёрнутую версию.'
+              }
+            },
+            {
+              id: 'dk-l12-s7',
+              title: 'Сопоставьте этапы поставки',
+              type: 'quiz',
+              quiz: {
+                kind: 'matching',
+                question: 'Сопоставьте практику и её цель.',
+                pairs: [
+                  {
+                    left: 'SBOM',
+                    right: 'Список компонентов и зависимостей образа'
+                  },
+                  {
+                    left: 'Подпись образа',
+                    right: 'Проверка происхождения и целостности артефакта'
+                  },
+                  {
+                    left: 'Digest',
+                    right: 'Неизменяемая ссылка на содержимое образа'
+                  },
+                  {
+                    left: 'Multi-platform manifest',
+                    right: 'Выбор подходящего image для архитектуры узла'
+                  }
+                ],
+                explanation: 'Эти механизмы закрывают разные части supply chain: состав, подлинность, идентичность и совместимость платформ.'
+              }
+            },
+            {
+              id: 'dk-l12-s8',
+              title: 'Проверьте multi-platform build',
+              type: 'quiz',
+              quiz: {
+                kind: 'code',
+                question: 'Добавьте сборку для linux/amd64 и linux/arm64 через buildx.',
+                starterCode: 'docker build -t app:1.0 .',
+                placeholder: 'docker buildx build --platform linux/amd64,linux/arm64 --push -t app:1.0 .',
+                mustInclude: [
+                  {
+                    pattern: 'buildx build',
+                    message: 'Используйте buildx build'
+                  },
+                  {
+                    pattern: '--platform',
+                    message: 'Задайте целевые платформы'
+                  },
+                  {
+                    pattern: 'linux/amd64',
+                    message: 'Включите amd64'
+                  },
+                  {
+                    pattern: 'linux/arm64',
+                    message: 'Включите arm64'
+                  }
+                ],
+                explanation: 'Buildx собирает manifest list для нескольких архитектур. Флаг --push публикует результат в registry; локальная загрузка multi-platform образа требует отдельного решения.'
+              }
+            },
+            {
+              id: 'dk-l12-s9',
+              title: 'Проверьте provenance и SBOM',
+              type: 'quiz',
+              quiz: {
+                kind: 'multiple',
+                question: 'Какие меры повышают доверие к опубликованному образу?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Генерировать SBOM'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Подписывать образ и проверять подпись при деплое'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Сохранять provenance сборки'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Использовать latest как единственный идентификатор'
+                  }
+                ],
+                correct: ['a', 'b', 'c'],
+                explanation: 'SBOM показывает состав, provenance — как создан артефакт, подпись позволяет проверить его происхождение. latest не является контролем целостности.'
+              }
+            },
+            {
+              id: 'dk-l12-s10',
+              title: 'Проверьте запуск после публикации',
+              type: 'quiz',
+              quiz: {
+                kind: 'fill',
+                question: 'Как называется уникальный идентификатор содержимого OCI-образа, который используют вместо изменяемого тега?',
+                accepted: [
+                  'digest',
+                  'image digest',
+                  'sha256 digest'
+                ],
+                placeholder: 'tag или digest',
+                hint: 'Ищите термин, который обозначает content-addressed hash образа.',
+                explanation: 'Digest привязан к содержимому манифеста и позволяет однозначно развернуть тот же артефакт.'
+              }
+            },
           ],
         },
       ],
@@ -2561,7 +2697,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Независимые стадии собираются параллельно',
-                  code: 'FROM node:20 AS build-frontend\nWORKDIR /frontend\nCOPY frontend/package*.json ./\nRUN npm ci\nCOPY frontend/ .\nRUN npm run build\n\n# Эта стадия не зависит от build-frontend\nFROM node:20 AS build-backend\nWORKDIR /backend\nCOPY backend/package*.json ./\nRUN npm ci\nCOPY backend/ .\nRUN npm run build\n\n# Финальная — ждёт обе\nFROM node:20-alpine\nCOPY --from=build-frontend /frontend/dist /app/public\nCOPY --from=build-backend /backend/dist /app/server\nCMD ["node", "/app/server/index.js"]',
+                  code: 'FROM node:26 AS build-frontend\nWORKDIR /frontend\nCOPY frontend/package*.json ./\nRUN npm ci\nCOPY frontend/ .\nRUN npm run build\n\n# Эта стадия не зависит от build-frontend\nFROM node:26 AS build-backend\nWORKDIR /backend\nCOPY backend/package*.json ./\nRUN npm ci\nCOPY backend/ .\nRUN npm run build\n\n# Финальная — ждёт обе\nFROM node:26-alpine\nCOPY --from=build-frontend /frontend/dist /app/public\nCOPY --from=build-backend /backend/dist /app/server\nCMD ["node", "/app/server/index.js"]',
                 },
                 { type: 'note', text: 'Параллельность работает автоматически — не надо ничего указывать. BuildKit сам понимает, что build-frontend и build-backend не зависят друг от друга.' },
                 {
@@ -2572,7 +2708,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'Две независимые ветки и общий финал',
                   lang: 'dockerfile',
-                  code: 'FROM node:20 AS frontend\nWORKDIR /fe\nCOPY frontend/package*.json ./\nRUN npm ci\nCOPY frontend/ .\nRUN npm run build\n\nFROM node:20 AS backend\nWORKDIR /be\nCOPY backend/package*.json ./\nRUN npm ci\nCOPY backend/ .\nRUN npm run build\n\nFROM node:20-slim\nCOPY --from=frontend /fe/dist /app/public\nCOPY --from=backend /be/dist /app/server\nCMD ["node", "/app/server/index.js"]',
+                  code: 'FROM node:26 AS frontend\nWORKDIR /fe\nCOPY frontend/package*.json ./\nRUN npm ci\nCOPY frontend/ .\nRUN npm run build\n\nFROM node:26 AS backend\nWORKDIR /be\nCOPY backend/package*.json ./\nRUN npm ci\nCOPY backend/ .\nRUN npm run build\n\nFROM node:26-slim\nCOPY --from=frontend /fe/dist /app/public\nCOPY --from=backend /be/dist /app/server\nCMD ["node", "/app/server/index.js"]',
                 },
                 {
                   type: 'code',
@@ -2955,7 +3091,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Клонирование приватного репозитория',
-                  code: '# syntax=docker/dockerfile:1.7\nFROM node:20-alpine\n\n# Монтируем SSH-агент хоста — ключ не копируется в образ\nRUN apk add --no-cache openssh-client git\nRUN mkdir -p -m 0700 ~/.ssh && ssh-keyscan github.com >> ~/.ssh/known_hosts\n\nRUN --mount=type=ssh \\\n    git clone git@github.com:myorg/private-repo.git /app\n\nWORKDIR /app\nRUN npm ci\nCMD ["node", "index.js"]',
+                  code: '# syntax=docker/dockerfile:1.7\nFROM node:26-alpine\n\n# Монтируем SSH-агент хоста — ключ не копируется в образ\nRUN apk add --no-cache openssh-client git\nRUN mkdir -p -m 0700 ~/.ssh && ssh-keyscan github.com >> ~/.ssh/known_hosts\n\nRUN --mount=type=ssh \\\n    git clone git@github.com:myorg/private-repo.git /app\n\nWORKDIR /app\nRUN npm ci\nCMD ["node", "index.js"]',
                 },
                 {
                   type: 'code',
@@ -2972,7 +3108,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'git clone через SSH-агент',
                   lang: 'dockerfile',
-                  code: '# syntax=docker/dockerfile:1.7\nFROM node:20-bookworm-slim\nRUN apt-get update \\\n && apt-get install -y --no-install-recommends openssh-client git \\\n && rm -rf /var/lib/apt/lists/*\nRUN mkdir -p -m 0700 /root/.ssh \\\n && ssh-keyscan github.com >> /root/.ssh/known_hosts\nRUN --mount=type=ssh \\\n    git clone --depth=1 git@github.com:myorg/private.git /app\nWORKDIR /app\nRUN npm ci --omit=dev\nCMD ["node", "index.js"]',
+                  code: '# syntax=docker/dockerfile:1.7\nFROM node:26-bookworm-slim\nRUN apt-get update \\\n && apt-get install -y --no-install-recommends openssh-client git \\\n && rm -rf /var/lib/apt/lists/*\nRUN mkdir -p -m 0700 /root/.ssh \\\n && ssh-keyscan github.com >> /root/.ssh/known_hosts\nRUN --mount=type=ssh \\\n    git clone --depth=1 git@github.com:myorg/private.git /app\nWORKDIR /app\nRUN npm ci --omit=dev\nCMD ["node", "index.js"]',
                 },
                 {
                   type: 'code',
@@ -3142,7 +3278,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Multi-arch Go — правильный подход',
-                  code: 'FROM --platform=$BUILDPLATFORM golang:1.23 AS build\nARG TARGETOS TARGETARCH\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\n\n# Кросс-компиляция под целевую платформу\nRUN GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
+                  code: 'FROM --platform=$BUILDPLATFORM golang:1.27 AS build\nARG TARGETOS TARGETARCH\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\n\n# Кросс-компиляция под целевую платформу\nRUN GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'list',
@@ -3162,7 +3298,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'Go: кросс-компиляция без QEMU',
                   lang: 'dockerfile',
-                  code: 'FROM --platform=$BUILDPLATFORM golang:1.23 AS build\nARG TARGETOS TARGETARCH\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \\\n    go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
+                  code: 'FROM --platform=$BUILDPLATFORM golang:1.27 AS build\nARG TARGETOS TARGETARCH\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \\\n    go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'p',
@@ -3695,7 +3831,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   lang: 'dockerfile',
                   caption: 'Go в distroless (5 МБ)',
-                  code: 'FROM golang:1.23 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 GOOS=linux go build -o /app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /app /app\nUSER nonroot:nonroot\nENTRYPOINT ["/app"]',
+                  code: 'FROM golang:1.27 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 GOOS=linux go build -o /app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12\nCOPY --from=build /app /app\nUSER nonroot:nonroot\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'code',
@@ -3712,7 +3848,7 @@ export const dockerCourse: Course = {
                   type: 'code',
                   caption: 'Go в distroless',
                   lang: 'dockerfile',
-                  code: 'FROM golang:1.23 AS build\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -trimpath -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nEXPOSE 8080\nENTRYPOINT ["/app"]',
+                  code: 'FROM golang:1.27 AS build\nWORKDIR /src\nCOPY go.* ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -trimpath -o /out/app ./cmd/server\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nEXPOSE 8080\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'table',

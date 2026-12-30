@@ -1,10 +1,10 @@
-import {
+﻿import {
   FlaskConical, Container, Orbit, Bot, Code2, GitBranch, Terminal, Network,
   Workflow, Database, Palette, Boxes, ShieldCheck, Settings2, RadioTower,
   BrainCircuit, Gauge, Cloud, Route, Server, Layers3, Braces, FileCode2,
   Atom, Activity, Zap, Globe2, Waypoints, CloudCog,
   GitFork, Binary, FileText, Monitor, TestTube2, ChartNoAxesCombined,
-  Rocket, Cpu, type LucideIcon,
+  Rocket, Cpu, Coffee, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Course } from '@/data';
@@ -55,6 +55,7 @@ const courseGlyphs: Record<Course['icon'], LucideIcon> = {
   data: ChartNoAxesCombined,
   capstone: Rocket,
   csharp: Cpu,
+  java: Coffee,
 };
 
 const advancedIcons = new Set<Course['icon']>(['helm-advanced', 'python-advanced', 'sql-advanced', 'qa-senior']);

@@ -1,4 +1,4 @@
-# DevAcademy
+﻿# DevAcademy
 
 > Инженерная база знаний: тестирование, Python, Docker, Kubernetes, IaC, ИИ-агенты и архитектура. Работает полностью офлайн, прогресс хранится локально на устройстве.
 
@@ -43,7 +43,7 @@
 ## Возможности
 
 - 🔐 **Локальные профили:** SQLite (sql.js) в IndexedDB, роли admin/user, PBKDF2-хеши и отдельный прогресс у каждого пользователя
-- 📚 **51 курс** в 10 категориях, **763 урока**
+- 📚 **52 курса** в 10 категориях, **774 урока** и **4095 шагов**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`: свободный запуск с stdout и задачи с тестами)
@@ -61,7 +61,7 @@
 
 ## Каталог курсов
 
-**51 курс, 763 урока** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**52 курса, 774 урока и 4095 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -98,6 +98,7 @@
 | Node.js: бэкенд на TypeScript | 12 | Event loop и модули, Fastify и REST, валидация/ошибки, PostgreSQL и транзакции, auth, тесты API, Docker и observability |
 | C#: основы | 12 | .NET/CLR, типы, ООП, records и generics, коллекции, LINQ, исключения/nullable, JSON, async, мини-проект |
 | C#: продвинуто | 12 | Generics/variance, delegates, Span, EF Core и миграции, LINQ to Entities, ASP.NET Core, auth, xUnit, Docker |
+| Java и Spring Boot: backend-разработка | 11 | JVM и байткод, современный Java 25, records/sealed, generics, Stream API, concurrency и virtual threads, Spring Boot 4.2, REST, JPA, Security, Testcontainers и Docker |
 
 ### Frontend
 
@@ -180,6 +181,7 @@
 | **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |
 | **Go / Backend** | Git → Linux → Сети → Go → Проектирование API → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → Observability → System Design → Проектный практикум |
 | **Backend Node.js** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Node.js: бэкенд → Проектирование API → Redis → Docker → Observability → Проектный практикум |
+| **Java / Spring Backend** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Java и Spring Boot → Проектирование API → Redis → Docker → Observability → System Design → Проектный практикум |
 | **Data Engineering** | SQL → SQL: продвинуто → PostgreSQL: глубоко → Python: база → Data Engineering → Kafka → Docker → Observability → Проектный практикум |
 | **Backend Python** | Git → Linux → Python: база → Python: продвинуто → FastAPI и async backend → Проектирование API → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → MongoDB → Docker → Проектирование → System Design → Terraform → Kafka → RabbitMQ и NATS → Проектный практикум |
 | **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → AI-агенты → Практический ИИ |
@@ -194,6 +196,27 @@
 - **Подсветка:** prism-react-renderer, mermaid (диаграммы)
 - **Тесты:** Vitest 5, Testing Library
 - **Сборка:** Vite, PWA (`vite-plugin-pwa`)
+
+## Актуальные версии технологий
+
+Срез на 31 декабря 2026 года. Это ориентир для новых проектов; отдельные примеры в курсах могут фиксировать более раннюю версию ради совместимости, поддержки managed-сервисов или воспроизводимости лабораторной работы.
+
+| Технология | Актуальная линия | Практический ориентир |
+|---|---|---|
+| Node.js | 26.13.0 Active LTS; 24.x Maintenance LTS | Для новых production-проектов — 26 LTS; 20.x уже EOL |
+| Python | 3.15.3 | 3.15 — актуальная bugfix-линия; 3.12 остаётся security-supported |
+| Go | 1.27.5 | Используйте актуальный patch последней поддерживаемой minor-линии |
+| Java | 25.0.5.1 LTS | Курс использует Java 25 LTS как базу |
+| Spring Boot | 4.2.1 | Для новых проектов — Spring Boot 4.2.x; patch-обновления содержат security и bug fixes |
+| .NET | 10.0.16 LTS; 11.0.1 STS | Базовая линия курса — .NET 10 LTS |
+| React | 19.3.1 | React 19; в Next.js App Router используйте совместимую версию React, которую рекомендует сам Next.js |
+| Next.js | 16.5.2 Active LTS | Используйте поддерживаемую patch-версию текущей LTS-линии |
+| PostgreSQL | 19 | Проверяйте поддержку major-версии у managed-провайдера |
+| Kubernetes | 1.38.0 | Upstream; AWS EKS standard support — 1.35–1.37, managed-кластеры могут отставать |
+| Docker Engine | 29.10.2 | Следите за release notes, особенно за security и breaking changes |
+| Terraform | 1.17.3 | Фиксируйте версию CLI и провайдеров отдельно |
+
+Не обновляйте версии в примерах механически: сначала проверьте совместимость SDK, runtime, образов, расширений, провайдеров и managed-платформы. Для воспроизводимости важнее зафиксированный и проверенный набор версий, чем безусловное использование самого нового релиза.
 
 ## Готовые сборки
 

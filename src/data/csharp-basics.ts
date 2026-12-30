@@ -52,7 +52,7 @@ export const csharpBasicsCourse: Course = {
                 },
                 {
                   type: 'p',
-                  text: 'Версии: .NET 8 — LTS (поддержка до ноября 2026), .NET 9 — STS (18 месяцев), .NET 10 — LTS. Номер языка привязан к рантайму: C# 12 — это .NET 8, C# 13 — .NET 9, C# 14 — .NET 10. Пакеты NuGet общие для всех .NET, а вот `net8.0` в `.csproj` — это контракт: код соберётся под 8-й рантайм и выше, но не под .NET Framework. Проверить окружение: `dotnet --list-sdks` и `dotnet --list-runtimes`; если SDK нет, а рантайм есть, `dotnet build` не заработает. Для библиотек, которые должны работать и со старым .NET Framework, существует `netstandard2.0`, но для новых приложений берите актуальный TFM. Мультитаргетинг (`<TargetFrameworks>net8.0;net10.0</TargetFrameworks>`) позволяет собирать одну библиотеку под несколько рантаймов, а условная компиляция (`#if NET8_0_OR_GREATER`) — учитывать различия API. Не ставьте несколько SDK «на всякий случай»: `global.json` и `dotnet --list-sdks` покажут, каким именно вы собираете.',
+                  text: 'На конец 2026 года поддерживаются .NET 10 (LTS) и .NET 11 (STS); обе линии получают обновления безопасности, а LTS предпочтительнее для приложений с длинным циклом сопровождения. C# 14 поставляется с .NET 10, C# 15 — с .NET 11. Для новых production-проектов в этом курсе используем .NET 10 как стабильную LTS-базу; .NET 11 рассматриваем как актуальную STS-линию для оценки новых возможностей. Пакеты NuGet общие для всех .NET, а вот `net10.0` в `.csproj` — это контракт: для запуска нужен runtime .NET 10.x (либо явно настроенный roll-forward); это не совместимость с .NET Framework. Проверить окружение: `dotnet --list-sdks` и `dotnet --list-runtimes`; если SDK нет, а рантайм есть, `dotnet build` не заработает. Для библиотек, которые должны работать и со старым .NET Framework, существует `netstandard2.0`, но для новых приложений берите актуальный TFM. Мультитаргетинг (`<TargetFrameworks>net10.0;net11.0</TargetFrameworks>`) позволяет собирать одну библиотеку под несколько рантаймов, а условная компиляция (`#if NET10_0_OR_GREATER`) — учитывать различия API. Не ставьте несколько SDK «на всякий случай»: `global.json` и `dotnet --list-sdks` покажут, каким именно вы собираете.',
                 },
                 {
                   type: 'table',
@@ -142,7 +142,7 @@ export const csharpBasicsCourse: Course = {
                   '`dotnet build -c Release`',
                   '`dotnet run --no-build -c Release`',
                 ],
-                explanation: 'Сначала шаблон создаёт каталог проекта, затем вы входите в него. `restore` разрешает зависимости из `.csproj`, `build -c Release` компилирует IL в `bin/Release/net8.0/`, а `run --no-build` запускает уже собранный артефакт без повторной компиляции. В CI те же шаги разнесены по стадиям, и `--no-build` экономит время: сборка должна произойти ровно один раз.',
+                explanation: 'Сначала шаблон создаёт каталог проекта, затем вы входите в него. `restore` разрешает зависимости из `.csproj`, `build -c Release` компилирует IL в `bin/Release/net10.0/`, а `run --no-build` запускает уже собранный артефакт без повторной компиляции. В CI те же шаги разнесены по стадиям, и `--no-build` экономит время: сборка должна произойти ровно один раз.',
               },
             },
             {
@@ -152,7 +152,7 @@ export const csharpBasicsCourse: Course = {
               blocks: [
                 {
                   type: 'p',
-                  text: '`dotnet new console` создаёт SDK-style проект из нескольких файлов. `Hello.csproj` — декларация: `<TargetFramework>net8.0</TargetFramework>`, `<ImplicitUsings>enable</ImplicitUsings>` (подключает `System`, `System.Linq` и др. без `using`), `<Nullable>enable</Nullable>` (nullable-контекст), `<OutputType>Exe</OutputType>`. `Program.cs` — код. `obj/` и `bin/` — артефакты restore и сборки, их не коммитят; в `.gitignore` они попадают из шаблона `dotnet new gitignore`. Top-level statements (C# 9) позволяют писать код без `class Program` и `static void Main`: компилятор сам генерирует точку входа. Правила: операторы — в одном файле, `using` идут до первого оператора, доступна переменная `args`. Методы и типы можно объявлять ниже операторов — это обычные члены сгенерированного класса. Ограничение: один файл с top-level на проект; если нужны две точки входа (например, для тестов), придётся вернуться к явному `Main` или разнести код по библиотеке. `dotnet new list` показывает доступные шаблоны, `dotnet new sln` — solution для нескольких проектов. `<AssemblyName>` и `<RootNamespace>` задают имя сборки и пространство имён по умолчанию. Если в решении несколько проектов, `dotnet build MySolution.sln` соберёт все, а `dotnet run --project src/Api` — только нужный.',
+                  text: '`dotnet new console` создаёт SDK-style проект из нескольких файлов. `Hello.csproj` — декларация: `<TargetFramework>net10.0</TargetFramework>`, `<ImplicitUsings>enable</ImplicitUsings>` (подключает `System`, `System.Linq` и др. без `using`), `<Nullable>enable</Nullable>` (nullable-контекст), `<OutputType>Exe</OutputType>`. `Program.cs` — код. `obj/` и `bin/` — артефакты restore и сборки, их не коммитят; в `.gitignore` они попадают из шаблона `dotnet new gitignore`. Top-level statements (C# 9) позволяют писать код без `class Program` и `static void Main`: компилятор сам генерирует точку входа. Правила: операторы — в одном файле, `using` идут до первого оператора, доступна переменная `args`. Методы и типы можно объявлять ниже операторов — это обычные члены сгенерированного класса. Ограничение: один файл с top-level на проект; если нужны две точки входа (например, для тестов), придётся вернуться к явному `Main` или разнести код по библиотеке. `dotnet new list` показывает доступные шаблоны, `dotnet new sln` — solution для нескольких проектов. `<AssemblyName>` и `<RootNamespace>` задают имя сборки и пространство имён по умолчанию. Если в решении несколько проектов, `dotnet build MySolution.sln` соберёт все, а `dotnet run --project src/Api` — только нужный.',
                 },
                 {
                   type: 'code',
@@ -164,7 +164,7 @@ export const csharpBasicsCourse: Course = {
                   type: 'code',
                   lang: 'text',
                   caption: 'Что лежит в каталоге проекта',
-                  code: 'Hello/\n├── Hello.csproj          # TFM, Nullable, ImplicitUsings\n├── Program.cs            # top-level statements\n├── obj/                  # restore и промежуточные файлы\n└── bin/Debug/net8.0/\n    ├── Hello.dll         # IL + metadata\n    ├── Hello.runtimeconfig.json\n    └── Hello.deps.json',
+                  code: 'Hello/\n├── Hello.csproj          # TFM, Nullable, ImplicitUsings\n├── Program.cs            # top-level statements\n├── obj/                  # restore и промежуточные файлы\n└── bin/Debug/net10.0/\n    ├── Hello.dll         # IL + metadata\n    ├── Hello.runtimeconfig.json\n    └── Hello.deps.json',
                 },
                 {
                   type: 'table',
@@ -177,7 +177,7 @@ export const csharpBasicsCourse: Course = {
                     [
                       '`dotnet build`',
                       'restore + компиляция',
-                      '`bin/<Configuration>/net8.0/`',
+                      '`bin/<Configuration>/net10.0/`',
                     ],
                     [
                       '`dotnet run`',
@@ -630,7 +630,7 @@ export const csharpBasicsCourse: Course = {
               type: 'quiz',
               quiz: {
                 kind: 'multiple',
-                question: 'Какие утверждения верны для C# 12/.NET 8?',
+                question: 'Какие утверждения верны для C# 14/.NET 10?',
                 options: [
                   {
                     id: 'a',
@@ -810,7 +810,7 @@ export const csharpBasicsCourse: Course = {
               blocks: [
                 {
                   type: 'p',
-                  text: 'Автосвойство `public string Name { get; set; }` компилятор превращает в скрытое поле и пару методов доступа. Если сеттер не нужен, оставляйте `{ get; }`: значение задаётся только в конструкторе. `init` разрешает присваивание в конструкторе и объектном инициализаторе, но не после создания объекта: `new User { Name = "Аня" }` работает, а `user.Name = "Боря"` — нет. Модификатор `required` (C# 11) идёт дальше: он обязывает задать свойство в объектном инициализаторе, иначе код не скомпилируется. Это удобно для DTO и конфигураций, где забытое поле опаснее исключения. Вычисляемое свойство `public decimal TotalWithVat => Total * 1.2m` не хранит значение и пересчитывается при каждом обращении. Статическое свойство принадлежит типу, а не экземпляру. C# 12 добавляет первичные конструкторы классов: параметры `class Point(double x, double y)` захватываются и доступны в членах, но публичными свойствами автоматически не становятся — их объявляют явно.',
+                  text: 'Автосвойство `public string Name { get; set; }` компилятор превращает в скрытое поле и пару методов доступа. Если сеттер не нужен, оставляйте `{ get; }`: значение задаётся только в конструкторе. `init` разрешает присваивание в конструкторе и объектном инициализаторе, но не после создания объекта: `new User { Name = "Аня" }` работает, а `user.Name = "Боря"` — нет. Модификатор `required` (C# 11) идёт дальше: он обязывает задать свойство в объектном инициализаторе, иначе код не скомпилируется. Это удобно для DTO и конфигураций, где забытое поле опаснее исключения. Вычисляемое свойство `public decimal TotalWithVat => Total * 1.2m` не хранит значение и пересчитывается при каждом обращении. Статическое свойство принадлежит типу, а не экземпляру. C# 14 добавляет первичные конструкторы классов: параметры `class Point(double x, double y)` захватываются и доступны в членах, но публичными свойствами автоматически не становятся — их объявляют явно.',
                 },
                 {
                   type: 'code',
@@ -2602,12 +2602,12 @@ export const csharpBasicsCourse: Course = {
               blocks: [
                 {
                   type: 'p',
-                  text: 'Консольное приложение на .NET 8 — проект SDK-стиля: `.csproj` с `TargetFramework` `net8.0`, `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`. Решение (`dotnet new sln`) объединяет проекты и даёт единые команды `dotnet build/test/run`; связи между проектами — `ProjectReference`. Минимальная раскладка: `Cli` — вход и разбор аргументов, `Core` — модели и правила без ввода-вывода, `Infrastructure` — файлы, JSON, HTTP. Зависимости направлены внутрь: `Cli` знает про `Core` и `Infrastructure`, а `Core` ничего о них не знает. Чистый `Core` тестируется без диска и сети, а подмена хранилища на фейк занимает одну строку. Общие свойства компилятора выносят в `Directory.Build.props`, иначе настройки разъезжаются по проектам.',
+                  text: 'Консольное приложение на .NET 10 — проект SDK-стиля: `.csproj` с `TargetFramework` `net10.0`, `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`. Решение (`dotnet new sln`) объединяет проекты и даёт единые команды `dotnet build/test/run`; связи между проектами — `ProjectReference`. Минимальная раскладка: `Cli` — вход и разбор аргументов, `Core` — модели и правила без ввода-вывода, `Infrastructure` — файлы, JSON, HTTP. Зависимости направлены внутрь: `Cli` знает про `Core` и `Infrastructure`, а `Core` ничего о них не знает. Чистый `Core` тестируется без диска и сети, а подмена хранилища на фейк занимает одну строку. Общие свойства компилятора выносят в `Directory.Build.props`, иначе настройки разъезжаются по проектам.',
                 },
                 {
                   type: 'code',
                   lang: 'text',
-                  code: 'Checkout/\n├── Checkout.sln\n├── Directory.Build.props        # net8.0, nullable, warnings-as-errors для всех проектов\n├── src/\n│   ├── Checkout.Core/           # модели и правила, без IO\n│   │   └── Order.cs\n│   ├── Checkout.Infrastructure/ # JSON, файлы, HTTP\n│   │   └── JsonOrderStore.cs\n│   └── Checkout.Cli/            # вход: аргументы, DI, вывод\n│       ├── Program.cs\n│       └── appsettings.json\n└── tests/\n    └── Checkout.Tests/          # xUnit, ссылается только на Core\n',
+                  code: 'Checkout/\n├── Checkout.sln\n├── Directory.Build.props        # net10.0, nullable, warnings-as-errors для всех проектов\n├── src/\n│   ├── Checkout.Core/           # модели и правила, без IO\n│   │   └── Order.cs\n│   ├── Checkout.Infrastructure/ # JSON, файлы, HTTP\n│   │   └── JsonOrderStore.cs\n│   └── Checkout.Cli/            # вход: аргументы, DI, вывод\n│       ├── Program.cs\n│       └── appsettings.json\n└── tests/\n    └── Checkout.Tests/          # xUnit, ссылается только на Core\n',
                   caption: 'Раскладка, которая переживает рост проекта',
                 },
                 {

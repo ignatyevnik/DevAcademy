@@ -1,4 +1,4 @@
-export type CategoryId =
+﻿export type CategoryId =
   | 'fundamentals'
   | 'data'
   | 'languages'
@@ -20,7 +20,7 @@ export interface Category {
 export const categories: Category[] = [
   { id: 'fundamentals', title: 'Фундамент', description: 'Информатика, Git, Linux, сети — база для всех' },
   { id: 'data', title: 'Данные', description: 'SQL, PostgreSQL, аналитика и data engineering' },
-  { id: 'languages', title: 'Языки', description: 'Python, Go, C#, Node.js и backend' },
+  { id: 'languages', title: 'Языки', description: 'Python, Go, C#, Java, Node.js и backend' },
   { id: 'frontend', title: 'Frontend', description: 'HTML, CSS, JavaScript, TypeScript, React и Next.js' },
   { id: 'qa', title: 'QA', description: 'Тестирование, автоматизация, senior' },
   { id: 'containers', title: 'Контейнеры', description: 'Docker и Kubernetes' },
@@ -53,6 +53,7 @@ export const courseCategory: Record<string, CategoryId> = {
   'go-basics': 'languages',
   'csharp-basics': 'languages',
   'csharp-advanced': 'languages',
+  'java-spring': 'languages',
 
   'html-css': 'frontend',
   'javascript': 'frontend',

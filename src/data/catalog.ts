@@ -1,4 +1,4 @@
-import type { CourseIcon } from './types';
+﻿import type { CourseIcon } from './types';
 
 export interface CourseMeta {
   slug: string;
@@ -175,7 +175,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#e38c00",
       "icon": "sql-advanced",
       "lessons": 13,
-      "steps": 70,
+      "steps": 75,
       "minutes": 445
     },
     {
@@ -232,7 +232,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#47A248",
       "icon": "mongo",
       "lessons": 12,
-      "steps": 60,
+      "steps": 65,
       "minutes": 390
     },
     {
@@ -384,6 +384,27 @@ export const baseCatalog: CourseMeta[] = [
       "minutes": 420
     },
     {
+      "slug": "java-spring",
+      "title": "Java и Spring Boot: backend-разработка",
+      "subtitle": "JVM, современный Java, Spring Boot 4, REST, JPA, безопасность и production",
+      "description": "Практический маршрут от устройства JVM и современного Java до production-backend на Spring Boot 4.2: объектная модель, generics, коллекции, Stream API, исключения, виртуальные потоки, DI, REST, Bean Validation, Spring Data JPA, транзакции, Spring Security, тестирование и контейнеризация.",
+      "level": "Средний",
+      "tags": [
+        "Java",
+        "Spring Boot",
+        "JVM",
+        "Backend",
+        "REST",
+        "JPA",
+        "PostgreSQL"
+      ],
+      "accent": "#E76F00",
+      "icon": "java",
+      "lessons": 11,
+      "steps": 60,
+      "minutes": 415
+    },
+    {
       "slug": "nodejs-backend",
       "title": "Node.js: бэкенд на TypeScript",
       "subtitle": "Fastify, REST, PostgreSQL, auth, тесты и Docker",
@@ -418,7 +439,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#E34F26",
       "icon": "html",
       "lessons": 12,
-      "steps": 60,
+      "steps": 65,
       "minutes": 365
     },
     {
@@ -437,7 +458,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#EAB308",
       "icon": "js",
       "lessons": 15,
-      "steps": 75,
+      "steps": 80,
       "minutes": 493
     },
     {
@@ -456,7 +477,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#3178C6",
       "icon": "ts",
       "lessons": 12,
-      "steps": 60,
+      "steps": 65,
       "minutes": 412
     },
     {
@@ -568,7 +589,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#0e9f6e",
       "icon": "qa-automation",
       "lessons": 42,
-      "steps": 217,
+      "steps": 222,
       "minutes": 1140
     },
     {
@@ -623,7 +644,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#1d63ed",
       "icon": "docker",
       "lessons": 25,
-      "steps": 133,
+      "steps": 138,
       "minutes": 715
     },
     {
@@ -659,7 +680,7 @@ export const baseCatalog: CourseMeta[] = [
       "accent": "#7c5cff",
       "icon": "helm-advanced",
       "lessons": 15,
-      "steps": 81,
+      "steps": 86,
       "minutes": 470
     },
     {

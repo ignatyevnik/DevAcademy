@@ -1,4 +1,4 @@
-import type { Course } from './types';
+﻿import type { Course } from './types';
 
 export const nodejsBackendCourse: Course = {
   "slug": "nodejs-backend",
@@ -247,7 +247,7 @@ export const nodejsBackendCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Node.js знает две системы модулей: CommonJS (require и module.exports) и ESM (import и export). Новый код на Node 22+ пишут в ESM: в package.json добавляют \"type\": \"module\", исходники на TypeScript компилируют в ESM, а .cjs остаётся для совместимости. В ESM импорты статические: анализатор видит граф модулей до выполнения, поэтому работают подъём импортов и top-level await. В CommonJS require можно вызвать где угодно, он синхронный и кэширует модуль после первого выполнения. В ESM нет __dirname, __filename и require: используйте import.meta.dirname (Node 20.11+), import.meta.url и createRequire для старых пакетов. Относительный импорт в Node ESM указывают с расширением: './user.js', даже если исходник называется user.ts — после сборки в dist будет именно .js. Единый формат модулей на проект избавляет от двойных стандартов и неожиданного поведения при импорте CJS-зависимостей."
+                  "text": "Node.js знает две системы модулей: CommonJS (require и module.exports) и ESM (import и export). Для новых production-проектов используйте Node.js 26 LTS или 24 LTS; на них пишут новый ESM-код: в package.json добавляют \"type\": \"module\", исходники на TypeScript компилируют в ESM, а .cjs остаётся для совместимости. В ESM импорты статические: анализатор видит граф модулей до выполнения, поэтому работают подъём импортов и top-level await. В CommonJS require можно вызвать где угодно, он синхронный и кэширует модуль после первого выполнения. В ESM нет __dirname, __filename и require: используйте import.meta.dirname (Node 20.11+), import.meta.url и createRequire для старых пакетов. Относительный импорт в Node ESM указывают с расширением: './user.js', даже если исходник называется user.ts — после сборки в dist будет именно .js. Единый формат модулей на проект избавляет от двойных стандартов и неожиданного поведения при импорте CJS-зависимостей."
                 },
                 {
                   "type": "h3",
@@ -280,12 +280,12 @@ export const nodejsBackendCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "tsconfig для Node отличается от браузерного. Компилятору нужно знать, что модули разрешаются по правилам Node: module и moduleResolution NodeNext, target под Node 22 — ES2023 или ES2024. Strict-набор обязателен, а verbatimModuleSyntax запрещает неявное стирание импортов: типы импортируют через import type, иначе после транспиляции останется пустой импорт. Для разработки удобен tsx: он транспилирует на лету, понимает ESM и перезапускает процесс в режиме tsx watch, но не проверяет типы. Проверка типов — отдельный шаг tsc --noEmit в CI. ts-node тоже умеет запускать TypeScript, но требует более сложной настройки с ESM. Начиная с Node 22.6 доступен type stripping, а в Node 23.6+/24 он включён по умолчанию: .ts запускается без флагов, но только с erasable-синтаксисом — enum, namespace и parameter properties нужно заменить на обычные конструкции или включить --experimental-transform-types. Для production надёжнее собрать tsc в dist и запускать node dist/server.js. Держите проверку типов отдельным шагом CI: сборка без tsc пропускает ошибки, которые проявятся только в рантайме."
+                  "text": "tsconfig для Node отличается от браузерного. Компилятору нужно знать, что модули разрешаются по правилам Node: module и moduleResolution NodeNext, target под Node 26 — ES2025 (или более консервативный ES2024, если этого требует библиотека). Strict-набор обязателен, а verbatimModuleSyntax запрещает неявное стирание импортов: типы импортируют через import type, иначе после транспиляции останется пустой импорт. Для разработки удобен tsx: он транспилирует на лету, понимает ESM и перезапускает процесс в режиме tsx watch, но не проверяет типы. Проверка типов — отдельный шаг tsc --noEmit в CI. ts-node тоже умеет запускать TypeScript, но требует более сложной настройки с ESM. В Node.js 26 и 24 type stripping доступен без экспериментального флага: .ts запускается напрямую, но только с erasable-синтаксисом — enum, namespace и parameter properties нужно заменить на обычные конструкции или включить --experimental-transform-types. Для production надёжнее собрать tsc в dist и запускать node dist/server.js. Держите проверку типов отдельным шагом CI: сборка без tsc пропускает ошибки, которые проявятся только в рантайме."
                 },
                 {
                   "type": "code",
                   "lang": "json",
-                  "caption": "tsconfig.json для Node 22+/24",
+                  "caption": "tsconfig.json для Node 26 LTS / 24 LTS",
                   "code": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2023\",\n    \"module\": \"NodeNext\",\n    \"moduleResolution\": \"NodeNext\",\n    \"strict\": true,\n    \"noUncheckedIndexedAccess\": true,\n    \"verbatimModuleSyntax\": true,\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\",\n    \"types\": [\"node\"],\n    \"skipLibCheck\": true\n  },\n  \"include\": [\"src\"]\n}"
                 },
                 {
@@ -296,7 +296,7 @@ export const nodejsBackendCourse: Course = {
                   "type": "code",
                   "lang": "bash",
                   "caption": "package.json scripts в разработке и production",
-                  "code": "npm i -D typescript tsx @types/node\nnpx tsc --noEmit                  # проверка типов\nnpx tsx watch src/server.ts       # dev-запуск с перезапуском\nnpx tsc -p tsconfig.json          # сборка в dist\nnode dist/server.js               # production-запуск\nnode --experimental-strip-types src/server.ts  # Node 22.6–22.17"
+                  "code": "npm i -D typescript tsx @types/node\nnpx tsc --noEmit                  # проверка типов\nnpx tsx watch src/server.ts       # dev-запуск с перезапуском\nnpx tsc -p tsconfig.json          # сборка в dist\nnode dist/server.js               # production-запуск\nnode src/server.ts                 # Node 24/26: type stripping"
                 }
               ]
             },
@@ -306,7 +306,7 @@ export const nodejsBackendCourse: Course = {
               "type": "quiz",
               "quiz": {
                 "kind": "multiple",
-                "question": "Что верно про ESM, CommonJS и TypeScript в Node 22+/24?",
+                "question": "Что верно про ESM, CommonJS и TypeScript в Node 24/26 LTS?",
                 "options": [
                   {
                     "id": "a",
@@ -697,7 +697,7 @@ export const nodejsBackendCourse: Course = {
               "blocks": [
                 {
                   "type": "p",
-                  "text": "Fastify — фабрика: `const app = Fastify({ logger: true })` создаёт экземпляр с настройками, а маршруты регистрируются на нём. Обработчик имеет вид `async (request, reply) => ...`. Можно вернуть значение — Fastify сериализует его в JSON и поставит `200`, либо вызвать `reply.code(...).send(...)`. Смешивать `return` и `send` в одном обработчике нельзя: ответ уйдёт дважды. `app.get`, `app.post`, `app.put`, `app.patch` и `app.delete` принимают путь и обработчик. Параметры пути объявляются как `:id`, а `request.params.id` всегда строка. Типы задаются generic-параметрами: `app.post<{ Body: CreateTask }>('/tasks', ...)` — тогда `request.body` типизирован, и TypeScript проверяет поля. `app.listen({ port: 3000, host: '0.0.0.0' })` запускает сервер; в контейнере `host: '0.0.0.0'` обязателен, иначе порт останется доступен только внутри. Fastify 5 требует Node.js 20+, поддерживает top-level await и не подменяет `request.body` при чужом `Content-Type`."
+                  "text": "Fastify — фабрика: `const app = Fastify({ logger: true })` создаёт экземпляр с настройками, а маршруты регистрируются на нём. Обработчик имеет вид `async (request, reply) => ...`. Можно вернуть значение — Fastify сериализует его в JSON и поставит `200`, либо вызвать `reply.code(...).send(...)`. Смешивать `return` и `send` в одном обработчике нельзя: ответ уйдёт дважды. `app.get`, `app.post`, `app.put`, `app.patch` и `app.delete` принимают путь и обработчик. Параметры пути объявляются как `:id`, а `request.params.id` всегда строка. Типы задаются generic-параметрами: `app.post<{ Body: CreateTask }>('/tasks', ...)` — тогда `request.body` типизирован, и TypeScript проверяет поля. `app.listen({ port: 3000, host: '0.0.0.0' })` запускает сервер; в контейнере `host: '0.0.0.0'` обязателен, иначе порт останется доступен только внутри. Fastify 5 формально поддерживает Node.js 20+, но Node 20 снят с поддержки; для новых production-сервисов используйте Node.js 24 или 26 LTS. Fastify поддерживает top-level await и не подменяет `request.body` при чужом `Content-Type`."
                 },
                 {
                   "type": "code",

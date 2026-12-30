@@ -991,6 +991,136 @@ ORDER BY o.id;`,
                 },
               ],
             },
+
+            {
+              id: 'sql-l12-s6',
+              title: 'Проверьте уровень изоляции',
+              type: 'quiz',
+              quiz: {
+                kind: 'single',
+                question: 'Какой уровень изоляции PostgreSQL по умолчанию для обычной транзакции?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'READ COMMITTED'
+                  },
+                  {
+                    id: 'b',
+                    text: 'READ UNCOMMITTED'
+                  },
+                  {
+                    id: 'c',
+                    text: 'REPEATABLE READ'
+                  },
+                  {
+                    id: 'd',
+                    text: 'SERIALIZABLE'
+                  }
+                ],
+                correct: [
+                  'a'
+                ],
+                explanation: 'В PostgreSQL READ UNCOMMITTED фактически работает как READ COMMITTED. По умолчанию каждый statement видит снимок на начало этого statement.'
+              }
+            },
+            {
+              id: 'sql-l12-s7',
+              title: 'Сопоставьте аномалии транзакций',
+              type: 'quiz',
+              quiz: {
+                kind: 'matching',
+                question: 'Сопоставьте аномалию и описание.',
+                pairs: [
+                  {
+                    left: 'Dirty read',
+                    right: 'Чтение незакоммиченных данных другой транзакции'
+                  },
+                  {
+                    left: 'Non-repeatable read',
+                    right: 'Повторное чтение строки даёт другое значение'
+                  },
+                  {
+                    left: 'Phantom read',
+                    right: 'Повторный предикатный запрос видит новые/исчезнувшие строки'
+                  },
+                  {
+                    left: 'Lost update',
+                    right: 'Конкурирующая запись перетирает чужое изменение'
+                  }
+                ],
+                explanation: 'Аномалии отличаются тем, что именно меняется между чтениями или записями. Уровень изоляции и явные блокировки определяют, какие из них предотвращаются.'
+              }
+            },
+            {
+              id: 'sql-l12-s8',
+              title: 'Код: безопасный UPSERT',
+              type: 'quiz',
+              quiz: {
+                kind: 'code',
+                question: 'Сделайте UPSERT по уникальному email: при конфликте обновляйте display_name.',
+                starterCode: 'INSERT INTO users (email, display_name) VALUES (\'a@b.test\', \'Ada\');',
+                placeholder: 'INSERT INTO users (email, display_name) VALUES (\'a@b.test\', \'Ada\') ON CONFLICT (email) DO UPDATE SET display_name = EXCLUDED.display_name;',
+                mustInclude: [
+                  {
+                    pattern: 'ON\\s+CONFLICT\\s*\\(\\s*email\\s*\\)',
+                    message: 'Обработайте конфликт по email'
+                  },
+                  {
+                    pattern: 'DO\\s+UPDATE',
+                    message: 'Обновляйте существующую запись'
+                  },
+                  {
+                    pattern: 'EXCLUDED\\.display_name',
+                    message: 'Используйте значение из входящей строки'
+                  }
+                ],
+                explanation: 'ON CONFLICT требует уникального ограничения или индекса по указанному ключу. EXCLUDED содержит значения строки, которую пытались вставить.'
+              }
+            },
+            {
+              id: 'sql-l12-s9',
+              title: 'Проверьте индекс по плану',
+              type: 'quiz',
+              quiz: {
+                kind: 'multiple',
+                question: 'Какие утверждения об EXPLAIN ANALYZE верны?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Запрос реально выполняется'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Можно сравнить estimated и actual rows'
+                  },
+                  {
+                    id: 'c',
+                    text: 'ANALYZE безопасен для любого DML без транзакции'
+                  },
+                  {
+                    id: 'd',
+                    text: 'BUFFERS помогает увидеть чтение из shared/local/temp buffers'
+                  }
+                ],
+                correct: ['a', 'b', 'd'],
+                explanation: 'EXPLAIN ANALYZE действительно выполняет запрос, поэтому для DML используйте транзакцию с ROLLBACK. Actual rows и buffers помогают понять расхождения и I/O.'
+              }
+            },
+            {
+              id: 'sql-l12-s10',
+              title: 'Проверьте блокировки',
+              type: 'quiz',
+              quiz: {
+                kind: 'fill',
+                question: 'Какой SQL-оператор блокирует выбранные строки для последующего конкурентного обновления?',
+                accepted: [
+                  'FOR UPDATE'
+                ],
+                placeholder: 'SELECT ... FOR UPDATE',
+                hint: 'Укажите locking clause в SELECT.',
+                explanation: '`SELECT ... FOR UPDATE` берёт row-level lock до завершения транзакции и защищает критическую последовательность чтение-изменение-запись.'
+              }
+            },
           ],
         },
       ],

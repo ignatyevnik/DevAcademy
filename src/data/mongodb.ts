@@ -2549,6 +2549,140 @@ export const mongodbCourse: Course = {
                 explanation: 'Правильный цикл: `find({ schemaVersion: { $exists: false } }, { _id: 1 }).limit(batchSize).toArray()`, затем `bulkWrite` из `updateOne` с фильтром по `_id` и `$set`. Условие `$exists: false` в фильтре обновления защищает от гонки: если документ уже обновлён параллельно, `updateOne` его не тронет. `ordered: false` позволяет серверу продолжить пачку после единичной ошибки, а `modifiedCount` даёт честный прогресс. Цикл завершается по пустой пачке или по неполной, поэтому повторный запуск безопасен. Для больших коллекций вместо повторного `find` с нуля используют курсор по `_id > lastId`, чтобы не пересканировать уже мигрированное; в любом случае запускайте бэкфилл в низкий сезон, с бэкапом и метрикой темпа.',
               },
             },
+
+            {
+              id: 'mg-l12-s6',
+              title: 'Проверьте согласованность чтения',
+              type: 'quiz',
+              quiz: {
+                kind: 'single',
+                question: 'Что обычно означает read preference `secondaryPreferred`?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Читать с secondary, но при их недоступности допустить чтение с primary'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Записывать только в secondary'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Отключить репликацию'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Гарантировать чтение последней записи'
+                  }
+                ],
+                correct: [
+                  'a'
+                ],
+                explanation: 'secondaryPreferred предпочитает secondary, но может переключиться на primary. Это не гарантия чтения последней записи: важны read concern и задержка репликации.'
+              }
+            },
+            {
+              id: 'mg-l12-s7',
+              title: 'Сопоставьте настройки репликации',
+              type: 'quiz',
+              quiz: {
+                kind: 'matching',
+                question: 'Сопоставьте настройку и смысл.',
+                pairs: [
+                  {
+                    left: 'writeConcern: majority',
+                    right: 'Подтверждение записи большинством voting members'
+                  },
+                  {
+                    left: 'readConcern: majority',
+                    right: 'Чтение данных, подтверждённых большинством'
+                  },
+                  {
+                    left: 'readPreference: secondary',
+                    right: 'Предпочитать чтение с secondary узлов'
+                  },
+                  {
+                    left: 'retryWrites',
+                    right: 'Повторять поддерживаемые временно неудачные записи'
+                  }
+                ],
+                explanation: 'Write concern и read concern управляют разными сторонами согласованности; read preference выбирает узел, а retryWrites не делает произвольную бизнес-операцию идемпотентной.'
+              }
+            },
+            {
+              id: 'mg-l12-s8',
+              title: 'Код: составной индекс',
+              type: 'quiz',
+              quiz: {
+                kind: 'code',
+                question: 'Создайте индекс для выборки заказов пользователя по статусу и дате, где фильтр по userId и status, сортировка по createdAt убыванию.',
+                starterCode: 'db.orders.createIndex({ userId: 1 })',
+                placeholder: 'db.orders.createIndex({ userId: 1, status: 1, createdAt: -1 })',
+                mustInclude: [
+                  {
+                    pattern: 'createIndex\\s*\\(',
+                    message: 'Создайте индекс через createIndex'
+                  },
+                  {
+                    pattern: 'userId\\s*:\\s*1',
+                    message: 'Первым полем должен быть userId'
+                  },
+                  {
+                    pattern: 'status\\s*:\\s*1',
+                    message: 'Добавьте status'
+                  },
+                  {
+                    pattern: 'createdAt\\s*:\\s*-1',
+                    message: 'Добавьте сортировку createdAt по убыванию'
+                  }
+                ],
+                explanation: 'Порядок полей составного индекса должен соответствовать фильтрам и сортировке. Проверяйте реальный план через explain("executionStats"), а не создавайте индексы вслепую.'
+              }
+            },
+            {
+              id: 'mg-l12-s9',
+              title: 'Проверьте schema validation',
+              type: 'quiz',
+              quiz: {
+                kind: 'multiple',
+                question: 'Зачем включать validator на коллекции MongoDB?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Ограничивать типы и обязательные поля документов'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Гарантировать отсутствие всех дубликатов без unique index'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Защитить данные от некорректных записей разных клиентов'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Заменить авторизацию пользователей'
+                  }
+                ],
+                correct: ['a', 'c'],
+                explanation: 'JSON Schema validator помогает обеспечить базовую целостность документов независимо от клиента. Уникальность обеспечивают unique indexes, доступ — механизмами авторизации.'
+              }
+            },
+            {
+              id: 'mg-l12-s10',
+              title: 'Проверьте explain',
+              type: 'quiz',
+              quiz: {
+                kind: 'fill',
+                question: 'Какой параметр explain executionStats показывает число реально просмотренных документов?',
+                accepted: [
+                  'totalDocsExamined'
+                ],
+                placeholder: 'totalDocsExamined',
+                hint: 'Это поле сравнивают с nReturned, чтобы понять объём лишнего чтения.',
+                explanation: '`totalDocsExamined` показывает число просмотренных документов; большое отношение к `nReturned` может указывать на неэффективный план.'
+              }
+            },
           ],
         },
       ],

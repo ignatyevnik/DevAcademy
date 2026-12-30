@@ -1,4 +1,4 @@
-import type { Course } from './types';
+﻿import type { Course } from './types';
 
 export const goCourse: Course = {
   slug: 'go',
@@ -99,13 +99,13 @@ export const goCourse: Course = {
               blocks: [
                 {
                   type: 'p',
-                  text: 'Модуль — набор пакетов с общим путём и версией. `go mod init example.com/checkout` создаёт `go.mod`; путь модуля — идентификатор для импорта, а не URL для скачивания. Директива `go 1.23` задаёт языковую версию и минимальные требования к компилятору, `require` перечисляет зависимости, `replace` подменяет модуль локальным путём и почти всегда временный. `go.sum` — не lock-файл в смысле npm: там хеши содержимого модулей и их `go.mod`, и он защищает от подмены. Версии выбираются по Minimal Version Selection: побеждает максимальная запрошенная версия, поэтому `go get` меняет граф целиком, а не одну строку.',
+                  text: 'Модуль — набор пакетов с общим путём и версией. `go mod init example.com/checkout` создаёт `go.mod`; путь модуля — идентификатор для импорта, а не URL для скачивания. Директива `go 1.27.0` задаёт языковую версию и минимальные требования к компилятору, `require` перечисляет зависимости, `replace` подменяет модуль локальным путём и почти всегда временный. `go.sum` — не lock-файл в смысле npm: там хеши содержимого модулей и их `go.mod`, и он защищает от подмены. Версии выбираются по Minimal Version Selection: побеждает максимальная запрошенная версия, поэтому `go get` меняет граф целиком, а не одну строку.',
                 },
                 {
                   type: 'code',
                   lang: 'go',
                   caption: 'Минимальный go.mod и фрагмент go.sum',
-                  code: 'module example.com/checkout\n\ngo 1.23\n\nrequire (\n\tgithub.com/redis/go-redis/v9 v9.7.0\n)\n\n// go.sum (иллюстративно):\n// github.com/redis/go-redis/v9 v9.7.0 h1:...\n// github.com/redis/go-redis/v9 v9.7.0/go.mod h1:...',
+                  code: 'module example.com/checkout\n\ngo 1.27.0\n\nrequire (\n\tgithub.com/redis/go-redis/v9 v9.7.0\n)\n\n// go.sum (иллюстративно):\n// github.com/redis/go-redis/v9 v9.7.0 h1:...\n// github.com/redis/go-redis/v9 v9.7.0/go.mod h1:...',
                 },
                 {
                   type: 'list',
@@ -2398,7 +2398,7 @@ export const goCourse: Course = {
                 {
                   type: 'code',
                   lang: 'yaml',
-                  code: 'jobs:\n  test:\n    strategy:\n      fail-fast: false\n      matrix:\n        go: ["1.24", "1.25"]\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - uses: actions/setup-go@v5\n        with:\n          go-version: ${{ matrix.go }}\n      - run: go test -race -covermode=atomic -coverprofile=cover.out ./...\n  integration:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: go test -tags=integration -count=1 ./internal/...',
+                  code: 'jobs:\n  test:\n    strategy:\n      fail-fast: false\n      matrix:\n        go: ["1.26", "1.27"]\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - uses: actions/setup-go@v5\n        with:\n          go-version: ${{ matrix.go }}\n      - run: go test -race -covermode=atomic -coverprofile=cover.out ./...\n  integration:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: go test -tags=integration -count=1 ./internal/...',
                   caption: 'Матрица проверяет версии Go и ОС, а гонки и интеграция идут отдельными job, чтобы не удлинять каждый прогон.',
                 },
                 {
@@ -2717,7 +2717,7 @@ export const goCourse: Course = {
                 {
                   type: 'code',
                   lang: 'dockerfile',
-                  code: '# ---- стадия сборки ----\nFROM --platform=$BUILDPLATFORM golang:1.23-bookworm AS build\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN --mount=type=cache,target=/go/pkg/mod go mod download\nCOPY . .\nARG VERSION=dev\nRUN --mount=type=cache,target=/root/.cache/go-build \\\n    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \\\n    go build -trimpath -buildvcs=false \\\n      -ldflags "-s -w -X main.version=$VERSION" -o /out/api ./cmd/api\n\n# ---- рантайм ----\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/api /api\nUSER nonroot:nonroot\nEXPOSE 8080\nENTRYPOINT ["/api"]',
+                  code: '# ---- стадия сборки ----\nFROM --platform=$BUILDPLATFORM golang:1.27-bookworm AS build\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN --mount=type=cache,target=/go/pkg/mod go mod download\nCOPY . .\nARG VERSION=dev\nRUN --mount=type=cache,target=/root/.cache/go-build \\\n    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \\\n    go build -trimpath -buildvcs=false \\\n      -ldflags "-s -w -X main.version=$VERSION" -o /out/api ./cmd/api\n\n# ---- рантайм ----\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/api /api\nUSER nonroot:nonroot\nEXPOSE 8080\nENTRYPOINT ["/api"]',
                   caption: 'Сборка на BUILDPLATFORM, рантайм на distroless',
                 },
                 {

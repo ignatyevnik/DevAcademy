@@ -1,4 +1,4 @@
-import type { Course } from './types';
+﻿import type { Course } from './types';
 import { qaFundamentalsCourse } from './qa-fundamentals';
 import { qaAutomationCourse } from './qa-automation';
 import { jmeterCourse } from './jmeter';
@@ -14,6 +14,7 @@ import { goCourse } from './go';
 import { goBasicsCourse } from './go-basics';
 import { csharpBasicsCourse } from './csharp-basics';
 import { csharpAdvancedCourse } from './csharp-advanced';
+import { javaSpringCourse } from './java-spring';
 import { htmlCssCourse } from './html-css';
 import { javascriptCourse } from './javascript';
 import { typescriptCourse } from './typescript';
@@ -81,6 +82,7 @@ const baseCourses: Course[] = [
   fastapiBackendCourse,
   goCourse,
   csharpAdvancedCourse,
+  javaSpringCourse,
   nodejsBackendCourse,
 
   // 4. Frontend: вёрстка и JS, затем TypeScript, React, Next.js и производительность

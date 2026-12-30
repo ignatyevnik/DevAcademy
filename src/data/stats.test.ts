@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { courses, getCourse, courseStats, findLesson, allLessons } from './index';
 
 describe('courses', () => {
@@ -79,6 +79,40 @@ describe('минимум 5 шагов в уроке', () => {
         `\n\n❌ Уроки с < 5 шагов (${violations.length}):\n` +
         violations.join('\n') +
         '\n\nДобавьте шаги или пометьте урок как вводный (*-l0).\n',
+      );
+    }
+
+    expect(violations).toEqual([]);
+  });
+});
+// Практикумы — это отдельные лабораторные работы, им нужно 10–12 шагов.
+describe('практикумы содержат минимум 10 шагов', () => {
+  it('все практикумы и лабораторные уроки имеют ≥10 шагов', () => {
+    const violations: string[] = [];
+    const practicumPattern = /практикум|лаборатор/i;
+    const practicalLessonPattern = /практикум|практика:|лаборатор/i;
+
+    for (const course of courses) {
+      for (const mod of course.modules) {
+        for (const lesson of mod.lessons) {
+          const isPracticum =
+            practicumPattern.test(mod.title) ||
+            practicalLessonPattern.test(lesson.title);
+          if (!isPracticum) continue;
+          if (lesson.steps.length < 10 || lesson.steps.length > 12) {
+            violations.push(
+              `  • ${course.slug} → ${mod.id} → ${lesson.id} («${lesson.title}»): ${lesson.steps.length} шагов`,
+            );
+          }
+        }
+      }
+    }
+
+    if (violations.length > 0) {
+      throw new Error(
+        `\n\n❌ Практикумы вне диапазона 10–12 шагов (${violations.length}):\n` +
+        violations.join('\n') +
+        '\n\nДобавьте или удалите шаги, сохранив объём практической работы.\n',
       );
     }
 

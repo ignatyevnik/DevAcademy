@@ -862,7 +862,7 @@ export const javascriptCourse: Course = {
                   type: 'note',
                   text: 'Ошибки: забыть `i++` и получить вечный цикл; перебирать массив через `for..in` и удивиться строковым индексам; ждать, что `break` внутри `switch` выйдет из цикла (он выходит только из `switch`); пытаться прервать `forEach`. Проверяйте границы: `i <= arr.length` вместо `<` даст `undefined` на последней итерации.',
                 },
-              
+
                 {
                   "type": "js",
                   "js": {
@@ -1414,7 +1414,7 @@ export const javascriptCourse: Course = {
                   type: 'note',
                   text: 'Месяцы в `Date` начинаются с нуля, а дни — с единицы: `getMonth() === 0` — это январь. `new Date(\'2024-02-30\')` не бросает ошибку, а перекатывается на март; проверяйте дату через `getTime()` и `Number.isNaN`. И не мутируйте дату, которую передали в функцию: клонируйте `new Date(date)`.',
                 },
-              
+
                 {
                   "type": "runtime",
                   "runtime": {
@@ -2965,6 +2965,137 @@ export const javascriptCourse: Course = {
                 ],
                 explanation: 'Правильный порядок: пометить контейнер aria-busy, выполнить fetch, проверить res.ok и только затем разобрать json, очистить список через replaceChildren и создать li с textContent. Ошибка ловится в catch и выводится в role="alert", а aria-busy снимается в finally. innerHTML с данными API — путь к XSS.',
               },
+            },
+
+            {
+              id: 'js-l12-s6',
+              title: 'Защититесь от устаревшего ответа',
+              type: 'quiz',
+              quiz: {
+                kind: 'single',
+                question: 'Пользователь быстро меняет фильтр, и старый fetch завершается позже нового. Какой механизм помогает отменить предыдущий запрос?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'AbortController'
+                  },
+                  {
+                    id: 'b',
+                    text: 'MutationObserver'
+                  },
+                  {
+                    id: 'c',
+                    text: 'localStorage'
+                  },
+                  {
+                    id: 'd',
+                    text: 'requestAnimationFrame'
+                  }
+                ],
+                correct: [
+                  'a'
+                ],
+                explanation: 'AbortController передаёт AbortSignal в fetch. При смене фильтра отмените предыдущий controller, чтобы устаревший ответ не перезаписал актуальное состояние.'
+              }
+            },
+            {
+              id: 'js-l12-s7',
+              title: 'Сопоставьте состояния интерфейса',
+              type: 'quiz',
+              quiz: {
+                kind: 'matching',
+                question: 'Сопоставьте состояние и корректное поведение UI.',
+                pairs: [
+                  {
+                    left: 'loading',
+                    right: 'Показать индикатор и aria-busy'
+                  },
+                  {
+                    left: 'error',
+                    right: 'Показать безопасное сообщение и повтор'
+                  },
+                  {
+                    left: 'empty',
+                    right: 'Показать понятное пустое состояние'
+                  },
+                  {
+                    left: 'success',
+                    right: 'Отрисовать данные и снять busy'
+                  }
+                ],
+                explanation: 'Явные состояния не позволяют одновременно показывать конфликтующие loading/error/data флаги.'
+              }
+            },
+            {
+              id: 'js-l12-s8',
+              title: 'Код: делегирование событий',
+              type: 'quiz',
+              quiz: {
+                kind: 'code',
+                question: 'Повесьте один обработчик на список и определяйте нажатую кнопку через closest().',
+                starterCode: 'items.forEach(item => item.addEventListener("click", handler));',
+                placeholder: 'list.addEventListener("click", event => { const button = event.target.closest("button[data-action]"); if (!button) return; handle(button.dataset.action); });',
+                mustInclude: [
+                  {
+                    pattern: 'addEventListener\\s*\\(\\s*[\'"]click',
+                    message: 'Повесьте обработчик click на общий контейнер'
+                  },
+                  {
+                    pattern: 'closest\\s*\\(',
+                    message: 'Найдите целевую кнопку через closest'
+                  },
+                  {
+                    pattern: 'dataset\\.action',
+                    message: 'Считайте действие из data-action'
+                  }
+                ],
+                explanation: 'Делегирование работает для динамически добавленных дочерних элементов и уменьшает число обработчиков. Проверяйте, что найденная кнопка действительно находится внутри контейнера.'
+              }
+            },
+            {
+              id: 'js-l12-s9',
+              title: 'Проверьте безопасный рендер',
+              type: 'quiz',
+              quiz: {
+                kind: 'multiple',
+                question: 'Какие практики безопасны при выводе данных API в DOM?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Использовать textContent для обычного текста'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Вставлять непроверенные строки через innerHTML'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Создавать DOM-узлы и задавать свойства отдельно'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Проверять response.ok до разбора успешного ответа'
+                  }
+                ],
+                correct: ['a', 'c', 'd'],
+                explanation: 'textContent не интерпретирует строку как HTML. innerHTML для недоверенного ввода создаёт риск XSS; статус HTTP проверяется отдельно от сетевого исключения.'
+              }
+            },
+            {
+              id: 'js-l12-s10',
+              title: 'Проверьте гонку запросов',
+              type: 'quiz',
+              quiz: {
+                kind: 'fill',
+                question: 'Какой объект передают в `fetch(url, { signal: ... })`, чтобы отменить запрос?',
+                accepted: [
+                  'AbortSignal',
+                  'signal'
+                ],
+                placeholder: 'AbortSignal',
+                hint: 'Его создаёт AbortController.',
+                explanation: '`controller.signal` передаётся в fetch, а `controller.abort()` инициирует отмену.'
+              }
             },
           ],
         },

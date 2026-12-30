@@ -1,4 +1,4 @@
-export interface TrackCourse {
+﻿export interface TrackCourse {
   slug: string;
   label: string;
 }
@@ -214,6 +214,25 @@ export const tracks: Track[] = [
       { slug: 'nextjs', label: 'Next.js: App Router' },
       { slug: 'frontend-performance', label: 'Производительность и доступность' },
       { slug: 'git-basics', label: 'Git' },
+    ],
+  },
+  {
+    slug: 'java-backend',
+    title: 'Java / Spring Backend',
+    description: 'Java, JVM, Spring Boot, REST, PostgreSQL, безопасность и production',
+    courses: [
+      { slug: 'git-basics', label: 'Git' },
+      { slug: 'linux-basics', label: 'Linux' },
+      { slug: 'networks-http', label: 'Сети и HTTP' },
+      { slug: 'sql-basics', label: 'SQL: основы' },
+      { slug: 'postgresql-deep', label: 'PostgreSQL: глубоко' },
+      { slug: 'java-spring', label: 'Java и Spring Boot' },
+      { slug: 'api-design', label: 'Проектирование API' },
+      { slug: 'redis', label: 'Redis' },
+      { slug: 'docker-basics', label: 'Docker' },
+      { slug: 'observability', label: 'Observability' },
+      { slug: 'system-design', label: 'System Design' },
+      { slug: 'capstone-project', label: 'Проектный практикум' },
     ],
   },
   {

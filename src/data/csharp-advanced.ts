@@ -1343,7 +1343,7 @@ export const csharpAdvancedCourse: Course = {
               blocks: [
                 {
                   type: 'p',
-                  text: 'OpenAPI в .NET 9 встроен: `builder.Services.AddOpenApi()` регистрирует генератор, `app.MapOpenApi()` отдаёт документ по `/openapi/v1.json`, а Swagger UI или Scalar подключаются отдельно. В .NET 8 тот же пакет `Microsoft.AspNetCore.OpenApi` работает иначе, а чаще берут Swashbuckle. Схема строится из сигнатур и метаданных endpoint-а: `WithSummary`, `WithDescription`, `Produces<T>`, `ProducesProblem`, `WithTags`. `TypedResults` важен не только для тестов: `Results<Ok<ItemDto>, NotFound>` даёт точные ответы в схеме, тогда как `IResult` оставляет только 200. Health checks отвечают на другой вопрос: жив ли процесс и готов ли он принимать трафик. Liveness не должен трогать внешние зависимости, readiness проверяет БД, брокер и кэш; в Kubernetes это разные probe с разными порогами.',
+                  text: 'OpenAPI в современном ASP.NET Core встроен: `builder.Services.AddOpenApi()` регистрирует генератор, `app.MapOpenApi()` отдаёт документ по `/openapi/v1.json`, а Swagger UI или Scalar подключаются отдельно. В .NET 8 тот же пакет `Microsoft.AspNetCore.OpenApi` работает иначе, а чаще берут Swashbuckle. Схема строится из сигнатур и метаданных endpoint-а: `WithSummary`, `WithDescription`, `Produces<T>`, `ProducesProblem`, `WithTags`. `TypedResults` важен не только для тестов: `Results<Ok<ItemDto>, NotFound>` даёт точные ответы в схеме, тогда как `IResult` оставляет только 200. Health checks отвечают на другой вопрос: жив ли процесс и готов ли он принимать трафик. Liveness не должен трогать внешние зависимости, readiness проверяет БД, брокер и кэш; в Kubernetes это разные probe с разными порогами.',
                 },
                 {
                   type: 'code',
@@ -1363,7 +1363,7 @@ export const csharpAdvancedCourse: Course = {
                 },
                 {
                   type: 'note',
-                  text: '`AddDbContextCheck` из пакета `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` выполняет лёгкий `CanConnectAsync`; для production добавьте таймаут, иначе зависшая БД повесит probe. В .NET 9 документ OpenAPI можно менять через document transformer: добавить security scheme, серверы или примеры. Не включайте `MapOpenApi` в production без необходимости, а если включаете — закройте авторизацией: схема раскрывает все маршруты и модели.',
+                  text: '`AddDbContextCheck` из пакета `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` выполняет лёгкий `CanConnectAsync`; для production добавьте таймаут, иначе зависшая БД повесит probe. В ASP.NET Core документ OpenAPI можно менять через document transformer: добавить security scheme, серверы или примеры. Не включайте `MapOpenApi` в production без необходимости, а если включаете — закройте авторизацией: схема раскрывает все маршруты и модели.',
                 },
               ],
             },
@@ -1930,7 +1930,7 @@ export const csharpAdvancedCourse: Course = {
                 {
                   type: 'code',
                   lang: 'yaml',
-                  code: 'name: ci\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    services:\n      postgres:\n        image: postgres:16-alpine\n        env:\n          POSTGRES_PASSWORD: test\n        ports: ["5432:5432"]\n        options: >-\n          --health-cmd "pg_isready -U postgres"\n          --health-interval 5s\n          --health-retries 10\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-dotnet@v4\n        with:\n          dotnet-version: "9.0.x"\n      - run: dotnet test --collect:"XPlat Code Coverage"',
+                  code: 'name: ci\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    services:\n      postgres:\n        image: postgres:16-alpine\n        env:\n          POSTGRES_PASSWORD: test\n        ports: ["5432:5432"]\n        options: >-\n          --health-cmd "pg_isready -U postgres"\n          --health-interval 5s\n          --health-retries 10\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-dotnet@v4\n        with:\n          dotnet-version: "10.0.x"\n      - run: dotnet test --collect:"XPlat Code Coverage"',
                   caption: 'Postgres как service-контейнер и сбор покрытия',
                 },
                 {
@@ -2211,7 +2211,7 @@ export const csharpAdvancedCourse: Course = {
                 {
                   type: 'code',
                   lang: 'dockerfile',
-                  code: '# syntax=docker/dockerfile:1.7\nFROM mcr.microsoft.com/dotnet/sdk:9.0 AS build\nWORKDIR /src\nCOPY Directory.Build.props NuGet.config ./\nCOPY src/Api/Api.csproj src/Api/\nRUN dotnet restore src/Api/Api.csproj\n\nCOPY . .\nRUN dotnet publish src/Api/Api.csproj -c Release -o /app/publish \\\n    --no-restore /p:UseAppHost=false\n\nFROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime\nWORKDIR /app\nENV ASPNETCORE_HTTP_PORTS=8080 \\\n    DOTNET_EnableDiagnostics=0\nCOPY --from=build --chown=$APP_UID:$APP_UID /app/publish .\nUSER $APP_UID\nEXPOSE 8080\nENTRYPOINT ["dotnet", "Api.dll"]',
+                  code: '# syntax=docker/dockerfile:1.7\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\nWORKDIR /src\nCOPY Directory.Build.props NuGet.config ./\nCOPY src/Api/Api.csproj src/Api/\nRUN dotnet restore src/Api/Api.csproj\n\nCOPY . .\nRUN dotnet publish src/Api/Api.csproj -c Release -o /app/publish \\\n    --no-restore /p:UseAppHost=false\n\nFROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime\nWORKDIR /app\nENV ASPNETCORE_HTTP_PORTS=8080 \\\n    DOTNET_EnableDiagnostics=0\nCOPY --from=build --chown=$APP_UID:$APP_UID /app/publish .\nUSER $APP_UID\nEXPOSE 8080\nENTRYPOINT ["dotnet", "Api.dll"]',
                   caption: 'Build-стадия с кэшем restore, runtime — non-root',
                 },
                 {
@@ -2264,7 +2264,7 @@ export const csharpAdvancedCourse: Course = {
               quiz: {
                 kind: 'cloze',
                 question: 'Заполните пропуски в описании многостадийной сборки .NET.',
-                text: 'Многостадийная сборка .NET: стадия сборки использует образ `mcr.microsoft.com/dotnet/____:9.0`, в ней выполняется `dotnet ____ -c Release -o /app/publish`. Финальная стадия берёт `aspnet:9.0`, копирует артефакт через `COPY ____ /app/publish .` и запускается от пользователя `USER $____`.',
+                text: 'Многостадийная сборка .NET: стадия сборки использует образ `mcr.microsoft.com/dotnet/____:10.0`, в ней выполняется `dotnet ____ -c Release -o /app/publish`. Финальная стадия берёт `aspnet:10.0`, копирует артефакт через `COPY ____ /app/publish .` и запускается от пользователя `USER $____`.',
                 blanks: [
                   {
                     accepted: [
@@ -2358,25 +2358,25 @@ export const csharpAdvancedCourse: Course = {
             },
             {
               id: 'csa-l12-s5',
-              title: 'Практика: Dockerfile для .NET 9',
+              title: 'Практика: Dockerfile для .NET 10',
               type: 'quiz',
               quiz: {
                 kind: 'code',
-                question: 'Напишите Dockerfile для .NET 9: стадия `build` на `sdk:9.0` публикует в Release, финальная — на `aspnet:9.0`, запуск от `$APP_UID`, порт 8080. Тег `latest` и root запрещены.',
-                starterCode: '# Dockerfile\nFROM mcr.microsoft.com/dotnet/sdk:9.0 AS build\nWORKDIR /src\n\n# восстановите зависимости и опубликуйте в /app/publish\n',
+                question: 'Напишите Dockerfile для .NET 10: стадия `build` на `sdk:10.0` публикует в Release, финальная — на `aspnet:10.0`, запуск от `$APP_UID`, порт 8080. Тег `latest` и root запрещены.',
+                starterCode: '# Dockerfile\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\nWORKDIR /src\n\n# восстановите зависимости и опубликуйте в /app/publish\n',
                 placeholder: 'Многостадийный Dockerfile',
                 mustInclude: [
                   {
-                    pattern: 'FROM\\s+mcr\\.microsoft\\.com/dotnet/sdk:9\\.0\\s+AS\\s+build',
-                    message: 'Первая стадия — sdk:9.0 AS build.',
+                    pattern: 'FROM\\s+mcr\\.microsoft\\.com/dotnet/sdk:10\\.0\\s+AS\\s+build',
+                    message: 'Первая стадия — sdk:10.0 AS build.',
                   },
                   {
                     pattern: 'dotnet\\s+publish[^\\n]*(-c|--configuration)\\s+Release',
                     message: 'Публикуйте через dotnet publish в Release.',
                   },
                   {
-                    pattern: 'FROM\\s+mcr\\.microsoft\\.com/dotnet/aspnet:9\\.0',
-                    message: 'Финальная стадия — aspnet:9.0.',
+                    pattern: 'FROM\\s+mcr\\.microsoft\\.com/dotnet/aspnet:10\\.0',
+                    message: 'Финальная стадия — aspnet:10.0.',
                   },
                   {
                     pattern: 'COPY\\s+--from=build',

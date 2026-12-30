@@ -584,7 +584,7 @@ export const typescriptCourse: Course = {
                   type: 'note',
                   text: 'Частые ошибки: тег объявлен как `string`, и сужение рассыпается; в `default` стоит `return undefined`, и новая фигура молча даёт `undefined`; варианты описаны флагами `isCircle?`/`isSquare?` — тогда запрещённых комбинаций нет; в `switch` забыт `return` или `break`, и результат теряется после провала.',
                 },
-              
+
                 {
                   "type": "runtime",
                   "runtime": {
@@ -2537,6 +2537,132 @@ export const typescriptCourse: Course = {
                 ],
                 explanation: '`fetch` в `try/catch`: сбой сети даёт `network`. Затем `!response.ok` — ветка `http` со статусом. Тело читается как `unknown`, а `schema.safeParse` различает `data` и `validation`. Успех возвращает `{ ok: true, data }`, ошибки — `{ ok: false, error }`; `safeParse` не бросает.',
               },
+            },
+
+            {
+              id: 'ts-l12-s6',
+              title: 'Проверьте исчерпывающий union',
+              type: 'quiz',
+              quiz: {
+                kind: 'single',
+                question: 'Зачем в switch по discriminated union добавляют `assertNever(value: never)` в default?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Чтобы компилятор сообщил о новом варианте, который не обработан'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Чтобы автоматически сериализовать объект'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Чтобы отключить strictNullChecks'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Чтобы превратить union в enum'
+                  }
+                ],
+                correct: [
+                  'a'
+                ],
+                explanation: 'Если новый вариант добавлен в union, значение в default перестаёт быть never. Компилятор подсветит забытый case до запуска приложения.'
+              }
+            },
+            {
+              id: 'ts-l12-s7',
+              title: 'Сопоставьте границы доверия',
+              type: 'quiz',
+              quiz: {
+                kind: 'matching',
+                question: 'Сопоставьте механизм и его задачу.',
+                pairs: [
+                  {
+                    left: '`unknown`',
+                    right: 'Безопасный тип для непроверенных внешних данных'
+                  },
+                  {
+                    left: '`safeParse`',
+                    right: 'Проверка runtime-схемы без исключения на ожидаемой ошибке'
+                  },
+                  {
+                    left: '`AbortController`',
+                    right: 'Отмена устаревшего сетевого запроса'
+                  },
+                  {
+                    left: '`assertNever`',
+                    right: 'Проверка исчерпывающего разбора union'
+                  }
+                ],
+                explanation: 'TypeScript types исчезают в runtime, поэтому внешние данные нужно валидировать схемой, а сетевые гонки и exhaustiveness решаются отдельными механизмами.'
+              }
+            },
+            {
+              id: 'ts-l12-s8',
+              title: 'Код: узкий тип после проверки',
+              type: 'quiz',
+              quiz: {
+                kind: 'code',
+                question: 'Проверьте unknown значение через typeof и верните строку. Не используйте приведение `as string`.',
+                starterCode: 'function asText(value: unknown): string { return value as string; }',
+                placeholder: 'if (typeof value === \'string\') return value; throw new TypeError(\'Expected string\');',
+                mustInclude: [
+                  {
+                    pattern: 'typeof\\s+value\\s*===\\s*[\'"]string[\'"]',
+                    message: 'Проверьте тип в runtime'
+                  },
+                  {
+                    pattern: 'throw\\s+new\\s+TypeError',
+                    message: 'Отклоните значение другого типа'
+                  }
+                ],
+                explanation: '`unknown` требует сужения типа. Assertion `as string` только убеждает компилятор и не проверяет реальное значение.'
+              }
+            },
+            {
+              id: 'ts-l12-s9',
+              title: 'Проверьте обработку гонок',
+              type: 'quiz',
+              quiz: {
+                kind: 'multiple',
+                question: 'Что защищает UI от ответа старого запроса после смены фильтра?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'AbortController и отмена предыдущего fetch'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Проверка идентификатора запроса перед применением результата'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Установка timeout на 1 секунду без проверки'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Проверка response.ok и схемы ответа'
+                  }
+                ],
+                correct: ['a', 'b', 'd'],
+                explanation: 'Отмена снижает лишнюю работу, request id защищает от гонки, а проверка HTTP и схемы защищает контракт. Таймер не гарантирует порядок завершения.'
+              }
+            },
+            {
+              id: 'ts-l12-s10',
+              title: 'Проверьте runtime-валидацию',
+              type: 'quiz',
+              quiz: {
+                kind: 'fill',
+                question: 'Какой тип следует использовать для JSON, полученного из `response.json()`, до проверки схемой?',
+                accepted: [
+                  'unknown'
+                ],
+                placeholder: 'any / unknown',
+                hint: 'Выберите тип, который требует явного сужения до использования.',
+                explanation: '`unknown` не разрешает произвольное обращение к полям до runtime-валидации; `any` отключает проверки.'
+              }
             },
           ],
         },

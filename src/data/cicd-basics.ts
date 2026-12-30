@@ -1,4 +1,4 @@
-import type { Course } from './types';
+﻿import type { Course } from './types';
 
 export const cicdBasicsCourse: Course = {
   slug: 'cicd-basics',
@@ -908,7 +908,7 @@ export const cicdBasicsCourse: Course = {
                   type: 'code',
                   caption: 'Шардирование, blob-отчёт и склейка',
                   lang: 'yaml',
-                  code: 'jobs:\n  e2e:\n    runs-on: ubuntu-latest\n    timeout-minutes: 25\n    strategy:\n      fail-fast: false\n      matrix:\n        shard: [1, 2, 3]\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: 20, cache: npm }\n      - run: npm ci\n      - run: npx playwright install --with-deps chromium\n      - run: npx playwright test --shard=${{ matrix.shard }}/3 --reporter=blob\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: blob-${{ matrix.shard }}\n          path: blob-report/\n          retention-days: 7\n\n  merge:\n    needs: e2e\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/download-artifact@v4\n        with: { pattern: blob-*, path: blob-report, merge-multiple: true }\n      - run: npx playwright merge-reports --reporter=html blob-report\n',
+                  code: 'jobs:\n  e2e:\n    runs-on: ubuntu-latest\n    timeout-minutes: 25\n    strategy:\n      fail-fast: false\n      matrix:\n        shard: [1, 2, 3]\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: 26, cache: npm }\n      - run: npm ci\n      - run: npx playwright install --with-deps chromium\n      - run: npx playwright test --shard=${{ matrix.shard }}/3 --reporter=blob\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: blob-${{ matrix.shard }}\n          path: blob-report/\n          retention-days: 7\n\n  merge:\n    needs: e2e\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/download-artifact@v4\n        with: { pattern: blob-*, path: blob-report, merge-multiple: true }\n      - run: npx playwright merge-reports --reporter=html blob-report\n',
                 },
                 {
                   type: 'note',
@@ -1235,7 +1235,7 @@ export const cicdBasicsCourse: Course = {
                   type: 'code',
                   caption: 'Dockerfile с кросс-компиляцией: сборка на BUILDPLATFORM, бинарник под TARGETARCH',
                   lang: 'text',
-                  code: '# syntax=docker/dockerfile:1.7\nFROM --platform=$BUILDPLATFORM golang:1.23 AS build\nARG TARGETOS TARGETARCH\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \\\n    go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/app\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
+                  code: '# syntax=docker/dockerfile:1.7\nFROM --platform=$BUILDPLATFORM golang:1.27 AS build\nARG TARGETOS TARGETARCH\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \\\n    go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/app\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /out/app /app\nENTRYPOINT ["/app"]',
                 },
                 {
                   type: 'note',

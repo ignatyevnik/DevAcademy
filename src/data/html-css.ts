@@ -2502,6 +2502,141 @@ export const htmlCssCourse: Course = {
                 explanation: 'Перед сдачей важнее всего проверить работоспособность на узком экране и при увеличении, доступность с клавиатуры и контраст, а также прогнать автоматические проверки. Pixel Perfect на всех брейкпоинтах не гарантирует удобство, фиксированная ширина ломает мобильные экраны, а скрытие контента и отключение анимаций — не универсальное решение, а крайняя мера.',
               },
             },
+
+            {
+              id: 'ht-l12-s6',
+              title: 'Проверьте container queries',
+              type: 'quiz',
+              quiz: {
+                kind: 'single',
+                question: 'Когда container query предпочтительнее media query?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Когда компонент должен менять layout в зависимости от ширины своего контейнера'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Когда нужно определить ширину viewport'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Когда нужно изменить только цвет ссылки'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Когда нужно заменить HTML-семантику'
+                  }
+                ],
+                correct: [
+                  'a'
+                ],
+                explanation: 'Media query смотрит на viewport или media features, а container query — на размер контейнера компонента. Это полезно для переиспользуемых карточек и виджетов.'
+              }
+            },
+            {
+              id: 'ht-l12-s7',
+              title: 'Сопоставьте responsive-приёмы',
+              type: 'quiz',
+              quiz: {
+                kind: 'matching',
+                question: 'Сопоставьте CSS-приём и задачу.',
+                pairs: [
+                  {
+                    left: '`clamp()`',
+                    right: 'Плавно ограничить размер между min и max'
+                  },
+                  {
+                    left: '`minmax()`',
+                    right: 'Задать нижнюю и верхнюю границы grid-трека'
+                  },
+                  {
+                    left: '`@container`',
+                    right: 'Адаптировать компонент к его контейнеру'
+                  },
+                  {
+                    left: '`prefers-reduced-motion`',
+                    right: 'Уважать настройку уменьшения анимации'
+                  }
+                ],
+                explanation: 'Эти механизмы решают разные уровни адаптивности: типографика, сетка, локальный layout и предпочтения пользователя.'
+              }
+            },
+            {
+              id: 'ht-l12-s8',
+              title: 'Код: плавная типографика',
+              type: 'quiz',
+              quiz: {
+                kind: 'code',
+                question: 'Задайте заголовку размер, который растёт от 1.5rem до 3rem, используя ширину viewport как промежуточный параметр.',
+                starterCode: '.title { font-size: 2rem; }',
+                placeholder: 'font-size: clamp(1.5rem, 4vw, 3rem);',
+                mustInclude: [
+                  {
+                    pattern: 'font-size\\s*:\\s*clamp\\(',
+                    message: 'Используйте clamp() для font-size'
+                  },
+                  {
+                    pattern: '1\\.5rem',
+                    message: 'Укажите нижнюю границу 1.5rem'
+                  },
+                  {
+                    pattern: '4vw',
+                    message: 'Добавьте fluid viewport value'
+                  },
+                  {
+                    pattern: '3rem',
+                    message: 'Укажите верхнюю границу 3rem'
+                  }
+                ],
+                explanation: 'clamp(min, preferred, max) задаёт плавное значение с жёсткими границами. Это уменьшает число breakpoint-ов и сохраняет читаемость.'
+              }
+            },
+            {
+              id: 'ht-l12-s9',
+              title: 'Проверьте доступность анимации',
+              type: 'quiz',
+              quiz: {
+                kind: 'multiple',
+                question: 'Что нужно предусмотреть для анимированного интерфейса?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Уважать prefers-reduced-motion'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Не использовать анимацию как единственный способ передать состояние'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Сохранять видимый focus indicator'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Отключать всю интерактивность на мобильных'
+                  }
+                ],
+                correct: ['a', 'b', 'c'],
+                explanation: 'Уменьшение движения — системная настройка пользователя. Состояние должно быть понятно и без движения, а клавиатурный фокус — заметен.'
+              }
+            },
+            {
+              id: 'ht-l12-s10',
+              title: 'Проверьте итоговый responsive layout',
+              type: 'quiz',
+              quiz: {
+                kind: 'fill',
+                question: 'Какое CSS-свойство позволяет задать максимальную ширину контейнера с автоматическими боковыми полями?',
+                accepted: [
+                  'margin-inline: auto',
+                  'margin: 0 auto'
+                ],
+                placeholder: 'margin-inline: ...',
+                hint: 'Назовите logical property для горизонтальных внешних отступов.',
+                explanation: '`margin-inline: auto` центрирует контейнер по inline axis, не привязываясь к физическим left/right.'
+              }
+            },
           ],
         },
       ],

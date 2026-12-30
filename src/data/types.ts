@@ -1,4 +1,4 @@
-export type TextBlock =
+﻿export type TextBlock =
   | { type: 'p'; text: string }
   | { type: 'h3'; text: string }
   | { type: 'list'; items: string[] }
@@ -122,7 +122,8 @@ export type CourseIcon =
   | 'testing'
   | 'data'
   | 'capstone'
-  | 'csharp';
+  | 'csharp'
+  | 'java';
 
 export interface Course {
   slug: string;

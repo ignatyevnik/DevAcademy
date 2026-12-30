@@ -1755,6 +1755,133 @@ spec:
                   'PGDATA — путь к каталогу данных. Если монтировать PVC прямо в /var/lib/postgresql/data, там может быть lost+found — initdb упадёт («directory not empty»). Решение: PGDATA=/var/lib/postgresql/data/pgdata (подкаталог). Классическая ошибка при запуске Postgres в K8s.',
               },
             },
+
+            {
+              id: 'k8-l18-s6',
+              title: 'Проверьте StatefulSet и PVC',
+              type: 'quiz',
+              quiz: {
+                kind: 'single',
+                question: 'Как StatefulSet связывает постоянное хранилище с репликами?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Через volumeClaimTemplates создаёт отдельный PVC для каждого ordinal pod'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Все pod всегда используют один общий emptyDir'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Через ConfigMap с бинарными данными'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Через image layer контейнера'
+                  }
+                ],
+                correct: [
+                  'a'
+                ],
+                explanation: 'volumeClaimTemplates создаёт отдельный claim для каждой реплики StatefulSet. Так сохраняется стабильная связь pod identity и volume claim.'
+              }
+            },
+            {
+              id: 'k8-l18-s7',
+              title: 'Сопоставьте объекты хранения',
+              type: 'quiz',
+              quiz: {
+                kind: 'matching',
+                question: 'Сопоставьте Kubernetes-объект и его назначение.',
+                pairs: [
+                  {
+                    left: 'PV',
+                    right: 'Представляет доступный ресурс хранения в кластере'
+                  },
+                  {
+                    left: 'PVC',
+                    right: 'Запрос приложения на объём и параметры хранения'
+                  },
+                  {
+                    left: 'StorageClass',
+                    right: 'Описывает класс и динамическое provision-хранилище'
+                  },
+                  {
+                    left: 'VolumeSnapshot',
+                    right: 'Снимок содержимого тома через CSI'
+                  }
+                ],
+                explanation: 'PVC запрашивает storage, PV представляет ресурс, StorageClass задаёт provisioner и параметры, а snapshot зависит от CSI-поддержки.'
+              }
+            },
+            {
+              id: 'k8-l18-s8',
+              title: 'Код: запрос расширения PVC',
+              type: 'quiz',
+              quiz: {
+                kind: 'code',
+                question: 'Измените PVC так, чтобы запросить 20Gi. Предполагается, что StorageClass поддерживает expansion.',
+                starterCode: 'resources: { requests: { storage: 5Gi } }',
+                placeholder: 'resources:\n  requests:\n    storage: 20Gi',
+                mustInclude: [
+                  {
+                    pattern: 'requests',
+                    message: 'Задайте requests'
+                  },
+                  {
+                    pattern: 'storage:\\s*20Gi',
+                    message: 'Запросите 20Gi'
+                  }
+                ],
+                explanation: 'Расширение начинается с увеличения PVC request. Возможность и порядок расширения зависят от StorageClass, CSI driver и файловой системы. Уменьшение PVC обычно не поддерживается.'
+              }
+            },
+            {
+              id: 'k8-l18-s9',
+              title: 'Проверьте восстановление данных',
+              type: 'quiz',
+              quiz: {
+                kind: 'multiple',
+                question: 'Какие элементы нужны для проверяемого backup/restore процесса?',
+                options: [
+                  {
+                    id: 'a',
+                    text: 'Согласованный backup БД и данных приложения'
+                  },
+                  {
+                    id: 'b',
+                    text: 'Регулярная проверка восстановления в изолированной среде'
+                  },
+                  {
+                    id: 'c',
+                    text: 'Документированные RPO и RTO'
+                  },
+                  {
+                    id: 'd',
+                    text: 'Считать snapshot единственной гарантией восстановления'
+                  }
+                ],
+                correct: ['a', 'b', 'c'],
+                explanation: 'Snapshot — лишь один артефакт. Нужны согласованность, проверка restore, измеримые RPO/RTO и план восстановления зависимостей.'
+              }
+            },
+            {
+              id: 'k8-l18-s10',
+              title: 'Диагностика Pending PVC',
+              type: 'quiz',
+              quiz: {
+                kind: 'fill',
+                question: 'Какой командой посмотреть события PVC и причину, по которой claim не привязался к PV?',
+                accepted: [
+                  'kubectl describe pvc',
+                  'describe pvc'
+                ],
+                placeholder: 'kubectl describe pvc <name>',
+                hint: 'Нужна команда, которая показывает Events и условия объекта.',
+                explanation: '`kubectl describe pvc` показывает состояние claim и Events; далее проверяют StorageClass, provisioner и CSI controller.'
+              }
+            },
           ],
         },
       ],
