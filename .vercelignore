@@ -1,6 +1,5 @@
 node_modules
-dist
-dist-server
-dist-offline
-data
-.git
+/dist
+/dist-server
+/dist-offline
+/.git
