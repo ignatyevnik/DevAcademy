@@ -1,4 +1,4 @@
-﻿# DevAcademy
+# DevAcademy
 
 > Инженерная база знаний: тестирование, Python, Docker, Kubernetes, IaC, ИИ-агенты и архитектура. Работает полностью офлайн, прогресс хранится локально на устройстве.
 
@@ -43,7 +43,7 @@
 ## Возможности
 
 - 🔐 **Локальные профили:** SQLite (sql.js) в IndexedDB, роли admin/user, PBKDF2-хеши и отдельный прогресс у каждого пользователя
-- 📚 **52 курса** в 10 категориях, **774 урока** и **4095 шагов**
+- 📚 **53 курса** в 10 категориях, **786 уроков** и **4155 шагов**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`: свободный запуск с stdout и задачи с тестами)
@@ -61,7 +61,7 @@
 
 ## Каталог курсов
 
-**52 курса, 774 урока и 4095 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**53 курса, 786 уроков и 4155 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -146,6 +146,7 @@
 | SRE: надёжность, инциденты и on-call | 16 | SLI/SLO/error budget, алертинг, инцидент-менеджмент, постмортемы, chaos, capacity, DR, toil |
 | AWS: облачная инфраструктура | 20 | IAM, VPC, EC2/ASG, Lambda, S3, RDS/Aurora, DynamoDB, SQS/SNS, ECS/EKS, CloudWatch, стоимость и DR |
 | RabbitMQ и NATS: событийные брокеры | 12 | Модели доставки, exchanges/queues/ack/DLQ, quorum, NATS subjects/JetStream, кластеры, выбор брокера |
+| Application Security и DevSecOps | 12 | Threat modeling, OWASP, auth/session, XSS/CSRF/SSRF, криптография, SAST/DAST/SCA, supply chain, Docker/K8s security, incident response |
 
 ### AI
 
@@ -181,7 +182,8 @@
 | **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |
 | **Go / Backend** | Git → Linux → Сети → Go → Проектирование API → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → Observability → System Design → Проектный практикум |
 | **Backend Node.js** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Node.js: бэкенд → Проектирование API → Redis → Docker → Observability → Проектный практикум |
-| **Java / Spring Backend** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Java и Spring Boot → Проектирование API → Redis → Docker → Observability → System Design → Проектный практикум |
+| **Java / Spring Backend** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Java и Spring Boot → Application Security → Проектирование API → Redis → Docker → Observability → System Design → Проектный практикум |
+| **DevSecOps** | Git → Linux → Сети → Application Security → CI/CD → Docker → Kubernetes → AWS → Observability |
 | **Data Engineering** | SQL → SQL: продвинуто → PostgreSQL: глубоко → Python: база → Data Engineering → Kafka → Docker → Observability → Проектный практикум |
 | **Backend Python** | Git → Linux → Python: база → Python: продвинуто → FastAPI и async backend → Проектирование API → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → MongoDB → Docker → Проектирование → System Design → Terraform → Kafka → RabbitMQ и NATS → Проектный практикум |
 | **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → AI-агенты → Практический ИИ |
@@ -358,7 +360,7 @@ DevAcademy/
 │   │   ├── schemas.ts        # Zod-схемы для валидации контента
 │   │   ├── validate.ts       # validateAllCourses
 │   │   ├── categories.ts     # 10 категорий + маппинг slug → категория
-│   │   └── tracks.ts         # 13 треков
+│   │   └── tracks.ts         # 15 треков
 │   ├── lib/
 │   │   ├── progress.tsx      # прогресс, SRS, заметки, закладки
 │   │   ├── progress-io.ts    # экспорт/импорт прогресса (JSON) + санитизация

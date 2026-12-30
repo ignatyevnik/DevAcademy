@@ -1,4 +1,4 @@
-﻿# План новых курсов DevAcademy
+# План новых курсов DevAcademy
 
 Зафиксировано по итогам обсуждения. Курсы добавляются постепенно, по порядку; каждый — подробный (теория «под капотом» + практика), при необходимости делится на уровни/части.
 
@@ -20,6 +20,7 @@
 | 12 | `typescript` | TypeScript | Средний | 14–16 / 70–80 | Frontend | Frontend, QA |
 | 13 | `capstone-project` | Проектный практикум: сервис целиком | Продвинутый | 8–10 / 45–55 | Архитектура | все инженерные |
 | 14 | `java-spring` | Java и Spring Boot: backend-разработка | Средний | 11 / 60 | Языки | Java / Spring Backend |
+| 15 | `application-security` | Application Security и DevSecOps | Средний | 12 / 60 | CI/CD и доставка | Java / Backend, DevSecOps |
 
 **Не берём сейчас:** data-инженерный блок (Airflow/dbt/Spark/ClickHouse).
 
@@ -62,3 +63,4 @@
 
 - [x] jmeter — Apache JMeter: нагрузочное тестирование (9 уроков, 45 шагов)
 - [x] java-spring — Java и Spring Boot: backend-разработка (11 уроков, 60 шагов)
+- [x] application-security — Application Security и DevSecOps (12 уроков, 60 шагов)

@@ -1,4 +1,4 @@
-﻿import {
+import {
   FlaskConical, Container, Orbit, Bot, Code2, GitBranch, Terminal, Network,
   Workflow, Database, Palette, Boxes, ShieldCheck, Settings2, RadioTower,
   BrainCircuit, Gauge, Cloud, Route, Server, Layers3, Braces, FileCode2,
@@ -56,6 +56,7 @@ const courseGlyphs: Record<Course['icon'], LucideIcon> = {
   capstone: Rocket,
   csharp: Cpu,
   java: Coffee,
+  security: ShieldCheck,
 };
 
 const advancedIcons = new Set<Course['icon']>(['helm-advanced', 'python-advanced', 'sql-advanced', 'qa-senior']);

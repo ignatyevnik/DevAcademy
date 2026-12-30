@@ -1,4 +1,4 @@
-﻿export interface TrackCourse {
+export interface TrackCourse {
   slug: string;
   label: string;
 }
@@ -227,12 +227,29 @@ export const tracks: Track[] = [
       { slug: 'sql-basics', label: 'SQL: основы' },
       { slug: 'postgresql-deep', label: 'PostgreSQL: глубоко' },
       { slug: 'java-spring', label: 'Java и Spring Boot' },
+      { slug: 'application-security', label: 'Application Security' },
       { slug: 'api-design', label: 'Проектирование API' },
       { slug: 'redis', label: 'Redis' },
       { slug: 'docker-basics', label: 'Docker' },
       { slug: 'observability', label: 'Observability' },
       { slug: 'system-design', label: 'System Design' },
       { slug: 'capstone-project', label: 'Проектный практикум' },
+    ],
+  },
+  {
+    slug: 'devsecops',
+    title: 'DevSecOps',
+    description: 'Безопасность приложений, цепочки поставки, контейнеров и CI/CD',
+    courses: [
+      { slug: 'git-basics', label: 'Git' },
+      { slug: 'linux-basics', label: 'Linux' },
+      { slug: 'networks-http', label: 'Сети и HTTP' },
+      { slug: 'application-security', label: 'Application Security и DevSecOps' },
+      { slug: 'cicd-basics', label: 'CI/CD' },
+      { slug: 'docker-basics', label: 'Docker' },
+      { slug: 'kubernetes-basics', label: 'Kubernetes' },
+      { slug: 'aws-cloud', label: 'AWS' },
+      { slug: 'observability', label: 'Observability' },
     ],
   },
   {

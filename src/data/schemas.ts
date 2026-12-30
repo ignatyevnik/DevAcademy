@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 
 // ─────────────────────────────────────────────
 // TextBlock — блоки теории
@@ -497,10 +497,11 @@ export const courseSchema = z
         'capstone',
         'csharp',
         'java',
+        'security',
       ],
       {
         message:
-          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior | fastapi | redis | api | sre | aws | go | broker | mongo | algo | html | js | ts | react | nextjs | performance | node | testing | data | capstone | csharp | java',
+          'icon должен быть: flask | docker | helm | helm-advanced | bot | python | python-advanced | git | proxy | ansible | kafka | linux | network | ai | observability | cicd | gitops | terraform | sql | sql-advanced | design | system-design | qa-automation | qa-senior | fastapi | redis | api | sre | aws | go | broker | mongo | algo | html | js | ts | react | nextjs | performance | node | testing | data | capstone | csharp | java | security',
       },
     ),
     modules: z.array(moduleSchema).min(1, 'course: нужен хотя бы 1 модуль'),
@@ -543,4 +544,3 @@ export const courseSchema = z
       });
     }
   });
-

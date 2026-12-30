@@ -1,4 +1,4 @@
-﻿export type CategoryId =
+export type CategoryId =
   | 'fundamentals'
   | 'data'
   | 'languages'
@@ -54,6 +54,7 @@ export const courseCategory: Record<string, CategoryId> = {
   'csharp-basics': 'languages',
   'csharp-advanced': 'languages',
   'java-spring': 'languages',
+  'application-security': 'delivery',
 
   'html-css': 'frontend',
   'javascript': 'frontend',

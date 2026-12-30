@@ -982,7 +982,29 @@ export const baseCatalog: CourseMeta[] = [
       "lessons": 10,
       "steps": 50,
       "minutes": 300
-    }
+    },
+  {
+    "slug": "application-security",
+    "title": "Application Security и DevSecOps",
+    "subtitle": "От модели угроз до безопасного CI/CD, контейнеров и реагирования на инциденты.",
+    "description": "Практический курс по безопасности приложений и цепочки поставки ПО.",
+    "level": "Средний",
+    "tags": [
+      "AppSec",
+      "DevSecOps",
+      "OWASP",
+      "Security",
+      "CI/CD",
+      "Docker",
+      "Kubernetes"
+    ],
+    "accent": "#16A34A",
+    "icon": "security",
+    "lessons": 12,
+    "steps": 60,
+    "minutes": 282
+  },
+
 ];
 
 export const baseCatalogBySlug = new Map(baseCatalog.map((c) => [c.slug, c]));

@@ -1,4 +1,4 @@
-﻿import type { Course } from './types';
+import type { Course } from './types';
 import { qaFundamentalsCourse } from './qa-fundamentals';
 import { qaAutomationCourse } from './qa-automation';
 import { jmeterCourse } from './jmeter';
@@ -15,6 +15,7 @@ import { goBasicsCourse } from './go-basics';
 import { csharpBasicsCourse } from './csharp-basics';
 import { csharpAdvancedCourse } from './csharp-advanced';
 import { javaSpringCourse } from './java-spring';
+import { applicationsecurityCourse } from './application-security';
 import { htmlCssCourse } from './html-css';
 import { javascriptCourse } from './javascript';
 import { typescriptCourse } from './typescript';
@@ -118,6 +119,7 @@ const baseCourses: Course[] = [
   awsCloudCourse,
   gitopsCourse,
   sreCourse,
+  applicationsecurityCourse,
 
   // 9. AI
   aiPracticalCourse,
