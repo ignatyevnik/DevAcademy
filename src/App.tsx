@@ -17,6 +17,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const CoursePage = lazy(() => import('./pages/CoursePage'));
 const LessonPage = lazy(() => import('./pages/LessonPage'));
 const ReviewPage = lazy(() => import('./pages/ReviewPage'));
+const LearningPage = lazy(() => import('./pages/LearningPage'));
 const EditorPage = lazy(() => import('./pages/EditorPage'));
 const TrackPage = lazy(() => import('./pages/TrackPage'));
 const ExamPage = lazy(() => import('@/pages/ExamPage'));
@@ -71,6 +72,7 @@ function AppContent() {
           <Route path="/course/:slug/lesson/:lessonId" element={<LessonPage />} />
           <Route path="*" element={<NotFoundPage />} />
           <Route path="/review" element={<ReviewPage />} />
+          <Route path="/learning" element={<LearningPage />} />
           <Route path="/editor" element={<RequireEditor><EditorPage /></RequireEditor>} />
           <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
           <Route path="/track/:slug" element={<TrackPage />} />

@@ -351,7 +351,16 @@ export default function Home() {
                     <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-primary">Ваш маршрут</p>
                     <h2 id="continue-learning-title" className="mt-1 text-lg font-bold tracking-tight">Продолжить обучение</h2>
                   </div>
-                  <span className="text-xs text-muted-foreground">{inProgressCourses.length} в процессе</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-muted-foreground">{inProgressCourses.length} в процессе</span>
+                    <Link
+                      to="/learning"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      Все курсы
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {inProgressCourses.slice(0, 2).map((course) => {

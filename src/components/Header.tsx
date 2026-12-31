@@ -1,5 +1,5 @@
-import { Link, useLocation, useNavigate } from 'react-router';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router';
+import { useState, useMemo } from 'react';
 import { Search, GraduationCap, Menu, X, Bookmark, StickyNote, LogOut, Shield, LayoutDashboard, BookOpen, RotateCcw, Code2, Route } from 'lucide-react';
 import { useSearch } from '@/components/SearchProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -8,19 +8,11 @@ import { useAuth } from '@/lib/auth';
 import { getCatalog } from '@/data/catalog';
 
 export function Header() {
-  const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { openSearch } = useSearch();
   const { state } = useProgress();
   const { user, logout, mode: authMode } = useAuth();
-  const scrollTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
-    };
-  }, []);
 
   // Считаем общий прогресс по всем курсам
   const globalPct = useMemo(() => {
@@ -38,20 +30,6 @@ export function Header() {
 
   const notesCount = Object.keys(state.notes).length;
   const canEdit = authMode === 'offline' || user?.role === 'admin';
-
-  const goMyCourses = () => {
-    setMobileOpen(false);
-    const scroll = () => {
-      const el = document.getElementById('my-courses') ?? document.getElementById('catalog');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-    if (location.pathname !== '/') {
-      navigate('/');
-      scrollTimerRef.current = window.setTimeout(scroll, 120);
-    } else {
-      scroll();
-    }
-  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 shadow-[0_8px_30px_-24px_rgba(0,0,0,0.65)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/80">
@@ -91,13 +69,14 @@ export function Header() {
         </div>
 
         <nav className="ml-auto hidden items-center justify-end gap-1.5 md:flex">
-          <button
-            type="button"
-            onClick={goMyCourses}
+          <Link
+            to="/learning"
+            onClick={() => setMobileOpen(false)}
+            aria-current={location.pathname.startsWith('/learning') ? 'page' : undefined}
             className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/75 transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Моё обучение
-          </button>
+          </Link>
 
           <ThemeToggle />
 
@@ -167,14 +146,18 @@ export function Header() {
             );
           })}
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={goMyCourses}
-            className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          <Link
+            to="/learning"
+            aria-current={location.pathname.startsWith('/learning') ? 'page' : undefined}
+            className={`inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors ${
+              location.pathname.startsWith('/learning')
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+            }`}
           >
             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
             Моё обучение
-          </button>
+          </Link>
           <Link
             to="/"
             onClick={() => window.setTimeout(() => document.getElementById('tracks')?.scrollIntoView({ behavior: 'smooth' }), 100)}
@@ -204,13 +187,16 @@ export function Header() {
             Поиск курсов, уроков и тем...
           </button>
           <div className="mt-2 flex flex-col">
-            <button
-              type="button"
-              onClick={goMyCourses}
-              className="rounded-md px-3 py-3 text-left text-sm font-medium hover:bg-accent"
+            <Link
+              to="/learning"
+              onClick={() => setMobileOpen(false)}
+              aria-current={location.pathname.startsWith('/learning') ? 'page' : undefined}
+              className={`rounded-md px-3 py-3 text-left text-sm font-medium ${
+                location.pathname.startsWith('/learning') ? 'bg-primary/10 text-primary' : 'hover:bg-accent'
+              }`}
             >
               Моё обучение
-            </button>
+            </Link>
             <Link
               to="/review"
               onClick={() => setMobileOpen(false)}
