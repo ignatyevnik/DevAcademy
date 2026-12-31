@@ -40,6 +40,7 @@ const courseGlyphs: Record<Course['icon'], LucideIcon> = {
   api: Braces,
   sre: CloudCog,
   aws: Cloud,
+  cloud: Cloud,
   go: Route,
   broker: RadioTower,
   mongo: Database,

@@ -55,7 +55,13 @@ export const courseCategory: Record<string, CategoryId> = {
   'csharp-advanced': 'languages',
   'java-spring': 'languages',
   'java-from-zero': 'languages',
+  'csharp-dotnet-backend': 'languages',
   'application-security': 'delivery',
+  'azure': 'delivery',
+  'platform-engineering': 'delivery',
+  'distributed-systems': 'architecture',
+  'llm-engineering': 'ai',
+  'network-engineering-advanced': 'fundamentals',
 
   'html-css': 'frontend',
   'javascript': 'frontend',

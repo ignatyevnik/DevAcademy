@@ -108,6 +108,7 @@ export type CourseIcon =
   | 'api'
   | 'sre'
   | 'aws'
+  | 'cloud'
   | 'go'
   | 'broker'
   | 'mongo'

@@ -1030,6 +1030,133 @@ export const baseCatalog: CourseMeta[] = [
     "minutes": 653
   },
 
+  {
+    "slug": "csharp-dotnet-backend",
+    "title": "C# и .NET Backend Advanced",
+    "subtitle": "Production-инженерия API: ASP.NET Core, EF Core, безопасность, устойчивость, тесты и эксплуатация",
+    "description": "Продолжение C#-трека для backend-разработчиков: как устроены runtime и хостинг .NET, как проектировать minimal API, middleware, валидацию и ProblemDetails, версионировать контракты, моделировать данные в EF Core, проводить миграции без простоя, строить аутентификацию и авторизацию на OAuth 2.0, OIDC, JWT и ASP.NET Core Identity, защищать API, выполнять фоновую работу с outbox, применять ретраи, circuit breaker и кэширование, писать unit- и integration-тесты с Testcontainers, настраивать OpenTelemetry и безопасно выпускать сервис в контейнерах.",
+    "level": "Продвинутый",
+    "tags": [
+      "C#",
+      ".NET",
+      "ASP.NET Core",
+      "Backend",
+      "EF Core",
+      "Testing",
+      "Security"
+    ],
+    "accent": "#512BD4",
+    "icon": "csharp",
+    "lessons": 30,
+    "steps": 150,
+    "minutes": 1275
+  },
+  {
+    "slug": "azure",
+    "title": "Microsoft Azure",
+    "subtitle": "Governance и подписки, сети, вычисления, данные, идентичность, IaC и наблюдаемость",
+    "description": "Практический курс по Microsoft Azure для инженеров: иерархия tenant и подписок, Entra ID, RBAC, Azure Policy и Cost Management; сети VNet, NSG, пиринг, Private Endpoint и DNS; виртуальные машины, App Service, Container Apps и AKS; Blob, Files, Managed Disks, Azure SQL, PostgreSQL Flexible Server и Cosmos DB; managed identity, Key Vault, Service Bus, Event Grid и Event Hubs; Bicep, Terraform, безопасный CI/CD, Azure Monitor, KQL, алерты, надёжность и оптимизация стоимости.",
+    "level": "Средний",
+    "tags": [
+      "Azure",
+      "Cloud",
+      "Networking",
+      "Security",
+      "IaC",
+      "DevOps"
+    ],
+    "accent": "#0078D4",
+    "icon": "cloud",
+    "lessons": 19,
+    "steps": 95,
+    "minutes": 596
+  },
+  {
+    "slug": "platform-engineering",
+    "title": "Platform Engineering",
+    "subtitle": "Внутренняя платформа, golden paths, self-service, GitOps, безопасность и экономика",
+    "description": "Продвинутый курс о том, как превратить Kubernetes, GitOps и облака во внутреннюю платформу, которой команды пользуются добровольно. Разберём платформу как продукт и Team Topologies, мультитенантность, RBAC, квоты и политики, Argo CD и Flux, промоушен окружений и секреты, service catalog и Backstage, Crossplane и операторы, CI/CD и supply chain security, FinOps, надёжность платформы, метрики developer experience и её эволюцию. Много манифестов, шаблонов, shell-команд и практических тренажёров.",
+    "level": "Продвинутый",
+    "tags": [
+      "Platform Engineering",
+      "Kubernetes",
+      "DevOps",
+      "SRE",
+      "GitOps",
+      "Developer Experience"
+    ],
+    "accent": "#7C3AED",
+    "icon": "helm-advanced",
+    "lessons": 24,
+    "steps": 120,
+    "minutes": 915
+  },
+  {
+    "slug": "distributed-systems",
+    "title": "Distributed Systems Engineering",
+    "subtitle": "Отказы, время, консенсус, репликация, шардирование, надёжная доставка и эксплуатация распределённых систем",
+    "description": "Инженерный курс о том, как распределённые системы ведут себя под отказами и как проектировать их предсказуемо. Модели отказов, физическое время и причинный порядок, CAP/PACELC и модели согласованности, изоляция транзакций. Репликация, кворумы, Raft и Paxos, выбор лидера, fencing и координация. Шардирование, ребалансировка, Saga, Outbox и идемпотентность. Очереди и потоки, повторы, DLQ, backpressure и stream processing. Кэш, CDN, rate limiting, таймауты, circuit breaker, bulkhead, трассировка и SLO. Мультирегион, disaster recovery, безопасность и мультитенантность, capacity planning, нагрузочные тесты и chaos engineering.",
+    "level": "Продвинутый",
+    "tags": [
+      "Distributed Systems",
+      "Архитектура",
+      "Reliability",
+      "Consistency",
+      "Messaging",
+      "Backend"
+    ],
+    "accent": "#0EA5E9",
+    "icon": "system-design",
+    "lessons": 25,
+    "steps": 125,
+    "minutes": 845
+  },
+  {
+    "slug": "llm-engineering",
+    "title": "LLM Engineering & LLMOps",
+    "subtitle": "Production-инженерия LLM: от токенов и RAG до serving, оценки качества и безопасной эксплуатации",
+    "description": "Продвинутый курс для инженеров, которые выводят LLM-функции в продакшен: как устроены инференс и экономика токенов, как проектировать промпты, structured outputs, инструменты и eval-харнесс, как строить RAG с гибридным поиском и цитатами, когда нужен fine-tuning и PEFT, как оптимизировать serving, кэш и квантизацию и как эксплуатировать LLM-систему: версии, мониторинг, инциденты, безопасность, приватность и контроль затрат.",
+    "level": "Продвинутый",
+    "tags": [
+      "LLM",
+      "LLMOps",
+      "RAG",
+      "AI",
+      "MLOps",
+      "Agents",
+      "Промптинг",
+      "Инференс",
+      "Файнтюнинг",
+      "Безопасность"
+    ],
+    "accent": "#8B5CF6",
+    "icon": "ai",
+    "lessons": 24,
+    "steps": 120,
+    "minutes": 477
+  },
+  {
+    "slug": "network-engineering-advanced",
+    "title": "Network Engineering Advanced",
+    "subtitle": "L2/L3, маршрутизация, overlay-сети, VPN, безопасность, балансировка и сетевая автоматизация",
+    "description": "Продвинутый курс для сетевых инженеров, DevOps и SRE, которые уже знают основы IP и хотят проектировать и эксплуатировать реальные сети. Разбираем Ethernet, VLAN, STP и LACP, IPv4/IPv6, NAT, OSPF, BGP и route reflectors, VXLAN/EVPN, IPsec и WireGuard, TLS/PKI и DNS, firewalls и zero trust, балансировку, service mesh, Kubernetes и cloud networking, SDN/NFV, автоматизацию, телеметрию, packet capture, MTU и incident response. Каждая тема заканчивается проверкой, а теория сопровождается конфигурациями, командами и production-практикой.",
+    "level": "Продвинутый",
+    "tags": [
+      "Networking",
+      "BGP",
+      "Routing",
+      "VPN",
+      "Security",
+      "Cloud",
+      "Automation",
+      "Observability"
+    ],
+    "accent": "#2563EB",
+    "icon": "network",
+    "lessons": 24,
+    "steps": 120,
+    "minutes": 1015
+  }
 ];
 
 export const baseCatalogBySlug = new Map(baseCatalog.map((c) => [c.slug, c]));

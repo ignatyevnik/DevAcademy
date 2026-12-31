@@ -17,6 +17,12 @@ import { csharpAdvancedCourse } from './csharp-advanced';
 import { javaSpringCourse } from './java-spring';
 import { javafromzeroCourse } from './java-from-zero';
 import { applicationsecurityCourse } from './application-security';
+import { csharpDotnetBackendCourse } from './csharp-dotnet-backend';
+import { azureCourse } from './azure';
+import { platformEngineeringCourse } from './platform-engineering';
+import { distributedSystemsCourse } from './distributed-systems';
+import { llmEngineeringCourse } from './llm-engineering';
+import { networkEngineeringAdvancedCourse } from './network-engineering-advanced';
 import { htmlCssCourse } from './html-css';
 import { javascriptCourse } from './javascript';
 import { typescriptCourse } from './typescript';
@@ -66,6 +72,7 @@ const baseCourses: Course[] = [
   storageFilesystemsCourse,
   gitCourse,
   networksCourse,
+  networkEngineeringAdvancedCourse,
   algorithmsCourse,
 
   // 2. Данные: от SQL-основ до аналитики и глубокого PostgreSQL
@@ -84,6 +91,7 @@ const baseCourses: Course[] = [
   fastapiBackendCourse,
   goCourse,
   csharpAdvancedCourse,
+  csharpDotnetBackendCourse,
   javafromzeroCourse,
   javaSpringCourse,
   nodejsBackendCourse,
@@ -119,18 +127,22 @@ const baseCourses: Course[] = [
   rabbitmqNatsCourse,
   nginxEnvoyCourse,
   awsCloudCourse,
+  azureCourse,
   gitopsCourse,
   sreCourse,
   applicationsecurityCourse,
+  platformEngineeringCourse,
 
   // 9. AI
   aiPracticalCourse,
   agentsCourse,
+  llmEngineeringCourse,
 
   // 10. Архитектура
   designCourse,
   apiDesignCourse,
   systemDesignCourse,
+  distributedSystemsCourse,
   capstoneProjectCourse,
 ];
 

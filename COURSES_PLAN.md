@@ -22,6 +22,12 @@
 | 14 | `java-spring` | Java и Spring Boot: backend-разработка | Средний | 24 / 120 | Языки | Java / Spring Backend |
 | 15 | `application-security` | Application Security и DevSecOps | Средний | 24 / 120 | CI/CD и доставка | Java / Backend, DevSecOps |
 | 16 | `java-from-zero` | Java с нуля: от первой программы до backend | Новичок | 25 / 125 | Языки | Java / Spring Backend |
+| 17 | `csharp-dotnet-backend` | C# и .NET Backend Advanced | Продвинутый | 30 / 150 | Языки | C# / .NET, Backend Developer |
+| 18 | `azure` | Microsoft Azure | Средний | 19 / 95 | CI/CD и доставка | Cloud Engineer, Security Engineer |
+| 19 | `platform-engineering` | Platform Engineering | Продвинутый | 24 / 120 | CI/CD и доставка | DevOps, SRE, Cloud Engineer, DevOps / SRE |
+| 20 | `distributed-systems` | Distributed Systems Engineering | Продвинутый | 25 / 125 | Архитектура | Software Architect |
+| 21 | `llm-engineering` | LLM Engineering & LLMOps | Продвинутый | 24 / 120 | AI | AI Engineer |
+| 22 | `network-engineering-advanced` | Network Engineering Advanced | Продвинутый | 24 / 120 | Фундамент | DevSecOps, Security Engineer |
 
 **Не берём сейчас:** data-инженерный блок (Airflow/dbt/Spark/ClickHouse).
 
@@ -66,3 +72,9 @@
 - [x] java-spring — Java и Spring Boot: backend-разработка (24 урока, 120 шагов)
 - [x] application-security — Application Security и DevSecOps (24 урока, 120 шагов)
 - [x] java-from-zero — Java с нуля: от первой программы до backend (25 уроков, 125 шагов)
+- [x] csharp-dotnet-backend — C# и .NET Backend Advanced (30 уроков, 150 шагов)
+- [x] azure — Microsoft Azure (19 уроков, 95 шагов)
+- [x] platform-engineering — Platform Engineering (24 урока, 120 шагов)
+- [x] distributed-systems — Distributed Systems Engineering (25 уроков, 125 шагов)
+- [x] llm-engineering — LLM Engineering & LLMOps (24 урока, 120 шагов)
+- [x] network-engineering-advanced — Network Engineering Advanced (24 урока, 120 шагов)

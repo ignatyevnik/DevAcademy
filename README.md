@@ -43,7 +43,7 @@
 ## Возможности
 
 - 🔐 **Локальные профили:** SQLite (sql.js) в IndexedDB, роли admin/user, PBKDF2-хеши и отдельный прогресс у каждого пользователя
-- 📚 **54 курса** в 10 категориях, **836 уроков** и **4400 шагов**
+- 📚 **60 курсов** в 10 категориях, **982 урока** и **5130 шагов**
 - 📖 **Глубокая теория:** механизмы «под капотом», сравнения подходов, production-практика, типичные ошибки и примеры — курс можно проходить без внешних статей
 - 🎯 **9 типов заданий:** single, multiple, fill, matching, sorting, table, number, cloze, code
 - 🧪 **3 типа песочниц:** SQL (SQLite, Web Worker), Python (Pyodide, Web Worker) и JS/TS (Web Worker + `sucrase`: свободный запуск с stdout и задачи с тестами)
@@ -61,7 +61,7 @@
 
 ## Каталог курсов
 
-**54 курса, 836 уроков и 4400 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
+**60 курсов, 982 урока и 5130 шагов** в 10 категориях. Точное число и прогресс — в приложении (на главной).
 
 ### Фундамент
 
@@ -74,6 +74,7 @@
 | Linux: с нуля до уверенного пользователя | 27 | История Unix/GNU/Linux, терминал, FHS, права, процессы, systemd, journalctl, сеть, bash, cron |
 | Диски, файловые системы и монтирование | 10 | Блочные устройства, GPT/MBR, ext4/XFS/Btrfs/ZFS, mkfs, mount, fstab, LVM, RAID, LUKS, swap, SMART, диагностика и бэкапы |
 | Сети и HTTP | 11 | OSI, TCP/IP, DNS, HTTP/2-3, TLS, WebSocket, прокси, диагностика |
+| Network Engineering Advanced | 24 | Ethernet/ARP/VLAN/STP/LACP, IPv4/IPv6, NAT, OSPF/BGP/ECMP, VXLAN/EVPN, VPN, TLS/PKI/DNS, firewalls, DDoS, overlay/SDN, автоматизация, packet capture и MTU |
 
 ### Данные
 
@@ -98,6 +99,7 @@
 | Node.js: бэкенд на TypeScript | 12 | Event loop и модули, Fastify и REST, валидация/ошибки, PostgreSQL и транзакции, auth, тесты API, Docker и observability |
 | C#: основы | 12 | .NET/CLR, типы, ООП, records и generics, коллекции, LINQ, исключения/nullable, JSON, async, мини-проект |
 | C#: продвинуто | 12 | Generics/variance, delegates, Span, EF Core и миграции, LINQ to Entities, ASP.NET Core, auth, xUnit, Docker |
+| C# и .NET Backend Advanced | 30 | Runtime и hosting, minimal APIs, middleware, валидация и ProblemDetails, EF Core, миграции без простоя, OAuth/OIDC/JWT, outbox, resilience, Testcontainers, OpenTelemetry и контейнеры |
 | Java и Spring Boot: backend-разработка | 24 | JVM и байткод, современный Java 25, records/sealed, generics, Stream API, concurrency и virtual threads, Spring Boot 4.2, REST, JPA, Security, Testcontainers и Docker |
 | Java с нуля: от первой программы до backend | 25 | JDK/JVM, первая программа, переменные и `var`, типы, операторы, условия, циклы, методы, ООП, коллекции, исключения, тесты, первый REST API на Spring Boot |
 
@@ -146,6 +148,8 @@
 | Kafka | 17 | Topics, partitions, consumer groups, producer, репликация, Connect, Schema Registry |
 | SRE: надёжность, инциденты и on-call | 16 | SLI/SLO/error budget, алертинг, инцидент-менеджмент, постмортемы, chaos, capacity, DR, toil |
 | AWS: облачная инфраструктура | 20 | IAM, VPC, EC2/ASG, Lambda, S3, RDS/Aurora, DynamoDB, SQS/SNS, ECS/EKS, CloudWatch, стоимость и DR |
+| Microsoft Azure | 19 | Tenant и подписки, Entra ID/RBAC/Policy, VNet/NSG/Private Link, VM/App Service/Container Apps/AKS, storage и БД, Key Vault, Service Bus, Bicep/Terraform, Monitor/KQL и DR |
+| Platform Engineering | 24 | Platform as a product, golden paths, IDP, multi-tenancy Kubernetes, GitOps, Backstage, Crossplane, self-service, security/compliance, SLO и adoption |
 | RabbitMQ и NATS: событийные брокеры | 12 | Модели доставки, exchanges/queues/ack/DLQ, quorum, NATS subjects/JetStream, кластеры, выбор брокера |
 | Application Security и DevSecOps | 24 | Threat modeling, OWASP, auth/session, XSS/CSRF/SSRF, криптография, SAST/DAST/SCA, supply chain, Docker/K8s security, incident response |
 
@@ -155,6 +159,7 @@
 |------|-------:|-------|
 | Настройка ИИ-агентов | 21 | Промпты, function calling, память, RAG, MCP, оценка, безопасность |
 | Практический ИИ: от чатов до локальных агентов и медиа | 11 | Выбор модели, промптинг, локальные LLM (LM Studio, Ollama, llama.cpp), MCP и Computer Use, мультимодальные ИИ |
+| LLM Engineering & LLMOps | 24 | Токенизация и экономика, промптинг, structured outputs, tool calling, eval, эмбеддинги и RAG, fine-tuning/PEFT, serving, кэш, трейсинг, SLO, безопасность и rollout |
 
 ### Архитектура
 
@@ -163,6 +168,7 @@
 | Проектирование и паттерны | 13 | SOLID, GoF, Repository, UoW, монолит vs микросервисы, CQRS |
 | System Design: высоконагруженные системы | 16 | SLA/SLO/SLI, балансировка, кэш, CDN, репликация, шардирование, CAP, Saga/Outbox, кейсы URL Shortener и News Feed |
 | Проектирование API: REST, gRPC, GraphQL | 16 | Контракты, версионирование, ошибки, идемпотентность, auth и лимиты, gRPC/GraphQL, тесты и дизайн-ревью |
+| Distributed Systems Engineering | 25 | Failure models, CAP/PACELC, consistency, репликация и quorum, Raft/Paxos, шардирование, Saga/Outbox, очереди и стримы, кэш, resilience, multi-region, DR и chaos |
 | Проектный практикум: сервис целиком | 10 | Требования и MVP, API и модель данных, FastAPI+PostgreSQL+Redis, outbox, Docker/CI, Kubernetes, SLO, тесты/нагрузка, защита |
 | Observability: Prometheus, Grafana, Loki, OpenTelemetry | 9 | RED/USE, Four Golden Signals, PromQL, Alertmanager, Grafana, Loki, OTel |
 | Nginx, Envoy и балансировка трафика | 14 | Reverse proxy, TLS 1.2/1.3, HSTS, HTTP/2-3, кэш, gzip/brotli, rate limit, балансировка, Envoy + xDS, WAF/ModSecurity, ingress-nginx |
@@ -176,18 +182,23 @@
 | **QA: с нуля** | Git → Linux → Сети → SQL → SQL: продвинуто → QA: основы |
 | **Алгоритмы / Интервью** | CS50 на C → Python: база → Алгоритмы и структуры данных → System Design |
 | **Frontend** | HTML и CSS → JavaScript → TypeScript → React 19 → Next.js → Производительность и доступность → Git |
-| **C# / .NET** | Git → Linux → C#: основы → C#: продвинуто → SQL → PostgreSQL: глубоко → Проектирование API → Docker → Проектный практикум |
+| **C# / .NET** | Git → Linux → C#: основы → C#: продвинуто → C# и .NET Backend Advanced → SQL → PostgreSQL: глубоко → Проектирование API → Docker → Проектный практикум |
 | **QA Automation** | Git → Linux → Сети → SQL → SQL: продвинуто → Python: база → Python: продвинуто → QA: основы → QA: автоматизация → Apache JMeter → Тестирование JS/TS → Проектирование API |
 | **QA Senior** | QA: основы → QA: автоматизация → QA: сеньор |
-| **DevOps** | Git → Linux → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → K8s: продвинуто → Nginx/Envoy → Terraform → Ansible → Kafka → RabbitMQ и NATS → CI/CD: основы → GitOps → AWS → Go → Observability → Проектный практикум |
-| **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |
+| **DevOps** | Git → Linux → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → K8s: продвинуто → Platform Engineering → Nginx/Envoy → Terraform → Ansible → Kafka → RabbitMQ и NATS → CI/CD: основы → GitOps → AWS → Go → Observability → Проектный практикум |
+| **SRE / Platform** | Linux → Сети → Docker → K8s: основы → K8s: продвинуто → Platform Engineering → Observability → CI/CD → GitOps → Nginx/Envoy → Terraform → AWS → SRE → Проектный практикум |
 | **Go / Backend** | Git → Linux → Сети → Go → Проектирование API → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → Docker → K8s: основы → Observability → System Design → Проектный практикум |
 | **Backend Node.js** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Node.js: бэкенд → Проектирование API → Redis → Docker → Observability → Проектный практикум |
 | **Java / Spring Backend** | Git → Linux → Сети → SQL → PostgreSQL: глубоко → Java с нуля → Java и Spring Boot → Application Security → Проектирование API → Redis → Docker → Observability → System Design → Проектный практикум |
-| **DevSecOps** | Git → Linux → Сети → Application Security → CI/CD → Docker → Kubernetes → AWS → Observability |
+| **DevSecOps** | Git → Linux → Сети и HTTP → Network Engineering Advanced → Application Security → CI/CD → Docker → Kubernetes → AWS → Observability |
 | **Data Engineering** | SQL → SQL: продвинуто → PostgreSQL: глубоко → Python: база → Data Engineering → Kafka → Docker → Observability → Проектный практикум |
 | **Backend Python** | Git → Linux → Python: база → Python: продвинуто → FastAPI и async backend → Проектирование API → Сети → SQL → SQL: продвинуто → PostgreSQL: глубоко → Redis → MongoDB → Docker → Проектирование → System Design → Terraform → Kafka → RabbitMQ и NATS → Проектный практикум |
-| **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → AI-агенты → Практический ИИ |
+| **AI Engineer** | Git → Linux → Python: база → Python: продвинуто → Сети → SQL → SQL: продвинуто → Docker → LLM Engineering & LLMOps → AI-агенты → Практический ИИ |
+| **Backend Developer** | Git → Linux → Сети → SQL → PostgreSQL → Java с нуля → Java и Spring Boot → C#: основы → C#: продвинуто → C# и .NET Backend Advanced → Go с нуля → Go для backend → Node.js backend → Проектирование API → Docker |
+| **Cloud Engineer** | Linux → Сети → Docker → Terraform → AWS → Microsoft Azure → Kubernetes → Platform Engineering → Observability |
+| **DevOps / SRE** | Linux → Git → Docker → K8s: основы → K8s: продвинуто → CI/CD → GitOps → Observability → Platform Engineering → SRE → Проектный практикум |
+| **Security Engineer** | Linux → Сети → Network Engineering Advanced → Application Security → CI/CD → Docker → Kubernetes → AWS → Azure |
+| **Software Architect** | Проектирование и паттерны → System Design → Distributed Systems → Проектирование API → Проектный практикум |
 
 ## Технологический стек
 
@@ -361,7 +372,7 @@ DevAcademy/
 │   │   ├── schemas.ts        # Zod-схемы для валидации контента
 │   │   ├── validate.ts       # validateAllCourses
 │   │   ├── categories.ts     # 10 категорий + маппинг slug → категория
-│   │   └── tracks.ts         # 15 треков
+│   │   └── tracks.ts         # 20 треков
 │   ├── lib/
 │   │   ├── progress.tsx      # прогресс, SRS, заметки, закладки
 │   │   ├── progress-io.ts    # экспорт/импорт прогресса (JSON) + санитизация
